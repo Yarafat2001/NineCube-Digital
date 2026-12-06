@@ -32,9 +32,9 @@ Runs `apps/api/tests/api.test.js` covering 5-role RBAC enforcement, parallel che
 
 ## Deploy on Render with Docker
 
-Create a Render Web Service from this repository, select **Docker** as the runtime, use `/Dockerfile` as the Dockerfile path and `/` as the build context. The container listens on Render's `PORT` (defaulting to `10000`) and serves the built frontend and API from the same service. Set the health check path to `/api/health`.
+Create a Render Blueprint from this repository and its root [`render.yaml`](./render.yaml). It builds the root Dockerfile, deploys to Ohio (near the configured Neon region), and checks `/api/health`. The free plan sleeps when idle, so the first request after inactivity may take longer.
 
-In Render, set `DATABASE_URL` to the rotated Neon pooled connection string and `DATABASE_URL_UNPOOLED` to its direct (non-pooled) connection string. Add both as secret environment variables; never commit them to the repository. The direct URL is used for startup schema migrations, while the pooled URL serves application queries. The container applies numbered SQL files from `db/migrations` before starting the API.
+When Render prompts for the Blueprint's unsynced variables, enter the **rotated** Neon credentials: `DATABASE_URL` must be the pooled connection string and `DATABASE_URL_UNPOOLED` the direct, non-pooled connection string. Render stores these as service secrets; never put the URLs in this file or commit them. Startup migrations use the direct URL, and application queries use the pooled URL. The container applies numbered SQL files from `db/migrations` before serving traffic.
 
 Local development and tests continue to use SQLite. Its default file is `apps/api/data/ninecube.db`; `DB_PATH` overrides the location. Production uses Neon and does not rely on a container disk.
 
