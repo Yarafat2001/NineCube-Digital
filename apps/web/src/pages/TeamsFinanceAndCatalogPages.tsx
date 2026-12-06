@@ -22,7 +22,7 @@ import {
   Wallet,
   type LucideIcon
 } from "lucide-react";
-import { api, AuthUser, CurrencyCode, downloadCsv, formatDate, formatMoney } from "../lib/api";
+import { api, AuthUser, cachedApi, CurrencyCode, downloadCsv, formatDate, formatMoney, getCachedData } from "../lib/api";
 import {
   canAccessWorkspaceRoute,
   formatGuideTime,
@@ -62,8 +62,9 @@ export function TeamsBudgetsPage({
   onDismiss: (k: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const [depts, setDepts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedDepts = getCachedData<{ departments?: any[] }>("/api/departments");
+  const [depts, setDepts] = useState<any[]>(() => cachedDepts?.departments || []);
+  const [loading, setLoading] = useState(() => !cachedDepts);
   const [selectedId, setSelectedId] = useState("sales");
   const [expOpen, setExpOpen] = useState(false);
   const [projOpen, setProjOpen] = useState(false);
@@ -74,14 +75,17 @@ export function TeamsBudgetsPage({
   const [projForm, setProjForm] = useState({ name: "", description: "", ownerName: "", budgetMinor: 25000, dueDate: today, status: "In progress" });
   const [kpiVal, setKpiVal] = useState(0);
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    api("/api/departments")
+  const load = (force = false) => {
+    if (!getCachedData("/api/departments") && !force) setLoading(true);
+    cachedApi("/api/departments", {
+      force,
+      onUpdate: (r) => setDepts(r.departments || [])
+    })
       .then((r) => setDepts(r.departments || []))
       .catch((e) => onToast(e.message))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   const current = depts.find((d) => d.id === selectedId) || depts[0];
 
@@ -93,7 +97,7 @@ export function TeamsBudgetsPage({
       onToast("Department expense recorded.");
       setExpOpen(false);
       setExpForm({ description: "", category: "Operations", amountMinor: 5000, entryDate: today });
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -105,7 +109,7 @@ export function TeamsBudgetsPage({
       onToast("Project added & synced with CMP.");
       setProjOpen(false);
       setProjForm({ name: "", description: "", ownerName: "", budgetMinor: 25000, dueDate: today, status: "In progress" });
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -116,7 +120,7 @@ export function TeamsBudgetsPage({
       await api(`/api/departments/${current.id}/kpis/${kpiEdit.index}`, { method: "PATCH", body: JSON.stringify({ actualValue: Number(kpiVal) }) });
       onToast("KPI updated & logged.");
       setKpiEdit(null);
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -124,7 +128,7 @@ export function TeamsBudgetsPage({
     try {
       await api(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
       onToast("Project status updated.");
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -132,7 +136,7 @@ export function TeamsBudgetsPage({
     try {
       await api(`/api/executive-orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
       onToast("Instruction status updated.");
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -326,15 +330,20 @@ export function MoneyProfitPage({
   currency: CurrencyCode;
   onToast: (msg: string) => void;
 }) {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<any>(() => getCachedData("/api/finance/summary"));
   const [err, setErr] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({ entryType: "expense", description: "", amountMinor: 5000, entryDate: today, departmentId: "operations", category: "Operations" });
 
-  const load = () => {
-    api("/api/finance/summary").then((r) => { setData(r); setErr(null); }).catch((e) => setErr(e.message));
+  const load = (force = false) => {
+    cachedApi("/api/finance/summary", {
+      force,
+      onUpdate: (r) => { setData(r); setErr(null); }
+    })
+      .then((r) => { setData(r); setErr(null); })
+      .catch((e) => setErr(e.message));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function saveTxn(e: React.FormEvent) {
     e.preventDefault();
@@ -342,7 +351,7 @@ export function MoneyProfitPage({
       await api("/api/finance/transactions", { method: "POST", body: JSON.stringify({ ...form, amountMinor: Number(form.amountMinor), departmentId: form.departmentId || null }) });
       onToast("Ledger entry recorded.");
       setForm({ entryType: "expense", description: "", amountMinor: 5000, entryDate: today, departmentId: "operations", category: "Operations" });
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -431,8 +440,11 @@ export function MoneyProfitPage({
 
 // ---------- SOLUTIONS (8 SAAS + 14 CUSTOM + BUNDLES) ----------
 export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; onToast: (msg: string) => void }) {
-  const [catalog, setCatalog] = useState<{ saas: any[]; custom: any[]; bundles: any[] }>({ saas: [], custom: [], bundles: [] });
-  const [loading, setLoading] = useState(true);
+  const cachedCatalog = getCachedData<{ saas: any[]; custom: any[]; bundles: any[] }>("/api/solutions");
+  const [catalog, setCatalog] = useState<{ saas: any[]; custom: any[]; bundles: any[] }>(
+    () => cachedCatalog || { saas: [], custom: [], bundles: [] }
+  );
+  const [loading, setLoading] = useState(() => !cachedCatalog);
   const [tab, setTab] = useState<"saas" | "custom" | "bundles">("saas");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
@@ -440,8 +452,8 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
   const [quoteNotes, setQuoteNotes] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-    api("/api/solutions")
+    if (!getCachedData("/api/solutions")) setLoading(true);
+    cachedApi("/api/solutions", { ttlMs: 300_000, onUpdate: setCatalog })
       .then(setCatalog)
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -569,26 +581,58 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
 
 // ---------- MERCHANT CLUB ----------
 export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; currency: CurrencyCode; onToast: (msg: string) => void }) {
-  const [app, setApp] = useState<any>(null);
-  const [directory, setDirectory] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ businessName: user.businessName, tradeRole: "Importer / Exporter", marketFocus: "South Asia & GCC", primaryInterest: "Cross-border sourcing & retail buyers", annualVolume: "$100k–$500k" });
+  const cachedClub = getCachedData<{ application?: any; directory?: any[] }>("/api/club");
+  const [app, setApp] = useState<any>(() => cachedClub?.application || null);
+  const [directory, setDirectory] = useState<any[]>(() => cachedClub?.directory || []);
+  const [loading, setLoading] = useState(() => !cachedClub);
+  const [form, setForm] = useState(() => {
+    const a = cachedClub?.application;
+    if (a) {
+      return {
+        businessName: a.business_name,
+        tradeRole: a.trade_role,
+        marketFocus: a.market_focus,
+        primaryInterest: a.primary_interest,
+        annualVolume: a.annual_volume
+      };
+    }
+    return {
+      businessName: user.businessName,
+      tradeRole: "Importer / Exporter",
+      marketFocus: "South Asia & GCC",
+      primaryInterest: "Cross-border sourcing & retail buyers",
+      annualVolume: "$100k–$500k"
+    };
+  });
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    api("/api/club")
-      .then((r) => { setApp(r.application); setDirectory(r.directory || []); if (r.application) setForm({ businessName: r.application.business_name, tradeRole: r.application.trade_role, marketFocus: r.application.market_focus, primaryInterest: r.application.primary_interest, annualVolume: r.application.annual_volume }); })
+  const load = (force = false) => {
+    if (!getCachedData("/api/club") && !force) setLoading(true);
+    const applyClub = (r: any) => {
+      setApp(r.application);
+      setDirectory(r.directory || []);
+      if (r.application) {
+        setForm({
+          businessName: r.application.business_name,
+          tradeRole: r.application.trade_role,
+          marketFocus: r.application.market_focus,
+          primaryInterest: r.application.primary_interest,
+          annualVolume: r.application.annual_volume
+        });
+      }
+    };
+    cachedApi("/api/club", { force, onUpdate: applyClub })
+      .then(applyClub)
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function apply(e: React.FormEvent) {
     e.preventDefault();
     try {
       await api("/api/club/apply", { method: "POST", body: JSON.stringify(form) });
       onToast("Merchant Club application persisted & logged.");
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -596,7 +640,7 @@ export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; 
     try {
       await api("/api/club/verify", { method: "POST" });
       onToast("Merchant Club status verified for testing.");
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -693,11 +737,18 @@ export function AskGuidePage({
   onNavigate: (page: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const [messages, setMessages] = useState<GuideMsg[]>([]);
+  const cachedChat = getCachedData<{ messages?: any[] }>("/api/guide/chat");
+  const initialMessages = (() => {
+    if (!cachedChat) return [];
+    const list = (cachedChat.messages || []).map(normalizeGuideMessage).filter((m) => m.text);
+    return list.length ? list : [workspaceWelcome(user.role, user.businessName || "your workspace")];
+  })();
+
+  const [messages, setMessages] = useState<GuideMsg[]>(() => initialMessages);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedChat);
   const [error, setError] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -722,13 +773,19 @@ export function AskGuidePage({
     .join("")
     .toUpperCase();
 
-  async function load() {
-    setLoading(true);
+  async function load(force = false) {
+    if (!getCachedData("/api/guide/chat") && !force) setLoading(true);
     setError(null);
-    try {
-      const r = await api<{ messages: any[] }>("/api/guide/chat");
+    const applyMessages = (r: { messages?: any[] }) => {
       const list = (r.messages || []).map(normalizeGuideMessage).filter((m) => m.text);
       setMessages(list.length ? list : [workspaceWelcome(user.role, tenantName)]);
+    };
+    try {
+      const r = await cachedApi<{ messages: any[] }>("/api/guide/chat", {
+        force,
+        onUpdate: applyMessages
+      });
+      applyMessages(r);
     } catch (e: any) {
       setError(e?.message || "Could not load your conversation.");
       setMessages([workspaceWelcome(user.role, tenantName)]);
@@ -738,7 +795,7 @@ export function AskGuidePage({
   }
 
   useEffect(() => {
-    void load();
+    void load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.userId]);
 
@@ -1156,12 +1213,16 @@ export function AskGuidePage({
 
 // ---------- AUDIT LOGS (Owner-only Immutable Trail) ----------
 export function AuditLogsPage({ user }: { user?: AuthUser }) {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedLogs = getCachedData<{ logs?: any[] }>("/api/audit-logs");
+  const [logs, setLogs] = useState<any[]>(() => cachedLogs?.logs || []);
+  const [loading, setLoading] = useState(() => !cachedLogs);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    setLoading(true);
-    api("/api/audit-logs")
+    if (!getCachedData("/api/audit-logs")) setLoading(true);
+    cachedApi("/api/audit-logs", {
+      ttlMs: 12_000,
+      onUpdate: (r) => setLogs(r.logs || [])
+    })
       .then((r) => setLogs(r.logs || []))
       .catch((e) => setErr(e.message))
       .finally(() => setLoading(false));
@@ -1263,33 +1324,37 @@ export function AuditLogsPage({ user }: { user?: AuthUser }) {
 
 // ---------- HELP DESK TICKETS ----------
 export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: string) => void }) {
-  const [tickets, setTickets] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedTickets = getCachedData<{ tickets?: any[] }>("/api/tickets");
+  const [tickets, setTickets] = useState<any[]>(() => cachedTickets?.tickets || []);
+  const [loading, setLoading] = useState(() => !cachedTickets);
   const [subject, setSubject] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    api("/api/tickets")
+  const load = (force = false) => {
+    if (!getCachedData("/api/tickets") && !force) setLoading(true);
+    cachedApi("/api/tickets", {
+      force,
+      onUpdate: (r) => setTickets(r.tickets || [])
+    })
       .then((r) => setTickets(r.tickets || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function submitTicket(e: React.FormEvent) {
     e.preventDefault();
     try {
       await api("/api/tickets", { method: "POST", body: JSON.stringify({ subject, orderNumber }) });
       onToast("Help Desk ticket opened.");
-      setSubject(""); setOrderNumber(""); load();
+      setSubject(""); setOrderNumber(""); load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
   async function setStatus(id: string, status: string) {
     await api(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
     onToast("Ticket status updated.");
-    load();
+    load(true);
   }
 
   return (

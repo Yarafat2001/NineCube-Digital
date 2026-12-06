@@ -9,7 +9,7 @@ import {
   Play,
   ShieldCheck
 } from "lucide-react";
-import { api, CURRENCIES, CurrencyCode, formatMoney } from "../lib/api";
+import { api, cachedApi, CURRENCIES, CurrencyCode, formatMoney, getCachedData } from "../lib/api";
 import { CubeMark } from "./CubeMark";
 import { CorporateShowcaseReel } from "./CorporateShowcaseReel";
 import { CorporateNavbar, NavSectionId } from "./CorporateNavbar";
@@ -260,9 +260,10 @@ export function PublicLanding({
   const [reelPlaySignal, setReelPlaySignal] = useState(0);
   const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
 
-  const [saasAll, setSaasAll] = useState<CatalogModule[]>(FALLBACK_SAAS);
-  const [customAll, setCustomAll] = useState<CatalogModule[]>(FALLBACK_CUSTOM);
-  const [bundles, setBundles] = useState<BundledTier[]>(FALLBACK_BUNDLES);
+  const cachedSolutions = getCachedData<{ saas?: CatalogModule[]; custom?: CatalogModule[]; bundles?: BundledTier[] }>("/api/solutions");
+  const [saasAll, setSaasAll] = useState<CatalogModule[]>(() => cachedSolutions?.saas?.length ? cachedSolutions.saas : FALLBACK_SAAS);
+  const [customAll, setCustomAll] = useState<CatalogModule[]>(() => cachedSolutions?.custom?.length ? cachedSolutions.custom : FALLBACK_CUSTOM);
+  const [bundles, setBundles] = useState<BundledTier[]>(() => cachedSolutions?.bundles?.length ? cachedSolutions.bundles : FALLBACK_BUNDLES);
 
   const [lead, setLead] = useState({
     name: "",
@@ -277,12 +278,16 @@ export function PublicLanding({
   const [briefEmail, setBriefEmail] = useState("");
 
   useEffect(() => {
-    api<{ saas?: CatalogModule[]; custom?: CatalogModule[]; bundles?: BundledTier[] }>("/api/solutions")
-      .then((res) => {
-        if (Array.isArray(res.saas) && res.saas.length) setSaasAll(res.saas);
-        if (Array.isArray(res.custom) && res.custom.length) setCustomAll(res.custom);
-        if (Array.isArray(res.bundles) && res.bundles.length) setBundles(res.bundles);
-      })
+    const applySolutions = (res: { saas?: CatalogModule[]; custom?: CatalogModule[]; bundles?: BundledTier[] }) => {
+      if (Array.isArray(res.saas) && res.saas.length) setSaasAll(res.saas);
+      if (Array.isArray(res.custom) && res.custom.length) setCustomAll(res.custom);
+      if (Array.isArray(res.bundles) && res.bundles.length) setBundles(res.bundles);
+    };
+    cachedApi<{ saas?: CatalogModule[]; custom?: CatalogModule[]; bundles?: BundledTier[] }>("/api/solutions", {
+      ttlMs: 300_000,
+      onUpdate: applySolutions
+    })
+      .then(applySolutions)
       .catch(() => {});
   }, []);
 

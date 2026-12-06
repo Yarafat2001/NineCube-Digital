@@ -78,26 +78,78 @@ const billingSettingsSchema = z.object({
 });
 
 export async function computeDepartments(db, tenantId) {
-  return Promise.all(DEPARTMENTS_BASE.map(async (d) => {
-    const expRow = (await db.prepare(`
-      SELECT COALESCE(SUM(amount_minor), 0) AS total
-      FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ?
-    `).get(tenantId, d.id));
-    const kpis = (await db.prepare(`
-      SELECT kpi_index, label, actual_value, target_value, lower_is_better
-      FROM department_kpis WHERE tenant_id = ? AND department_id = ? ORDER BY kpi_index ASC
-    `).all(tenantId, d.id));
-    const projects = (await db.prepare(`
-      SELECT * FROM projects WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
-    `).all(tenantId, d.id));
-    const expenses = (await db.prepare(`
-      SELECT * FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 8
-    `).all(tenantId, d.id));
-    const instructions = (await db.prepare(`
-      SELECT * FROM executive_orders WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
-    `).all(tenantId, d.id));
+  const [expRows, kpiRows, projectRows, expenseRows, instructionRows] = await Promise.all([
+    db.prepare(`
+      SELECT department_id, COALESCE(SUM(amount_minor), 0) AS total
+      FROM ledger_entries
+      WHERE tenant_id = ? AND entry_type = 'expense' AND department_id IS NOT NULL
+      GROUP BY department_id
+    `).all(tenantId),
+    db.prepare(`
+      SELECT department_id, kpi_index, label, actual_value, target_value, lower_is_better
+      FROM department_kpis
+      WHERE tenant_id = ?
+      ORDER BY department_id ASC, kpi_index ASC
+    `).all(tenantId),
+    db.prepare(`
+      SELECT * FROM projects
+      WHERE tenant_id = ?
+      ORDER BY created_at DESC
+    `).all(tenantId),
+    db.prepare(`
+      SELECT * FROM (
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY department_id ORDER BY entry_date DESC, created_at DESC) AS rn
+        FROM ledger_entries
+        WHERE tenant_id = ? AND entry_type = 'expense' AND department_id IS NOT NULL
+      ) AS ranked_expenses
+      WHERE rn <= 8
+    `).all(tenantId),
+    db.prepare(`
+      SELECT * FROM executive_orders
+      WHERE tenant_id = ?
+      ORDER BY created_at DESC
+    `).all(tenantId)
+  ]);
 
-    const spentMinor = expRow.total;
+  const spentByDept = new Map();
+  for (const row of expRows) {
+    spentByDept.set(row.department_id, Number(row.total || 0));
+  }
+
+  const kpisByDept = new Map();
+  for (const k of kpiRows) {
+    if (!kpisByDept.has(k.department_id)) kpisByDept.set(k.department_id, []);
+    kpisByDept.get(k.department_id).push({
+      index: k.kpi_index,
+      label: k.label,
+      actual: k.actual_value,
+      target: k.target_value,
+      lowerIsBetter: Boolean(k.lower_is_better)
+    });
+  }
+
+  const projectsByDept = new Map();
+  for (const p of projectRows) {
+    if (!projectsByDept.has(p.department_id)) projectsByDept.set(p.department_id, []);
+    projectsByDept.get(p.department_id).push(p);
+  }
+
+  const expensesByDept = new Map();
+  for (const row of expenseRows) {
+    const { rn: _rn, ...expense } = row;
+    if (!expensesByDept.has(expense.department_id)) expensesByDept.set(expense.department_id, []);
+    expensesByDept.get(expense.department_id).push(expense);
+  }
+
+  const instructionsByDept = new Map();
+  for (const inst of instructionRows) {
+    if (!instructionsByDept.has(inst.department_id)) instructionsByDept.set(inst.department_id, []);
+    instructionsByDept.get(inst.department_id).push(inst);
+  }
+
+  return DEPARTMENTS_BASE.map((d) => {
+    const spentMinor = spentByDept.get(d.id) || 0;
+    const projects = projectsByDept.get(d.id) || [];
     return {
       id: d.id,
       name: d.name,
@@ -106,30 +158,26 @@ export async function computeDepartments(db, tenantId) {
       spentMinor,
       remainingMinor: d.budgetMinor - spentMinor,
       projectCount: projects.length,
-      kpis: kpis.map((k) => ({
-        index: k.kpi_index,
-        label: k.label,
-        actual: k.actual_value,
-        target: k.target_value,
-        lowerIsBetter: Boolean(k.lower_is_better)
-      })),
+      kpis: kpisByDept.get(d.id) || [],
       projects,
-      expenses,
-      instructions,
+      expenses: expensesByDept.get(d.id) || [],
+      instructions: instructionsByDept.get(d.id) || [],
       related: d.related
     };
-  }));
+  });
 }
 
 export function registerOpsRoutes(app, db) {
   // ---------- STORE & INVENTORY ----------
   app.get("/api/store/products", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req) => {
-    const products = (await db.prepare("SELECT * FROM products WHERE tenant_id = ? ORDER BY created_at ASC").all(req.auth.tenantId));
-    const ledger = (await db.prepare(`
-      SELECT il.*, p.sku, p.name AS product_name
-      FROM inventory_ledger il JOIN products p ON p.id = il.product_id
-      WHERE il.tenant_id = ? ORDER BY il.created_at DESC LIMIT 30
-    `).all(req.auth.tenantId));
+    const [products, ledger] = await Promise.all([
+      db.prepare("SELECT * FROM products WHERE tenant_id = ? ORDER BY created_at ASC").all(req.auth.tenantId),
+      db.prepare(`
+        SELECT il.*, p.sku, p.name AS product_name
+        FROM inventory_ledger il JOIN products p ON p.id = il.product_id
+        WHERE il.tenant_id = ? ORDER BY il.created_at DESC LIMIT 30
+      `).all(req.auth.tenantId)
+    ]);
     return { products, ledger };
   });
 
@@ -230,13 +278,13 @@ export function registerOpsRoutes(app, db) {
   });
 
   app.get("/api/store/orders", { preHandler: requireRole(["Inventory", "Staff", "Owner", "Customer"]) }, async (req) => {
-    let orders;
-    if (req.auth.role === "Customer") {
-      orders = (await db.prepare("SELECT * FROM orders WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?)) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.userId, req.auth.email));
-    } else {
-      orders = (await db.prepare("SELECT * FROM orders WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
-    }
-    const shipments = (await db.prepare("SELECT * FROM shipments WHERE tenant_id = ?").all(req.auth.tenantId));
+    const ordersPromise = req.auth.role === "Customer"
+      ? db.prepare("SELECT * FROM orders WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?)) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.userId, req.auth.email)
+      : db.prepare("SELECT * FROM orders WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+    const [orders, shipments] = await Promise.all([
+      ordersPromise,
+      db.prepare("SELECT * FROM shipments WHERE tenant_id = ?").all(req.auth.tenantId)
+    ]);
     const shipMap = new Map(shipments.map((s) => [s.order_id, s]));
     return {
       orders: orders.map((o) => ({
@@ -284,15 +332,14 @@ export function registerOpsRoutes(app, db) {
 
   // ---------- BILLING & INVOICES ----------
   app.get("/api/invoices", { preHandler: requireRole(["Staff", "Owner", "Customer"]) }, async (req) => {
-    let rows;
-    if (req.auth.role === "Customer") {
-      rows = (await db.prepare("SELECT * FROM invoices WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email));
-    } else {
-      rows = (await db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
-    }
-    const subscriptions = req.auth.role === "Customer"
-      ? []
-      : (await db.prepare("SELECT * FROM subscriptions WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
+    const rowsPromise = req.auth.role === "Customer"
+      ? db.prepare("SELECT * FROM invoices WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email)
+      : db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+    const subsPromise = req.auth.role === "Customer"
+      ? Promise.resolve([])
+      : db.prepare("SELECT * FROM subscriptions WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+
+    const [rows, subscriptions] = await Promise.all([rowsPromise, subsPromise]);
 
     return {
       invoices: rows.map((r) => ({ ...r, lineItems: JSON.parse(r.line_items_json || "[]") })),
@@ -647,7 +694,8 @@ export function registerOpsRoutes(app, db) {
   });
 
   // ---------- SOLUTIONS, QUOTES & ONBOARDING ----------
-  app.get("/api/solutions", async () => {
+  app.get("/api/solutions", async (_req, reply) => {
+    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
     return { saas: SAAS_MODULES, custom: CUSTOM_SERVICES, bundles: BUNDLED_TIERS, glossary: GLOSSARY };
   });
 

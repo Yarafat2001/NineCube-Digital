@@ -21,6 +21,7 @@ import {
   Wallet
 } from "lucide-react";
 import { AuthUser, CURRENCIES, CurrencyCode, Role } from "../lib/api";
+import { prefetchRouteData } from "../lib/routePreload";
 import { CubeMark, ModalDialog } from "./CubeMark";
 
 export interface NavItem {
@@ -214,6 +215,7 @@ export function WorkspaceShell({
   };
 
   const handleHoverEnter = (item: NavItem, el: HTMLElement) => {
+    prefetchRouteData(item.id, user.role);
     if (!collapsed) return;
     const rect = el.getBoundingClientRect();
     setHoverInfo({

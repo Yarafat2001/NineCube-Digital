@@ -42,6 +42,15 @@ export function formatDate(isoOrDate?: string | null): string {
 }
 
 const TOKEN_STORAGE_KEY = "nc_session_token";
+const DEFAULT_CACHE_TTL_MS = 25_000;
+
+interface CacheEntry<T = any> {
+  data: T;
+  updatedAt: number;
+}
+
+const responseCache = new Map<string, CacheEntry>();
+const inflightGet = new Map<string, Promise<any>>();
 
 function getStoredToken(): string | null {
   try {
@@ -51,8 +60,83 @@ function getStoredToken(): string | null {
   }
 }
 
+function getCacheScope(): string {
+  return getStoredToken() || "cookie_session";
+}
+
+function makeCacheKey(path: string): string {
+  return `${getCacheScope()}::${path}`;
+}
+
+export function clearApiCache(): void {
+  responseCache.clear();
+  inflightGet.clear();
+}
+
+export function invalidateApiPrefix(prefixes: string | string[]): void {
+  const list = Array.isArray(prefixes) ? prefixes : [prefixes];
+  const scopePrefix = `${getCacheScope()}::`;
+  for (const key of Array.from(responseCache.keys())) {
+    if (!key.startsWith(scopePrefix)) continue;
+    const reqPath = key.slice(scopePrefix.length);
+    if (list.some((p) => reqPath.startsWith(p))) {
+      responseCache.delete(key);
+    }
+  }
+}
+
+function invalidateForMutation(path: string): void {
+  if (path.startsWith("/api/auth/")) {
+    clearApiCache();
+    return;
+  }
+  if (path.startsWith("/api/store/")) {
+    invalidateApiPrefix(["/api/store/", "/api/cmp/overview", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/invoices") || path.startsWith("/api/subscriptions")) {
+    invalidateApiPrefix(["/api/invoices", "/api/finance/", "/api/cmp/overview", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/billing/settings")) {
+    invalidateApiPrefix(["/api/auth/me", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/departments") || path.startsWith("/api/projects") || path.startsWith("/api/executive-orders")) {
+    invalidateApiPrefix(["/api/departments", "/api/finance/", "/api/cmp/overview", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/finance/")) {
+    invalidateApiPrefix(["/api/finance/", "/api/cmp/overview", "/api/departments", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/connectors")) {
+    invalidateApiPrefix(["/api/connectors", "/api/cmp/overview", "/api/finance/", "/api/store/", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/tickets")) {
+    invalidateApiPrefix(["/api/tickets", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/club")) {
+    invalidateApiPrefix(["/api/club", "/api/audit-logs"]);
+    return;
+  }
+  if (path.startsWith("/api/guide/chat")) {
+    invalidateApiPrefix(["/api/guide/chat"]);
+    return;
+  }
+  if (path.startsWith("/api/onboarding/")) {
+    invalidateApiPrefix(["/api/auth/me"]);
+  }
+}
+
 function setStoredToken(token: string | null): void {
   try {
+    const prev = getStoredToken();
+    if (prev !== token) {
+      clearApiCache();
+    }
     if (token) {
       window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
     } else {
@@ -63,7 +147,7 @@ function setStoredToken(token: string | null): void {
   }
 }
 
-export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+async function rawFetchJson<T = any>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
   const res = await fetch(path, {
     credentials: "include",
@@ -93,6 +177,79 @@ export async function api<T = any>(path: string, init?: RequestInit): Promise<T>
     throw new Error(data?.error || `Request failed (${res.status})`);
   }
   return data as T;
+}
+
+export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method || "GET").toUpperCase();
+  const isPlainGet = method === "GET" && !init?.body && !init?.headers && !init?.signal;
+
+  if (isPlainGet) {
+    const key = makeCacheKey(path);
+    const pending = inflightGet.get(key);
+    if (pending) return pending as Promise<T>;
+
+    const req = rawFetchJson<T>(path, init)
+      .then((data) => {
+        if (makeCacheKey(path) === key) {
+          responseCache.set(key, { data, updatedAt: Date.now() });
+        }
+        return data;
+      })
+      .finally(() => {
+        inflightGet.delete(key);
+      });
+
+    inflightGet.set(key, req);
+    return req;
+  }
+
+  const data = await rawFetchJson<T>(path, init);
+  if (method !== "GET") {
+    invalidateForMutation(path);
+  }
+  return data;
+}
+
+export function getCachedData<T = any>(path: string, maxAgeMs?: number): T | null {
+  const entry = responseCache.get(makeCacheKey(path));
+  if (!entry) return null;
+  if (typeof maxAgeMs === "number" && Date.now() - entry.updatedAt > maxAgeMs) {
+    return null;
+  }
+  return entry.data as T;
+}
+
+export async function cachedApi<T = any>(
+  path: string,
+  options: { ttlMs?: number; force?: boolean; onUpdate?: (fresh: T) => void } = {}
+): Promise<T> {
+  const ttlMs = options.ttlMs ?? DEFAULT_CACHE_TTL_MS;
+  const key = makeCacheKey(path);
+  const entry = responseCache.get(key);
+
+  if (!options.force && entry) {
+    const age = Date.now() - entry.updatedAt;
+    if (age < ttlMs) {
+      return entry.data as T;
+    }
+    // Stale cache exists: serve immediately and revalidate in background
+    void api<T>(path)
+      .then((fresh) => {
+        options.onUpdate?.(fresh);
+      })
+      .catch(() => {});
+    return entry.data as T;
+  }
+
+  return api<T>(path);
+}
+
+export function prefetchApi(path: string, ttlMs = DEFAULT_CACHE_TTL_MS): Promise<void> {
+  const entry = responseCache.get(makeCacheKey(path));
+  if (entry && Date.now() - entry.updatedAt < ttlMs) {
+    return Promise.resolve();
+  }
+  return api(path).then(() => undefined).catch(() => undefined);
 }
 
 export interface BillingSettings {

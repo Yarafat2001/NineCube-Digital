@@ -4,6 +4,8 @@ import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import fs from "node:fs";
 import path from "node:path";
+import { promisify } from "node:util";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { createDatabase, seedTenantWorkspace, withTransaction } from "./db/database.js";
 import { createPostgresDatabase } from "./db/postgres.js";
@@ -68,16 +70,78 @@ export async function buildApp(options = {}) {
   registerOpsRoutes(app, db);
   registerExecutiveRoutes(app, db);
 
+  const gzipAsync = promisify(zlib.gzip);
+  const isCompressibleType = (ct) => {
+    const type = String(ct || "").toLowerCase();
+    return (
+      type.includes("application/json") ||
+      type.includes("application/javascript") ||
+      type.includes("text/javascript") ||
+      type.includes("text/css") ||
+      type.includes("text/html") ||
+      type.includes("text/plain") ||
+      type.includes("text/csv") ||
+      type.includes("image/svg+xml")
+    );
+  };
+
+  app.addHook("onSend", async (req, reply, payload) => {
+    if (req.method === "HEAD" || payload == null) return payload;
+    if (reply.getHeader("content-encoding")) return payload;
+    const acceptEncoding = String(req.headers["accept-encoding"] || "").toLowerCase();
+    if (!acceptEncoding.includes("gzip")) return payload;
+    if (!isCompressibleType(reply.getHeader("content-type"))) return payload;
+
+    if (typeof payload.pipe === "function") {
+      reply.removeHeader("content-length");
+      reply.header("Content-Encoding", "gzip");
+      reply.header("Vary", "Accept-Encoding");
+      return payload.pipe(zlib.createGzip({ level: 6 }));
+    }
+
+    const buf = Buffer.isBuffer(payload)
+      ? payload
+      : typeof payload === "string"
+        ? Buffer.from(payload)
+        : null;
+    if (!buf || buf.length < 1024) return payload;
+
+    const compressed = await gzipAsync(buf, { level: 6 });
+    reply.removeHeader("content-length");
+    reply.header("Content-Encoding", "gzip");
+    reply.header("Vary", "Accept-Encoding");
+    return compressed;
+  });
+
   const webDistDir = path.resolve(__dirname, "../../../apps/web/dist");
   const fallbackDistDir = path.resolve(__dirname, "../../web/dist");
   const distDir = fs.existsSync(webDistDir) ? webDistDir : fs.existsSync(fallbackDistDir) ? fallbackDistDir : null;
 
   if (distDir) {
-    app.register(fastifyStatic, { root: distDir, prefix: "/" });
+    app.register(fastifyStatic, {
+      root: distDir,
+      prefix: "/",
+      etag: true,
+      lastModified: true,
+      setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        } else if (
+          filePath.includes(`${path.sep}images${path.sep}`) ||
+          filePath.includes(`${path.sep}aistudio${path.sep}`) ||
+          /\.(png|jpg|jpeg|webp|svg|mp4|woff2)$/i.test(filePath)
+        ) {
+          res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+        } else if (filePath.endsWith("index.html")) {
+          res.setHeader("Cache-Control", "no-cache");
+        }
+      }
+    });
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith("/api/") || req.url.startsWith("/shop/") || req.url.startsWith("/pay/")) {
         return reply.code(404).send({ error: "Not found" });
       }
+      reply.header("Cache-Control", "no-cache");
       return reply.sendFile("index.html");
     });
   }

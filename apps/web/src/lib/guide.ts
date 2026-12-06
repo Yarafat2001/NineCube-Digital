@@ -38,6 +38,12 @@ const ROUTE_ROLES: Record<string, Role[]> = {
   account: ["Owner", "Staff", "Inventory", "Customer"]
 };
 
+export function hasWorkspaceNavAccess(role: Role | null | undefined, route: string): boolean {
+  if (!role || !route) return false;
+  const allowed = ROUTE_ROLES[route];
+  return Boolean(allowed && allowed.includes(role));
+}
+
 export function canAccessWorkspaceRoute(role: Role | null | undefined, route: string): boolean {
   if (!route) return false;
   if (

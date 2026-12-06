@@ -12,7 +12,7 @@ import {
   Sparkles,
   Unplug
 } from "lucide-react";
-import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
+import { api, AuthUser, cachedApi, CurrencyCode, formatDate, formatMoney, getCachedData } from "../lib/api";
 import { ModalDialog, PlainWordsCallout } from "../components/CubeMark";
 import {
   CmpCockpitSkeleton,
@@ -37,24 +37,61 @@ export function HomePage({
   onDismiss: (key: string) => void;
   onNavigate: (page: string, opts?: { cat?: string; tab?: string }) => void;
 }) {
-  const [cmp, setCmp] = useState<any>(null);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedCmp = user.role === "Owner" ? getCachedData("/api/cmp/overview") : null;
+  const cachedOrders = getCachedData<{ orders?: any[] }>("/api/store/orders");
+  const cachedInvoices = ["Owner", "Staff", "Customer"].includes(user.role)
+    ? getCachedData<{ invoices?: any[] }>("/api/invoices")
+    : null;
+  const hasWarmHome =
+    (user.role !== "Owner" || cachedCmp !== null) &&
+    cachedOrders !== null &&
+    (!["Owner", "Staff", "Customer"].includes(user.role) || cachedInvoices !== null);
+
+  const [cmp, setCmp] = useState<any>(() => cachedCmp);
+  const [orders, setOrders] = useState<any[]>(() => cachedOrders?.orders || []);
+  const [invoices, setInvoices] = useState<any[]>(() => cachedInvoices?.invoices || []);
+  const [loading, setLoading] = useState<boolean>(() => !hasWarmHome);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    const warmCmp = user.role === "Owner" ? getCachedData("/api/cmp/overview") : null;
+    const warmOrders = getCachedData<{ orders?: any[] }>("/api/store/orders");
+    const warmInvoices = ["Owner", "Staff", "Customer"].includes(user.role)
+      ? getCachedData<{ invoices?: any[] }>("/api/invoices")
+      : null;
+
+    if (warmCmp) setCmp(warmCmp);
+    if (warmOrders) setOrders(warmOrders.orders || []);
+    if (warmInvoices) setInvoices(warmInvoices.invoices || []);
+
+    const isWarm =
+      (user.role !== "Owner" || warmCmp !== null) &&
+      warmOrders !== null &&
+      (!["Owner", "Staff", "Customer"].includes(user.role) || warmInvoices !== null);
+    setLoading(!isWarm);
+
     const reqs: Promise<any>[] = [];
 
     if (user.role === "Owner") {
-      reqs.push(api("/api/cmp/overview").then((r) => { if (active) setCmp(r); }).catch(() => {}));
+      reqs.push(
+        cachedApi("/api/cmp/overview", { onUpdate: (r) => { if (active) setCmp(r); } })
+          .then((r) => { if (active) setCmp(r); })
+          .catch(() => {})
+      );
     }
     if (["Owner", "Staff", "Inventory", "Customer"].includes(user.role)) {
-      reqs.push(api("/api/store/orders").then((r) => { if (active) setOrders(r.orders || []); }).catch(() => {}));
+      reqs.push(
+        cachedApi("/api/store/orders", { onUpdate: (r) => { if (active) setOrders(r.orders || []); } })
+          .then((r) => { if (active) setOrders(r.orders || []); })
+          .catch(() => {})
+      );
     }
     if (["Owner", "Staff", "Customer"].includes(user.role)) {
-      reqs.push(api("/api/invoices").then((r) => { if (active) setInvoices(r.invoices || []); }).catch(() => {}));
+      reqs.push(
+        cachedApi("/api/invoices", { onUpdate: (r) => { if (active) setInvoices(r.invoices || []); } })
+          .then((r) => { if (active) setInvoices(r.invoices || []); })
+          .catch(() => {})
+      );
     }
 
     Promise.allSettled(reqs).finally(() => {
@@ -64,7 +101,7 @@ export function HomePage({
     return () => {
       active = false;
     };
-  }, [user.role]);
+  }, [user.role, user.userId]);
 
   const stepsDone = Object.values(activation).filter(Boolean).length;
   const pct = Math.round((stepsDone / 4) * 100);
@@ -240,21 +277,27 @@ export function CmpCockpitPage({
   onNavigate: (page: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<any>(() => getCachedData("/api/cmp/overview"));
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [directive, setDirective] = useState({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
 
-  const load = () => {
+  const load = (force = false) => {
     setRefreshing(true);
-    api("/api/cmp/overview")
+    cachedApi("/api/cmp/overview", {
+      force,
+      onUpdate: (res) => {
+        setData(res);
+        setErr(null);
+      }
+    })
       .then((res) => { setData(res); setErr(null); })
       .catch((e) => setErr(e.message))
       .finally(() => setRefreshing(false));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function submitDirective(e: React.FormEvent) {
     e.preventDefault();
@@ -263,7 +306,7 @@ export function CmpCockpitPage({
       onToast("Executive instruction issued and logged.");
       setModalOpen(false);
       setDirective({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
-      load();
+      load(true);
     } catch (e: any) {
       onToast(e.message);
     }
@@ -296,7 +339,7 @@ export function CmpCockpitPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={load} disabled={refreshing} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626] disabled:opacity-60">
+          <button type="button" onClick={() => load(true)} disabled={refreshing} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626] disabled:opacity-60">
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh SQL
           </button>
           <button type="button" onClick={() => setModalOpen(true)} className="nc-neu-accent nc-btn-press inline-flex min-h-11 items-center rounded-xl px-4 text-[13.5px] font-semibold text-[#141112]">
@@ -475,19 +518,26 @@ export function CmpCockpitPage({
 
 // ---------- LAYER 3 CONNECTORS HUB (Owner-only) ----------
 export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) {
-  const [connectors, setConnectors] = useState<any[]>([]);
-  const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedConns = getCachedData<{ connectors?: any[]; recentEvents?: any[] }>("/api/connectors");
+  const [connectors, setConnectors] = useState<any[]>(() => cachedConns?.connectors || []);
+  const [events, setEvents] = useState<any[]>(() => cachedConns?.recentEvents || []);
+  const [loading, setLoading] = useState(() => !cachedConns);
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    api("/api/connectors")
+  const load = (force = false) => {
+    if (!getCachedData("/api/connectors") && !force) setLoading(true);
+    cachedApi("/api/connectors", {
+      force,
+      onUpdate: (r) => {
+        setConnectors(r.connectors || []);
+        setEvents(r.recentEvents || []);
+      }
+    })
       .then((r) => { setConnectors(r.connectors || []); setEvents(r.recentEvents || []); })
       .catch((e) => onToast(e.message))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function runAction(provider: string, action: "connect" | "sync" | "disconnect") {
     setBusyProvider(provider);
@@ -501,7 +551,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
           ? res.deduplicated ? "Event deduplicated cleanly." : `${provider} synced new batch into CMP & Ledger.`
           : `${provider} ${action}ed.`
       );
-      load();
+      load(true);
     } catch (e: any) {
       onToast(e.message);
     } finally {

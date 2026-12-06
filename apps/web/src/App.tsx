@@ -1,23 +1,27 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { api, AuthUser, BillingSettings, CurrencyCode } from "./lib/api";
-import { PublicLanding } from "./components/PublicLanding";
-import { AuthGate } from "./components/AuthGate";
-import { NAV_ITEMS, WorkspaceShell } from "./components/WorkspaceShell";
-import { FloatingGuideWidget } from "./components/FloatingGuideWidget";
-import { AppBootSkeleton } from "./components/Skeletons";
-import { canAccessWorkspaceRoute } from "./lib/guide";
-import { CmpCockpitPage, ConnectorsPage, HomePage } from "./pages/OverviewAndCmpPages";
-import { BillingInvoicesPage, StoreAdminPage } from "./pages/StoreAndBillingPages";
-import {
-  ActivationAccountPage,
-  AskGuidePage,
-  AuditLogsPage,
-  MerchantClubPage,
-  MoneyProfitPage,
-  SolutionsPage,
-  TeamsBudgetsPage,
-  TicketsPage
-} from "./pages/TeamsFinanceAndCatalogPages";
+import { AppBootSkeleton, KpiCardsSkeleton } from "./components/Skeletons";
+import { canAccessWorkspaceRoute, hasWorkspaceNavAccess } from "./lib/guide";
+import { warmPrimaryWorkspaceData } from "./lib/routePreload";
+
+const PublicLanding = lazy(() => import("./components/PublicLanding").then((m) => ({ default: m.PublicLanding })));
+const AuthGate = lazy(() => import("./components/AuthGate").then((m) => ({ default: m.AuthGate })));
+const WorkspaceShell = lazy(() => import("./components/WorkspaceShell").then((m) => ({ default: m.WorkspaceShell })));
+const FloatingGuideWidget = lazy(() => import("./components/FloatingGuideWidget").then((m) => ({ default: m.FloatingGuideWidget })));
+
+const HomePage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.HomePage })));
+const CmpCockpitPage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.CmpCockpitPage })));
+const ConnectorsPage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.ConnectorsPage })));
+const StoreAdminPage = lazy(() => import("./pages/StoreAndBillingPages").then((m) => ({ default: m.StoreAdminPage })));
+const BillingInvoicesPage = lazy(() => import("./pages/StoreAndBillingPages").then((m) => ({ default: m.BillingInvoicesPage })));
+const TeamsBudgetsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.TeamsBudgetsPage })));
+const MoneyProfitPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.MoneyProfitPage })));
+const SolutionsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.SolutionsPage })));
+const MerchantClubPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.MerchantClubPage })));
+const AskGuidePage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.AskGuidePage })));
+const AuditLogsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.AuditLogsPage })));
+const TicketsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.TicketsPage })));
+const ActivationAccountPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.ActivationAccountPage })));
 
 export function App() {
   const [view, setView] = useState<"loading" | "public" | "auth" | "app">("loading");
@@ -49,6 +53,7 @@ export function App() {
       setBillingSettings(res.tenantState?.billingSettings || null);
       setView("app");
       setPage("home");
+      warmPrimaryWorkspaceData(res.user.role);
     } catch {
       const hash = window.location.hash;
       if (hash.includes("login") || hash.includes("merchant")) {
@@ -77,6 +82,7 @@ export function App() {
       setUser(res.user);
       setView("app");
       setPage("home");
+      warmPrimaryWorkspaceData(res.user.role);
       toast("Isolated 24-hour Sandbox started.");
     } catch (e: any) {
       toast(e.message);
@@ -103,8 +109,7 @@ export function App() {
 
   function navigate(nextPage: string) {
     if (!user) return;
-    const allowed = NAV_ITEMS.some((i) => i.id === nextPage && i.roles.includes(user.role));
-    if (!allowed) {
+    if (!hasWorkspaceNavAccess(user.role, nextPage)) {
       toast(`Role '${user.role}' does not have permission for '${nextPage}'.`);
       return;
     }
@@ -116,79 +121,85 @@ export function App() {
     <>
       {view === "loading" && <AppBootSkeleton />}
 
-      {view === "public" && (
-        <PublicLanding
-          onGoLogin={() => { window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={trySandbox}
-          onToast={toast}
-        />
-      )}
+      <Suspense fallback={<AppBootSkeleton />}>
+        {view === "public" && (
+          <PublicLanding
+            onGoLogin={() => { window.location.hash = "#/login"; setView("auth"); }}
+            onTrySandbox={trySandbox}
+            onToast={toast}
+          />
+        )}
 
-      {view === "auth" && (
-        <AuthGate
-          onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
-          onAuthenticated={async () => { await syncSession(); }}
-          onToast={toast}
-        />
-      )}
+        {view === "auth" && (
+          <AuthGate
+            onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
+            onAuthenticated={async () => { await syncSession(); }}
+            onToast={toast}
+          />
+        )}
 
-      {view === "app" && user && (
-        <WorkspaceShell
-          user={user}
-          page={page}
-          currency={currency}
-          onCurrencyChange={setCurrency}
-          onNavigate={navigate}
-          onLogout={handleLogout}
-        >
-          {page === "home" && (
-            <HomePage
-              user={user}
-              currency={currency}
-              activation={activation}
-              dismissed={dismissed}
-              onDismiss={dismissHelp}
-              onNavigate={navigate}
-            />
-          )}
-          {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
-          {page === "connectors" && <ConnectorsPage onToast={toast} />}
-          {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
-          {page === "billing" && (
-            <BillingInvoicesPage
-              user={user}
-              currency={currency}
-              dismissed={dismissed}
-              billingSettings={billingSettings}
-              onBillingSettingsChange={setBillingSettings}
-              onDismiss={dismissHelp}
-              onToast={toast}
-            />
-          )}
-          {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
-          {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
-          {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
-          {page === "club" && <MerchantClubPage user={user} currency={currency} onToast={toast} />}
-          {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
-            <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
-          )}
-          {page === "audit" && <AuditLogsPage user={user} />}
-          {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
-          {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
-          {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
-        </WorkspaceShell>
-      )}
+        {view === "app" && user && (
+          <WorkspaceShell
+            user={user}
+            page={page}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            onNavigate={navigate}
+            onLogout={handleLogout}
+          >
+            <Suspense fallback={<KpiCardsSkeleton count={4} />}>
+              {page === "home" && (
+                <HomePage
+                  user={user}
+                  currency={currency}
+                  activation={activation}
+                  dismissed={dismissed}
+                  onDismiss={dismissHelp}
+                  onNavigate={navigate}
+                />
+              )}
+              {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
+              {page === "connectors" && <ConnectorsPage onToast={toast} />}
+              {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+              {page === "billing" && (
+                <BillingInvoicesPage
+                  user={user}
+                  currency={currency}
+                  dismissed={dismissed}
+                  billingSettings={billingSettings}
+                  onBillingSettingsChange={setBillingSettings}
+                  onDismiss={dismissHelp}
+                  onToast={toast}
+                />
+              )}
+              {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+              {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
+              {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
+              {page === "club" && <MerchantClubPage user={user} currency={currency} onToast={toast} />}
+              {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
+                <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
+              )}
+              {page === "audit" && <AuditLogsPage user={user} />}
+              {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
+              {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+              {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+            </Suspense>
+          </WorkspaceShell>
+        )}
+      </Suspense>
 
       {/* Persistent Floating Guide Chatbot on both Public & Workspace surfaces (except AuthGate & dedicated Ask Guide page) */}
       {(view === "public" || (view === "app" && page !== "assistant")) && (
-        <FloatingGuideWidget
-          user={view === "app" ? user : null}
-          onNavigateWorkspace={navigate}
-          onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={trySandbox}
-          onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
-          onToast={toast}
-        />
+        <Suspense fallback={null}>
+          <FloatingGuideWidget
+            user={view === "app" ? user : null}
+            onNavigateWorkspace={navigate}
+            onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
+            onTrySandbox={trySandbox}
+            onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
+            onToast={toast}
+          />
+        </Suspense>
       )}
 
       {/* Top-right ToastViewport: never collides with bottom-right Floating Guide or mobile bottom nav */}

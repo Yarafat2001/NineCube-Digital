@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, Download, ExternalLink, PackagePlus, Printer, Send, Truck } from "lucide-react";
-import { api, AuthUser, BillingSettings, CurrencyCode, downloadCsv, formatDate, formatMoney } from "../lib/api";
+import { api, AuthUser, BillingSettings, cachedApi, CurrencyCode, downloadCsv, formatDate, formatMoney, getCachedData } from "../lib/api";
 import { InfoPopover, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
 import { KpiCardsSkeleton, ListRowsSkeleton, TableRowsSkeleton } from "../components/Skeletons";
 
@@ -18,10 +18,18 @@ export function StoreAdminPage({
   onDismiss: (k: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const [products, setProducts] = useState<any[]>([]);
-  const [ledger, setLedger] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedProd = ["Owner", "Staff", "Inventory"].includes(user.role)
+    ? getCachedData<{ products?: any[]; ledger?: any[] }>("/api/store/products")
+    : null;
+  const cachedOrders = getCachedData<{ orders?: any[] }>("/api/store/orders");
+  const isWarmStore =
+    (!["Owner", "Staff", "Inventory"].includes(user.role) || cachedProd !== null) &&
+    cachedOrders !== null;
+
+  const [products, setProducts] = useState<any[]>(() => cachedProd?.products || []);
+  const [ledger, setLedger] = useState<any[]>(() => cachedProd?.ledger || []);
+  const [orders, setOrders] = useState<any[]>(() => cachedOrders?.orders || []);
+  const [loading, setLoading] = useState<boolean>(() => !isWarmStore);
   const [tab, setTab] = useState<"ops" | "ledger">("ops");
 
   const [addModal, setAddModal] = useState(false);
@@ -36,17 +44,35 @@ export function StoreAdminPage({
     defaultCurrency: user.defaultCurrency || "BDT"
   });
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    const pReq = api("/api/store/products")
-      .then((r) => { setProducts(r.products || []); setLedger(r.ledger || []); })
-      .catch(() => {});
-    const oReq = api("/api/store/orders")
-      .then((r) => setOrders(r.orders || []))
-      .catch(() => {});
-    Promise.allSettled([pReq, oReq]).finally(() => setLoading(false));
+  const load = (force = false) => {
+    const canViewProducts = ["Owner", "Staff", "Inventory"].includes(user.role);
+    const hasWarm =
+      (!canViewProducts || getCachedData("/api/store/products") !== null) &&
+      getCachedData("/api/store/orders") !== null;
+    if (!hasWarm && !force) setLoading(true);
+
+    const reqs: Promise<any>[] = [];
+    if (canViewProducts) {
+      reqs.push(
+        cachedApi("/api/store/products", {
+          force,
+          onUpdate: (r) => { setProducts(r.products || []); setLedger(r.ledger || []); }
+        })
+          .then((r) => { setProducts(r.products || []); setLedger(r.ledger || []); })
+          .catch(() => {})
+      );
+    }
+    reqs.push(
+      cachedApi("/api/store/orders", {
+        force,
+        onUpdate: (r) => setOrders(r.orders || [])
+      })
+        .then((r) => setOrders(r.orders || []))
+        .catch(() => {})
+    );
+    Promise.allSettled(reqs).finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function createProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -58,7 +84,7 @@ export function StoreAdminPage({
       onToast("SKU added to atomic stock ledger.");
       setAddModal(false);
       setNewProd({ sku: "", name: "", description: "", priceMinor: 2500, stockQty: 15, reorderPoint: 8 });
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -72,7 +98,7 @@ export function StoreAdminPage({
       });
       onToast(`Stock updated for ${adjustProd.sku}.`);
       setAdjustProd(null);
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -83,7 +109,7 @@ export function StoreAdminPage({
         body: JSON.stringify({ carrier: "Steadfast", zone: "Dhaka Metro" })
       });
       onToast(`Steadfast parcel booked: ${res.shipment.tracking_code}`);
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -412,9 +438,10 @@ export function BillingInvoicesPage({
   onDismiss: (k: string) => void;
   onToast: (msg: string) => void;
 }) {
-  const [invoices, setInvoices] = useState<any[]>([]);
-  const [subscriptions, setSubscriptions] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedInv = getCachedData<{ invoices?: any[]; subscriptions?: any[] }>("/api/invoices");
+  const [invoices, setInvoices] = useState<any[]>(() => cachedInv?.invoices || []);
+  const [subscriptions, setSubscriptions] = useState<any[]>(() => cachedInv?.subscriptions || []);
+  const [loading, setLoading] = useState(() => !cachedInv);
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"invoices" | "subs" | "settings">("invoices");
@@ -456,14 +483,17 @@ export function BillingInvoicesPage({
     lineItems: [{ desc: "", qty: 1, unitMinor: 5000 }]
   });
 
-  const load = (initial = false) => {
-    if (initial) setLoading(true);
-    api("/api/invoices")
+  const load = (force = false) => {
+    if (!getCachedData("/api/invoices") && !force) setLoading(true);
+    cachedApi("/api/invoices", {
+      force,
+      onUpdate: (r) => { setInvoices(r.invoices || []); setSubscriptions(r.subscriptions || []); }
+    })
       .then((r) => { setInvoices(r.invoices || []); setSubscriptions(r.subscriptions || []); })
       .catch((e) => onToast(e.message))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
 
   async function submitInvoice(status: "Draft" | "Sent") {
     try {
@@ -474,7 +504,7 @@ export function BillingInvoicesPage({
       onToast(`Invoice saved as ${status}.`);
       setCreateOpen(false);
       setForm({ customerName: "", customerEmail: "", customerAddress: "", issueDate: today, dueDate: dueDefault, discountMinor: 0, taxRateBps: 0, note: "", lineItems: [{ desc: "", qty: 1, unitMinor: 5000 }] });
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 
@@ -489,7 +519,7 @@ export function BillingInvoicesPage({
           : `Invoice ${action}ed.`
       );
       setViewInv(null);
-      load();
+      load(true);
     } catch (e: any) { onToast(e.message); }
   }
 

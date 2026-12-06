@@ -23,9 +23,15 @@ const clubSchema = z.object({
   annualVolume: z.string().trim().max(80).default("")
 });
 
-async function buildAttentionAlerts(db, tenantId) {
+async function buildAttentionAlerts(db, tenantId, precomputedDepts = null) {
   const alerts = [];
-  const depts = await computeDepartments(db, tenantId);
+  const [depts, lowStockRow, overdueInv, slowShip] = await Promise.all([
+    precomputedDepts ? Promise.resolve(precomputedDepts) : computeDepartments(db, tenantId),
+    db.prepare("SELECT COUNT(*) AS c FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point").get(tenantId),
+    db.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(total_minor),0) AS tot FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tenantId),
+    db.prepare("SELECT COUNT(*) AS c, MAX(sla_days) AS max_sla FROM shipments WHERE tenant_id = ? AND sla_days > 2.5").get(tenantId)
+  ]);
+
   for (const d of depts) {
     const pct = d.budgetMinor > 0 ? (d.spentMinor / d.budgetMinor) * 100 : 0;
     if (pct >= 100) {
@@ -41,18 +47,19 @@ async function buildAttentionAlerts(db, tenantId) {
     }
   }
 
-  const lowStock = (await db.prepare("SELECT COUNT(*) AS c FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point").get(tenantId)).c;
+  const lowStock = Number(lowStockRow?.c || 0);
   if (lowStock > 0) {
     alerts.push({ id: "inv-low", severity: "warn", title: `${lowStock} SKU${lowStock > 1 ? "s" : ""} below reorder point`, detail: "Atomic ledger recommends restock PO before weekend demand.", actionLabel: "Open stock", route: "store" });
   }
 
-  const overdueInv = (await db.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(total_minor),0) AS tot FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tenantId));
-  if (overdueInv.c > 0) {
-    alerts.push({ id: "inv-over", severity: "critical", title: `${overdueInv.c} overdue invoice (${overdueInv.tot.toLocaleString()} BDT)`, detail: "Hosted payment link ready to remind customer.", actionLabel: "Open billing", route: "billing" });
+  const overdueCount = Number(overdueInv?.c || 0);
+  const overdueTotal = Number(overdueInv?.tot || 0);
+  if (overdueCount > 0) {
+    alerts.push({ id: "inv-over", severity: "critical", title: `${overdueCount} overdue invoice (${overdueTotal.toLocaleString()} BDT)`, detail: "Hosted payment link ready to remind customer.", actionLabel: "Open billing", route: "billing" });
   }
 
-  const slowShip = (await db.prepare("SELECT COUNT(*) AS c, MAX(sla_days) AS max_sla FROM shipments WHERE tenant_id = ? AND sla_days > 2.5").get(tenantId));
-  if (slowShip.c > 0) {
+  const slowCount = Number(slowShip?.c || 0);
+  if (slowCount > 0) {
     alerts.push({ id: "shp-sla", severity: "warn", title: `Courier delivery time rising (${slowShip.max_sla} days)`, detail: "Chattogram route exceeding 2.5-day SLA benchmark.", actionLabel: "Review orders", route: "store" });
   }
 
@@ -63,15 +70,21 @@ export function registerExecutiveRoutes(app, db) {
   // ---------- MONEY & PROFIT (Owner-only!) ----------
   app.get("/api/finance/summary", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const tid = req.auth.tenantId;
-    const incRow = (await db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'income'").get(tid));
-    const expRow = (await db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense'").get(tid));
-    const recRow = (await db.prepare("SELECT COALESCE(SUM(total_minor),0) AS t FROM invoices WHERE tenant_id = ? AND status IN ('Sent','Overdue')").get(tid));
-    const paidRow = (await db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM payments WHERE tenant_id = ? AND status = 'Settled'").get(tid));
-    const entries = (await db.prepare("SELECT * FROM ledger_entries WHERE tenant_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 20").all(tid));
-    const depts = (await computeDepartments(db, tid)).map((d) => ({ id: d.id, name: d.name, spentMinor: d.spentMinor, budgetMinor: d.budgetMinor }));
+    const [ledgerTotals, recRow, paidRow, entries, deptRows] = await Promise.all([
+      db.prepare("SELECT entry_type, COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? GROUP BY entry_type").all(tid),
+      db.prepare("SELECT COALESCE(SUM(total_minor),0) AS t FROM invoices WHERE tenant_id = ? AND status IN ('Sent','Overdue')").get(tid),
+      db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM payments WHERE tenant_id = ? AND status = 'Settled'").get(tid),
+      db.prepare("SELECT * FROM ledger_entries WHERE tenant_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 20").all(tid),
+      computeDepartments(db, tid)
+    ]);
 
-    const salesMinor = incRow.t;
-    const expensesMinor = expRow.t;
+    let salesMinor = 0;
+    let expensesMinor = 0;
+    for (const row of ledgerTotals) {
+      if (row.entry_type === "income") salesMinor = Number(row.t || 0);
+      else if (row.entry_type === "expense") expensesMinor = Number(row.t || 0);
+    }
+    const depts = deptRows.map((d) => ({ id: d.id, name: d.name, spentMinor: d.spentMinor, budgetMinor: d.budgetMinor }));
     const profitMinor = salesMinor - expensesMinor;
     const marginPct = salesMinor > 0 ? (profitMinor / salesMinor) * 100 : 0;
 
@@ -80,8 +93,8 @@ export function registerExecutiveRoutes(app, db) {
       expensesMinor,
       profitMinor,
       marginPct,
-      receivablesMinor: recRow.t,
-      settledPaymentsMinor: paidRow.t,
+      receivablesMinor: Number(recRow?.t || 0),
+      settledPaymentsMinor: Number(paidRow?.t || 0),
       departmentSpend: depts,
       entries
     };
@@ -120,8 +133,10 @@ export function registerExecutiveRoutes(app, db) {
 
   // ---------- LAYER 3 CONNECTORS HUB (Owner-only) ----------
   app.get("/api/connectors", { preHandler: requireRole(["Owner"]) }, async (req) => {
-    const connectors = (await db.prepare("SELECT * FROM connectors WHERE tenant_id = ? ORDER BY provider ASC").all(req.auth.tenantId));
-    const recentEvents = (await db.prepare("SELECT * FROM raw_connector_events WHERE tenant_id = ? ORDER BY processed_at DESC LIMIT 12").all(req.auth.tenantId));
+    const [connectors, recentEvents] = await Promise.all([
+      db.prepare("SELECT * FROM connectors WHERE tenant_id = ? ORDER BY provider ASC").all(req.auth.tenantId),
+      db.prepare("SELECT * FROM raw_connector_events WHERE tenant_id = ? ORDER BY processed_at DESC LIMIT 12").all(req.auth.tenantId)
+    ]);
     return { connectors, recentEvents };
   });
 
@@ -223,23 +238,39 @@ export function registerExecutiveRoutes(app, db) {
   // ---------- LAYER 4 CMP EXECUTIVE COCKPIT (Owner-only) ----------
   app.get("/api/cmp/overview", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const tid = req.auth.tenantId;
-    const incRow = (await db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'income'").get(tid));
-    const expRow = (await db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense'").get(tid));
-    const ordStats = (await db.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total_minor),0) AS gmv FROM orders WHERE tenant_id = ?").get(tid));
-    const channels = (await db.prepare(`
-      SELECT channel, COUNT(*) AS orders, COALESCE(SUM(total_minor),0) AS revenue_minor
-      FROM orders WHERE tenant_id = ? GROUP BY channel ORDER BY revenue_minor DESC
-    `).all(tid));
-    const projects = (await db.prepare("SELECT * FROM projects WHERE tenant_id = ? ORDER BY created_at DESC").all(tid));
-    const executiveOrders = (await db.prepare("SELECT * FROM executive_orders WHERE tenant_id = ? ORDER BY created_at DESC").all(tid));
-    const alerts = await buildAttentionAlerts(db, tid);
-    const depts = await computeDepartments(db, tid);
+    const [ledgerTotals, ordStats, channels, projects, executiveOrders, depts, shippedRow] = await Promise.all([
+      db.prepare("SELECT entry_type, COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? GROUP BY entry_type").all(tid),
+      db.prepare(`
+        SELECT
+          COUNT(*) AS count,
+          COALESCE(SUM(total_minor),0) AS gmv,
+          COALESCE(SUM(CASE WHEN payment_status = 'Paid' THEN 1 ELSE 0 END), 0) AS paid_count
+        FROM orders WHERE tenant_id = ?
+      `).get(tid),
+      db.prepare(`
+        SELECT channel, COUNT(*) AS orders, COALESCE(SUM(total_minor),0) AS revenue_minor
+        FROM orders WHERE tenant_id = ? GROUP BY channel ORDER BY revenue_minor DESC
+      `).all(tid),
+      db.prepare("SELECT * FROM projects WHERE tenant_id = ? ORDER BY created_at DESC").all(tid),
+      db.prepare("SELECT * FROM executive_orders WHERE tenant_id = ? ORDER BY created_at DESC").all(tid),
+      computeDepartments(db, tid),
+      db.prepare("SELECT COUNT(*) AS c FROM shipments WHERE tenant_id = ?").get(tid)
+    ]);
 
-    const settledOrders = (await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ? AND payment_status = 'Paid'").get(tid)).c;
-    const shippedOrders = (await db.prepare("SELECT COUNT(*) AS c FROM shipments WHERE tenant_id = ?").get(tid)).c;
+    const alerts = await buildAttentionAlerts(db, tid, depts);
+
+    let liveSales = 0;
+    let expensesMinor = 0;
+    for (const row of ledgerTotals) {
+      if (row.entry_type === "income") liveSales = Number(row.t || 0);
+      else if (row.entry_type === "expense") expensesMinor = Number(row.t || 0);
+    }
+    const ordersCount = Number(ordStats?.count || 0);
+    const totalGmv = Number(ordStats?.gmv || 0);
+    const settledOrders = Number(ordStats?.paid_count || 0);
+    const shippedOrders = Number(shippedRow?.c || 0);
 
     // 12-week deterministic trend ending at live revenue
-    const liveSales = incRow.t;
     const weeklyTrend = [
       { week: "W1", revenueMinor: 610000 },
       { week: "W2", revenueMinor: 645000 },
@@ -258,13 +289,13 @@ export function registerExecutiveRoutes(app, db) {
     return {
       kpis: {
         revenueMinor: liveSales,
-        expensesMinor: expRow.t,
-        netProfitMinor: liveSales - expRow.t,
-        netMarginPct: liveSales > 0 ? ((liveSales - expRow.t) / liveSales) * 100 : 0,
-        ordersCount: ordStats.count,
-        aovMinor: ordStats.count > 0 ? Math.round(ordStats.gmv / ordStats.count) : 0,
+        expensesMinor,
+        netProfitMinor: liveSales - expensesMinor,
+        netMarginPct: liveSales > 0 ? ((liveSales - expensesMinor) / liveSales) * 100 : 0,
+        ordersCount,
+        aovMinor: ordersCount > 0 ? Math.round(totalGmv / ordersCount) : 0,
         conversionRatePct: 2.18,
-        reconciliation: { totalOrders: ordStats.count, paidOrders: settledOrders, courierBooked: shippedOrders }
+        reconciliation: { totalOrders: ordersCount, paidOrders: settledOrders, courierBooked: shippedOrders }
       },
       weeklyTrend,
       channels,
@@ -405,12 +436,15 @@ export function registerExecutiveRoutes(app, db) {
     // Only query the live figures the signed-in role is allowed to see.
     const canSeeStock = ["Owner", "Staff", "Inventory"].includes(role);
     const canSeeMoney = ["Owner", "Staff"].includes(role);
-    const lowStockSkus = canSeeStock
-      ? (await db.prepare("SELECT sku, name, stock_qty FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point ORDER BY stock_qty ASC").all(tid))
-      : [];
-    const overdueCount = canSeeMoney
-      ? (await db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tid)).c
-      : 0;
+    const [lowStockSkus, overdueRow] = await Promise.all([
+      canSeeStock
+        ? db.prepare("SELECT sku, name, stock_qty FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point ORDER BY stock_qty ASC").all(tid)
+        : Promise.resolve([]),
+      canSeeMoney
+        ? db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tid)
+        : Promise.resolve({ c: 0 })
+    ]);
+    const overdueCount = Number(overdueRow?.c || 0);
 
     (await db.prepare(`
       INSERT INTO guide_messages (id, tenant_id, user_id, role, text, actions_json, suggestions_json, created_at)

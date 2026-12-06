@@ -4,6 +4,16 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom"],
+          "vendor-ui": ["lucide-react", "@radix-ui/react-dialog", "@radix-ui/react-popover"]
+        }
+      }
+    }
+  },
   server: {
     port: 5173,
     proxy: {
