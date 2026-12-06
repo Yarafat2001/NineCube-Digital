@@ -29,3 +29,16 @@ npm test
 ```
 
 Runs `apps/api/tests/api.test.js` covering 5-role RBAC enforcement, parallel checkout oversell prevention, SSR storefront & hosted invoice IPN settlement, SQL ledger reconciliation, CSV formula-injection escaping, CCE v1 connector idempotency, 24-hour sandbox isolation, and `audit_logs`.
+
+## Deploy on Render with Docker
+
+Create a Render Web Service from this repository, select **Docker** as the runtime, use `/Dockerfile` as the Dockerfile path and `/` as the build context. The container listens on Render's `PORT` (defaulting to `10000`) and serves the built frontend and API from the same service. Set the health check path to `/api/health`.
+
+The app stores its SQLite database at `/var/data/ninecube.db` by default. To preserve orders and other app data across deploys, attach a Render persistent disk mounted at `/var/data`. Without a disk, Render's filesystem is ephemeral and that database is lost on restart or redeploy. You can override the database location with the `DB_PATH` environment variable.
+
+To build and run the image locally:
+
+```bash
+docker build -t ninecube-digital .
+docker run --rm -p 10000:10000 -v ninecube-data:/var/data ninecube-digital
+```

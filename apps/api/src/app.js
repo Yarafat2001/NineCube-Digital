@@ -14,7 +14,10 @@ import { registerExecutiveRoutes } from "./routes/executive.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function buildApp({ dbPath = path.resolve(__dirname, "../../data/ninecube.db"), logger = false } = {}) {
+export function buildApp({
+  dbPath = process.env.DB_PATH || path.resolve(__dirname, "../../data/ninecube.db"),
+  logger = false
+} = {}) {
   const db = createDatabase(dbPath);
 
   const existingTenant = db.prepare("SELECT id FROM tenants WHERE id = 'ten_dhaka_thread'").get();
