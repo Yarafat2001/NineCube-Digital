@@ -31,10 +31,10 @@ export function KpiCardsSkeleton({
 }) {
   const defaultGrid =
     count === 3
-      ? "grid grid-cols-1 gap-4 sm:grid-cols-3"
+      ? "grid grid-cols-1 gap-4 min-[480px]:grid-cols-3"
       : compact
-        ? "grid grid-cols-2 gap-4 lg:grid-cols-4"
-        : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4";
+        ? "grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 xl:grid-cols-4"
+        : "grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4";
 
   const labelWidths = ["w-28", "w-24", "w-24", "w-20"];
   const valueWidths = ["w-36", "w-28", "w-24", "w-28"];
@@ -44,7 +44,7 @@ export function KpiCardsSkeleton({
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className={`${dark ? "nc-neu-dark-card" : "nc-neu-card"} rounded-2xl ${compact ? "p-4" : "p-5"}`}
+          className={`${dark ? "nc-neu-dark-card" : "nc-neu-card"} rounded-2xl ${compact ? "nc-card-pad-sm" : "nc-card-pad"}`}
         >
           <SkeletonBar dark={dark} className={`h-3.5 ${labelWidths[idx % labelWidths.length]}`} />
           <div className={compact ? "mt-2" : "mt-2.5"}>
@@ -153,7 +153,7 @@ export function CmpCockpitSkeleton() {
   const barHeights = [48, 62, 54, 72, 68, 84, 76, 92, 86, 108, 122, 140];
   return (
     <div
-      className="nc-glass-dark space-y-6 rounded-2xl p-5 text-[#F3EFEA] sm:p-7"
+      className="nc-glass-dark nc-card-pad space-y-6 rounded-2xl text-[#F3EFEA]"
       aria-busy="true"
       aria-label="Loading Layer 4 CMP Cockpit"
     >
@@ -171,11 +171,11 @@ export function CmpCockpitSkeleton() {
       </div>
 
       {/* 4 Headline KPIs */}
-      <KpiCardsSkeleton count={4} compact dark withSub gridClass="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" />
+      <KpiCardsSkeleton count={4} compact dark withSub gridClass="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4" />
 
       {/* 12-Week Trend Chart + Needs Attention */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-7">
           <div className="flex items-center justify-between">
             <SkeletonBar dark className="h-4 w-40" />
             <SkeletonBar dark className="h-3.5 w-10" />
@@ -207,7 +207,7 @@ export function CmpCockpitSkeleton() {
           </div>
         </div>
 
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-5">
           <div className="flex items-center justify-between">
             <SkeletonBar dark className="h-4 w-32" />
             <SkeletonBar dark className="h-5 w-7 rounded-md" />
@@ -219,8 +219,8 @@ export function CmpCockpitSkeleton() {
       </div>
 
       {/* Department Spend + Executive Instructions */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-7">
           <div className="flex items-center justify-between">
             <SkeletonBar dark className="h-4 w-48" />
             <SkeletonBar dark className="h-3.5 w-24" />
@@ -252,7 +252,7 @@ export function CmpCockpitSkeleton() {
           </div>
         </div>
 
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-5">
           <SkeletonBar dark className="h-4 w-40" />
           <div className="mt-3 space-y-2.5">
             {[0, 1, 2].map((i) => (
@@ -274,9 +274,9 @@ export function CmpCockpitSkeleton() {
 export function ConnectorsSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading connectors">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }).map((_, idx) => (
-          <div key={idx} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
+          <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <SkeletonBar className="h-4 w-28" />
@@ -344,8 +344,8 @@ export function MoneyProfitSkeleton() {
 
       <KpiCardsSkeleton count={4} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-7">
           <SkeletonBar className="h-4 w-48" />
           <div className="mt-4 space-y-3.5">
             {[82, 68, 56, 44, 34, 24, 18].map((w, i) => (
@@ -360,14 +360,14 @@ export function MoneyProfitSkeleton() {
           </div>
         </div>
 
-        <div className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-5">
+        <div className="nc-neu-card nc-card-pad space-y-3 rounded-2xl xl:col-span-5">
           <SkeletonBar className="h-4 w-36" />
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 gap-3 pt-1 min-[400px]:grid-cols-2">
             <SkeletonBar className="h-11 w-full rounded-lg" />
             <SkeletonBar className="h-11 w-full rounded-lg" />
           </div>
           <SkeletonBar className="h-11 w-full rounded-lg" />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
             <SkeletonBar className="h-11 w-full rounded-lg" />
             <SkeletonBar className="h-11 w-full rounded-lg" />
           </div>
@@ -375,7 +375,7 @@ export function MoneyProfitSkeleton() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+      <div className="nc-neu-card nc-card-pad rounded-2xl">
         <SkeletonBar className="h-4 w-40" />
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-[13.5px]">
@@ -408,13 +408,13 @@ export function MoneyProfitSkeleton() {
 
 export function DepartmentDetailSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-busy="true" aria-label="Loading department details">
-      <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-12" aria-busy="true" aria-label="Loading department details">
+      <div className="nc-neu-card nc-card-pad space-y-4 rounded-2xl xl:col-span-6">
         <div className="flex items-center justify-between">
           <SkeletonBar className="h-5 w-48" />
           <SkeletonBar className="h-10 w-32 rounded-lg" />
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="rounded-lg bg-[#F7F5F2] p-3 space-y-2">
               <SkeletonBar className="h-3 w-16" />
@@ -425,7 +425,7 @@ export function DepartmentDetailSkeleton() {
         <ListRowsSkeleton rows={3} withSub />
       </div>
 
-      <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+      <div className="nc-neu-card nc-card-pad space-y-4 rounded-2xl xl:col-span-6">
         <SkeletonBar className="h-5 w-40" />
         <div className="space-y-3">
           {[0, 1].map((i) => (
@@ -449,9 +449,9 @@ export function DepartmentDetailSkeleton() {
 export function SolutionsCardsSkeleton({ mode = "cards" }: { mode?: "cards" | "bundles" }) {
   if (mode === "bundles") {
     return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Loading plans">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label="Loading plans">
         {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="flex flex-col justify-between rounded-xl border border-[#E3E0DB] bg-white p-5">
+          <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
             <div className="space-y-3">
               <SkeletonBar className="h-5 w-28" />
               <SkeletonBar className="h-7 w-32" />
@@ -471,9 +471,9 @@ export function SolutionsCardsSkeleton({ mode = "cards" }: { mode?: "cards" | "b
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading solutions">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading solutions">
       {Array.from({ length: 6 }).map((_, idx) => (
-        <div key={idx} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
+        <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
           <div className="space-y-2.5">
             <SkeletonBar className="h-3 w-20" />
             <SkeletonBar className="h-5 w-40" />

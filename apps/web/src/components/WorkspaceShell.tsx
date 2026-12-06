@@ -231,35 +231,35 @@ export function WorkspaceShell({
 
   return (
     <div className="nc-print-shell flex h-dvh flex-col overflow-hidden text-[#1E1B1C]">
-      {/* Static 64px Smoked Glass Topbar */}
-      <header className="no-print nc-glass-dark z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-b-[#F59626] px-4 text-[#F3EFEA] lg:px-6">
-        <div className="flex items-center gap-3">
+      {/* Static Smoked Glass Topbar */}
+      <header className="no-print nc-glass-dark nc-header-row z-30 flex shrink-0 items-center justify-between gap-2.5 border-b-2 border-b-[#F59626] px-3.5 text-[#F3EFEA] sm:px-5 lg:px-7">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={toggleCollapsed}
             aria-label={collapsed ? "Expand navigation sidebar" : "Minimize navigation sidebar"}
             aria-expanded={!collapsed}
-            className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] text-[#B5AEA7] hover:border-[#F59626] hover:text-white md:inline-flex"
+            className="hidden h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] text-[#B5AEA7] hover:border-[#F59626] hover:text-white md:inline-flex"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" strokeWidth={1.5} /> : <PanelLeftClose className="h-4 w-4" strokeWidth={1.5} />}
           </button>
           <CubeMark size={30} darkPanel />
-          <div>
-            <div className="text-[15px] font-semibold leading-none tracking-[-0.01em]">
+          <div className="min-w-0">
+            <div className="nc-text-sm truncate font-semibold leading-none tracking-[-0.01em]">
               <span className="text-[#F59626]">Nine</span>Cube
             </div>
-            <div className="mt-1 hidden text-[11px] text-[#8E8780] sm:block">
+            <div className="nc-text-xs mt-1 hidden truncate text-[#8E8780] sm:block">
               {user.businessName} · {user.isSandbox ? "24h Sandbox" : "Hub"}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
             aria-label="Open command bar"
-            className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] px-3 text-[12.5px] text-[#B5AEA7] hover:border-[#F59626] md:inline-flex"
+            className="nc-text-xs hidden min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] px-3 text-[#B5AEA7] hover:border-[#F59626] md:inline-flex"
           >
             <Search className="h-3.5 w-3.5" />
             <span>Jump to...</span>
@@ -270,21 +270,21 @@ export function WorkspaceShell({
             aria-label="Display currency"
             value={currency}
             onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-            className="min-h-11 cursor-pointer rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] px-2.5 font-mono-num text-[12.5px] text-[#F3EFEA]"
+            className="nc-text-xs min-h-10 cursor-pointer rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] px-2.5 font-mono-num text-[#F3EFEA] sm:min-h-11"
           >
             {Object.keys(CURRENCIES).map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
 
-          <span className="hidden rounded-md bg-[#262223] px-2.5 py-1.5 text-[12px] font-medium text-[#F59626] sm:inline-block">
+          <span className="nc-text-xs hidden rounded-md bg-[#262223] px-2.5 py-1.5 font-medium text-[#F59626] lg:inline-block">
             {user.role}
           </span>
 
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.14)] px-3 text-[13px] text-[#F3EFEA] hover:bg-[#262223]"
+            className="nc-text-xs inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.14)] px-2.5 text-[#F3EFEA] hover:bg-[#262223] sm:min-h-11 sm:px-3"
           >
             <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
             <span className="hidden sm:inline">Help</span>
@@ -293,7 +293,7 @@ export function WorkspaceShell({
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.14)] px-3 text-[13px] text-[#F3EFEA] hover:bg-[#262223]"
+            className="nc-text-xs inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.14)] px-2.5 text-[#F3EFEA] hover:bg-[#262223] sm:min-h-11 sm:px-3"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.5} />
             <span className="hidden sm:inline">Sign out</span>
@@ -305,7 +305,7 @@ export function WorkspaceShell({
       <div className="nc-print-body flex min-h-0 flex-1 overflow-hidden">
         <aside
           className={`no-print nc-glass-light nc-thin-scroll hidden h-full shrink-0 flex-col justify-between overflow-y-auto rounded-none border-y-0 border-l-0 transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
-            collapsed ? "w-16 px-2 py-3.5" : "w-60 p-4"
+            collapsed ? "w-16 px-2 py-3.5" : "w-56 p-3.5 xl:w-64 xl:p-4"
           }`}
         >
           <div>
@@ -316,7 +316,7 @@ export function WorkspaceShell({
                 return (
                   <div key={grp}>
                     {!collapsed ? (
-                      <div className="mb-1.5 px-2.5 text-[12px] font-medium text-[#6B6C6E]">{grp}</div>
+                      <div className="nc-text-xs mb-1.5 px-2.5 font-medium text-[#6B6C6E]">{grp}</div>
                     ) : (
                       gIdx > 0 && <div className="mx-auto my-2 h-px w-6 bg-[#E3E0DB]" />
                     )}
@@ -338,7 +338,7 @@ export function WorkspaceShell({
                             onBlur={() => setHoverInfo(null)}
                             aria-label={item.label}
                             aria-current={active ? "page" : undefined}
-                            className={`nc-transition flex w-full cursor-pointer items-center rounded-xl text-left text-[13.5px] ${
+                            className={`nc-transition nc-text-sm flex w-full cursor-pointer items-center rounded-xl text-left ${
                               collapsed ? "mx-auto h-10 w-10 justify-center px-0" : "min-h-10 gap-2.5 px-2.5"
                             } ${
                               active
@@ -366,15 +366,15 @@ export function WorkspaceShell({
           </div>
 
           {!collapsed && (
-            <div className="mt-6 border-t border-[#E3E0DB] pt-4 text-[12px] text-[#6B6C6E]">
+            <div className="nc-text-xs mt-6 border-t border-[#E3E0DB] pt-4 text-[#6B6C6E]">
               Role: <strong className="text-[#1E1B1C]">{user.role}</strong>
               <div className="mt-0.5">100% recordable ledger active</div>
             </div>
           )}
         </aside>
 
-        <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-16 pt-6 sm:px-7">
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-5 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8 xl:px-10">
+          <div className="nc-ws-container">
             {children}
           </div>
         </main>
@@ -424,7 +424,7 @@ export function WorkspaceShell({
           value={cmdQuery}
           onChange={(e) => setCmdQuery(e.target.value)}
           placeholder="Type a module or capability..."
-          className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3"
+          className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3"
         />
         <div className="mt-3 max-h-64 divide-y divide-[#E3E0DB] overflow-y-auto">
           {cmdFiltered.map((item) => {
@@ -438,14 +438,14 @@ export function WorkspaceShell({
                   setCmdOpen(false);
                   setCmdQuery("");
                 }}
-                className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-2 py-2 text-left text-[14px] hover:bg-[#F7F5F2]"
+                className="nc-text-sm flex min-h-12 w-full cursor-pointer items-center gap-3 px-2 py-2 text-left hover:bg-[#F7F5F2]"
               >
                 <Icon className="h-4 w-4 shrink-0 text-[#A85F00]" />
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{item.label}</div>
-                  <div className="truncate text-[12px] text-[#6B6C6E]">{item.detail}</div>
+                  <div className="nc-text-xs truncate text-[#6B6C6E]">{item.detail}</div>
                 </div>
-                <span className="shrink-0 text-[12px] text-[#6B6C6E]">{item.group}</span>
+                <span className="nc-text-xs shrink-0 text-[#6B6C6E]">{item.group}</span>
               </button>
             );
           })}
@@ -457,8 +457,8 @@ export function WorkspaceShell({
         <div className="divide-y divide-[#E3E0DB]">
           {GLOSSARY_PREVIEW.map(([term, def]) => (
             <div key={term} className="py-3">
-              <div className="font-semibold text-[#1E1B1C]">{term}</div>
-              <div className="mt-0.5 text-[13.5px] text-[#55514F]">{def}</div>
+              <div className="nc-text-sm font-semibold text-[#1E1B1C]">{term}</div>
+              <div className="nc-text-sm mt-0.5 text-[#55514F]">{def}</div>
             </div>
           ))}
         </div>

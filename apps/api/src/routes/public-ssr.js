@@ -271,33 +271,33 @@ export function registerPublicSsrRoutes(app, db) {
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#FFFFFF;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626;--accent-d:#D97E0F}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 "DM Sans",system-ui,sans-serif}
-  header{position:sticky;top:0;z-index:5;background:#141112;color:#F3EFEA;border-bottom:2px solid var(--accent);padding:0 max(24px,calc((100vw - 1120px)/2));height:64px;display:flex;align-items:center;justify-content:space-between}
-  .brand{display:flex;align-items:center;gap:10px}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #55433a;border-radius:10px;color:var(--accent);font-weight:700}
-  .wrap{max-width:1160px;margin:0 auto;padding:42px 20px 80px}
-  .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
-  .eyebrow{margin:0 0 8px;color:#A85F00;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-  .intro h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-.03em}.intro p{max-width:54ch;margin:12px 0 0;color:var(--muted)}
-  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 22px;margin-top:28px}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#141112;color:#F3EFEA;border-bottom:2px solid var(--accent);padding:0 max(clamp(16px,3vw,28px),calc((100vw - 1264px)/2));height:clamp(58px,54px + .8vw,68px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid #55433a;border-radius:10px;color:var(--accent);font-weight:700}
+  .wrap{max-width:min(1320px,100%);margin:0 auto;padding:clamp(24px,4vw,48px) clamp(16px,3vw,28px) 80px}
+  .intro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+  .eyebrow{margin:0 0 8px;color:#A85F00;font-size:clamp(10.5px,10px + .12vw,12px);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+  .intro h1{margin:0;font-size:clamp(26px,20px + 1.8vw,42px);line-height:1.12;letter-spacing:-.03em}.intro p{max-width:56ch;margin:12px 0 0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,2.5vw,32px) clamp(14px,2vw,24px);margin-top:28px}
   .card{min-width:0;background:transparent;display:flex;flex-direction:column;gap:8px}
   .product-image{position:relative;overflow:hidden;aspect-ratio:4/4.5;border-radius:14px;background:#EAE5DC}
   .product-image img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s ease}
   .card:hover .product-image img{transform:scale(1.035)}
   .product-image .tag{position:absolute;top:12px;right:12px;backdrop-filter:blur(8px)}
   .product-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
-  .card h2{margin:3px 0 0;font-size:17px;font-weight:600;letter-spacing:-.015em}
-  .card .description{margin:0;color:var(--muted);font-size:13px;flex:1}
+  .card h2{margin:3px 0 0;font-size:clamp(15.5px,15px + .2vw,18px);font-weight:600;letter-spacing:-.015em}
+  .card .description{margin:0;color:var(--muted);font-size:clamp(12.5px,12px + .1vw,13.5px);flex:1}
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
-  .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:500;cursor:pointer}
+  .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:500;cursor:pointer;white-space:nowrap}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
   .btn.primary:hover{background:var(--accent-d)}
   .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;background:#EFECE7;color:var(--muted)}
   .tag.low{background:#FFF3E3;color:#A85F00}
-  .checkout{margin-top:56px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+  .checkout{margin-top:clamp(36px,5vw,56px);background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,28px);display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(18px,2.5vw,28px)}
   input,select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #D9D5D0;border-radius:8px;font:inherit}
   label{display:block;font-size:13px;font-weight:500;margin:10px 0 4px}
-  @media(max-width:760px){header{padding:0 16px}.wrap{padding-top:28px}.intro{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}.checkout{grid-template-columns:1fr}}
-  @media(max-width:520px){header{height:auto;min-height:60px;gap:12px}.brand-sub,.back-link{display:none}.brand strong{font-size:14px}.grid{grid-template-columns:1fr}.product-image{aspect-ratio:1/1}}
+  @media(max-width:960px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkout{grid-template-columns:1fr}}
+  @media(max-width:560px){header{height:auto;min-height:58px;padding:10px 16px}.brand-sub,.back-link{display:none}.brand strong{font-size:14px}.grid{grid-template-columns:1fr}.product-image{aspect-ratio:1/1}.intro{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -425,46 +425,51 @@ document.getElementById("checkoutForm").addEventListener("submit", async (e) => 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#fff;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.55 "DM Sans",system-ui,sans-serif;padding:28px 16px}
-  .shell{max-width:960px;margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:20px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif;padding:clamp(16px,3vw,36px) clamp(12px,3vw,24px)}
+  .shell{max-width:min(1040px,100%);margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(16px,2vw,24px)}
+  .card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
-  table{width:100%;border-collapse:collapse;margin:18px 0}
-  th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px}
-  th.r,td.r{text-align:right}
-  .btn{min-height:44px;width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;margin-top:8px}
+  .billing-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:clamp(12.5px,12px + .1vw,14px)}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:18px 0}
+  table{width:100%;border-collapse:collapse;min-width:420px}
+  th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:clamp(12.5px,12px + .1vw,14px)}
+  th.r,td.r{text-align:right;white-space:nowrap}
+  .btn{min-height:44px;width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:600;cursor:pointer;margin-top:8px;padding:0 14px}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
   .badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;background:#EFECE7}
   .badge.paid{background:#E6F5ED;color:#1E8A5C} .badge.over{background:#FCEBEB;color:#C24444}
-  @media print{.paybox{display:none}.shell{grid-template-columns:1fr}}
-  @media(max-width:760px){.shell{grid-template-columns:1fr}}
+  @media print{.paybox{display:none}.shell{grid-template-columns:1fr}.table-wrap{overflow:visible}table{min-width:0}}
+  @media(max-width:780px){.shell{grid-template-columns:1fr}}
+  @media(max-width:520px){.billing-meta{grid-template-columns:1fr}.billing-meta .r-meta{text-align:left!important}}
 </style>
 </head>
 <body>
 <div class="shell">
   <section class="card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px">
       <div>
         <div style="font-size:13px;color:var(--muted)">Issued by</div>
-        <h1 style="margin:2px 0 0;font-size:22px">${escHtml(inv.business_name)}</h1>
+        <h1 style="margin:2px 0 0;font-size:clamp(19px,17px + .6vw,24px)">${escHtml(inv.business_name)}</h1>
       </div>
       <div style="text-align:right">
-        <div class="mono" style="font-size:18px;font-weight:600">${escHtml(inv.invoice_number)}</div>
+        <div class="mono" style="font-size:clamp(16px,15px + .4vw,19px);font-weight:600">${escHtml(inv.invoice_number)}</div>
         <span class="badge ${isPaid ? "paid" : inv.status === "Overdue" ? "over" : ""}">${escHtml(inv.status)}</span>
       </div>
     </div>
     <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13.5px">
+    <div class="billing-meta">
       <div><div style="color:var(--muted)">Billed to</div><strong>${escHtml(inv.customer_name)}</strong><div>${escHtml(inv.customer_email || "")}</div></div>
-      <div style="text-align:right"><div style="color:var(--muted)">Issue / Due</div><div class="mono">${escHtml(inv.issue_date)} → ${escHtml(inv.due_date)}</div></div>
+      <div class="r-meta" style="text-align:right"><div style="color:var(--muted)">Issue / Due</div><div class="mono">${escHtml(inv.issue_date)} → ${escHtml(inv.due_date)}</div></div>
     </div>
-    <table>
-      <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Line total</th></tr></thead>
-      <tbody>
-        ${items.map((it) => `<tr><td>${escHtml(it.desc || it.name)}</td><td class="r mono">${it.qty}</td><td class="r mono">${escHtml(formatMoney(it.unitMinor, inv.currency_code))}</td><td class="r mono">${escHtml(formatMoney(it.qty * it.unitMinor, inv.currency_code))}</td></tr>`).join("")}
-      </tbody>
-    </table>
-    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:600;padding-top:10px;border-top:2px solid var(--ink)">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Line total</th></tr></thead>
+        <tbody>
+          ${items.map((it) => `<tr><td>${escHtml(it.desc || it.name)}</td><td class="r mono">${it.qty}</td><td class="r mono">${escHtml(formatMoney(it.unitMinor, inv.currency_code))}</td><td class="r mono">${escHtml(formatMoney(it.qty * it.unitMinor, inv.currency_code))}</td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:clamp(16px,15px + .3vw,19px);font-weight:600;padding-top:10px;border-top:2px solid var(--ink)">
       <span>Total due (${escHtml(inv.currency_code)})</span>
       <span class="mono">${escHtml(formatMoney(inv.total_minor, inv.currency_code))}</span>
     </div>

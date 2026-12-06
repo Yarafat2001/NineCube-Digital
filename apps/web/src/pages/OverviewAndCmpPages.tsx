@@ -130,8 +130,8 @@ export function HomePage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Workspace overview</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">
+          <h1 className="nc-page-title">Workspace overview</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">
             {user.businessName} · Signed in as <span className="font-medium text-[#1E1B1C]">{user.fullName}</span> ({user.role})
           </p>
         </div>
@@ -140,7 +140,7 @@ export function HomePage({
             href={`/shop/${user.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13.5px] font-medium"
+            className="nc-neu-btn nc-transition nc-text-xs inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 font-medium"
           >
             <ShoppingBag className="h-4 w-4 text-[#A85F00]" strokeWidth={1.5} />
             Open SSR storefront
@@ -156,30 +156,30 @@ export function HomePage({
         />
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {canSeeActivation && (
-          <div className="nc-neu-card flex items-center gap-5 rounded-2xl p-5 lg:col-span-5">
-            <div className="nc-neu-inset flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#F59626] text-[15px] font-semibold font-mono-num">
+          <div className="nc-neu-card nc-card-pad flex flex-col items-start gap-4 rounded-2xl min-[440px]:flex-row min-[440px]:items-center min-[440px]:gap-5 xl:col-span-5">
+            <div className="nc-neu-inset nc-text-sm flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#F59626] font-semibold font-mono-num">
               {pct}%
             </div>
             <div>
-              <div className="text-[12px] font-medium text-[#A85F00]">Activation checklist ({stepsDone}/4)</div>
-              <h2 className="mt-0.5 text-[16px] font-semibold">Launch readiness</h2>
-              <p className="mt-1 text-[13px] text-[#55514F]">Complete profile, solutions, SKU setup, and final sign-off.</p>
-              <button type="button" onClick={() => onNavigate("activation")} className="nc-neu-accent nc-btn-press mt-2 min-h-9 rounded-lg px-3.5 text-[13px] font-semibold text-[#1E1B1C]">
+              <div className="nc-text-xs font-medium text-[#A85F00]">Activation checklist ({stepsDone}/4)</div>
+              <h2 className="nc-card-title mt-0.5">Launch readiness</h2>
+              <p className="nc-text-sm mt-1 text-[#55514F]">Complete profile, solutions, SKU setup, and final sign-off.</p>
+              <button type="button" onClick={() => onNavigate("activation")} className="nc-neu-accent nc-btn-press nc-text-xs mt-2.5 min-h-9 rounded-lg px-3.5 font-semibold text-[#1E1B1C]">
                 Open checklist
               </button>
             </div>
           </div>
         )}
 
-        <div className={`nc-neu-card rounded-2xl p-5 ${canSeeActivation ? "lg:col-span-7" : "lg:col-span-12"}`}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold">Needs attention</h2>
+        <div className={`nc-neu-card nc-card-pad rounded-2xl ${canSeeActivation ? "xl:col-span-7" : "xl:col-span-12"}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="nc-card-title">Needs attention</h2>
             {loading ? (
               <SkeletonBar className="h-3.5 w-24" />
             ) : (
-              <span className="font-mono-num text-[12px] text-[#6B6C6E]">
+              <span className="font-mono-num nc-text-xs text-[#6B6C6E]">
                 {cmp?.alerts?.length ? `${cmp.alerts.length} active signals` : `${orders.length} active orders`}
               </span>
             )}
@@ -191,17 +191,17 @@ export function HomePage({
           ) : (
             <div className="mt-3 divide-y divide-[#E3E0DB]">
               {cmp?.alerts?.slice(0, 3).map((a: any) => (
-                <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]">
-                  <div className="flex items-center gap-2.5">
+                <div key={a.id} className="nc-text-sm flex flex-wrap items-center justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "critical" ? "bg-[#C24444]" : "bg-[#F59626]"}`} />
-                    <span>{a.title}</span>
+                    <span className="min-w-0 break-words">{a.title}</span>
                   </div>
-                  <button type="button" onClick={() => onNavigate(a.route)} className="min-h-9 shrink-0 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">
+                  <button type="button" onClick={() => onNavigate(a.route)} className="nc-text-xs min-h-9 shrink-0 rounded-lg border border-[#E3E0DB] px-3 font-medium hover:bg-[#EFECE7]">
                     {a.actionLabel}
                   </button>
                 </div>
               )) || (
-                <div className="py-3 text-[13.5px] text-[#55514F]">
+                <div className="nc-text-sm py-3 text-[#55514F]">
                   {user.role === "Customer"
                     ? `You have ${orders.length} order(s) and ${invoices.length} invoice(s) linked to your account.`
                     : "All assigned queues are healthy. Select a workspace module below to begin."}
@@ -217,26 +217,26 @@ export function HomePage({
         loading ? (
           <KpiCardsSkeleton count={4} />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
-              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
-              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+          <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+              <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
+              <div className="nc-kpi-value mt-1.5">
                 {formatMoney(cmp ? cmp.kpis.revenueMinor : paidTotal, currency)}
               </div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
-              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
-              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+              <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
+              <div className="nc-kpi-value mt-1.5">
                 {formatMoney(cmp ? cmp.kpis.netProfitMinor : outstanding, currency)}
               </div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
-              <div className="text-[12.5px] text-[#66605C]">Total orders</div>
-              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
+            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+              <div className="nc-text-xs text-[#66605C]">Total orders</div>
+              <div className="nc-kpi-value mt-1.5">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
-              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
-              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+              <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
+              <div className="nc-kpi-value mt-1.5">
                 {cmp ? `${cmp.kpis.netMarginPct.toFixed(1)}%` : user.role}
               </div>
             </div>
@@ -245,18 +245,18 @@ export function HomePage({
       )}
 
       <div>
-        <h2 className="text-[17px] font-semibold">What would you like to do?</h2>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <h2 className="nc-card-title">What would you like to do?</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {goals.map((g) => (
             <button
               key={g.title}
               type="button"
               onClick={g.go}
-              className="nc-neu-card nc-neu-card-hover nc-btn-press flex min-h-16 items-center justify-between gap-3 rounded-2xl p-4 text-left"
+              className="nc-neu-card nc-neu-card-hover nc-btn-press nc-card-pad-sm flex min-h-16 items-center justify-between gap-3 rounded-2xl text-left"
             >
-              <div>
-                <div className="font-semibold text-[#1E1B1C]">{g.title}</div>
-                <div className="text-[12.5px] text-[#55514F]">{g.sub}</div>
+              <div className="min-w-0">
+                <div className="nc-text-sm font-semibold text-[#1E1B1C]">{g.title}</div>
+                <div className="nc-text-xs mt-0.5 text-[#55514F]">{g.sub}</div>
               </div>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6B6C6E]" strokeWidth={1.5} />
             </button>
@@ -327,59 +327,59 @@ export function CmpCockpitPage({
   const totalChannelRev = channels.reduce((s: number, c: any) => s + c.revenue_minor, 0) || 1;
 
   return (
-    <div className="nc-glass-dark space-y-6 rounded-2xl p-5 text-[#F3EFEA] sm:p-7">
+    <div className="nc-glass-dark nc-card-pad space-y-6 rounded-2xl text-[#F3EFEA]">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,233,222,0.09)] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-[12px] text-[#F59626]">
+          <div className="nc-eyebrow flex items-center gap-2 text-[#F59626]">
             <Activity className="h-3.5 w-3.5" /> Layer 4 · Executive CMP Cockpit
           </div>
-          <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.02em]">Owner's overview</h1>
-          <p className="mt-1 text-[13.5px] text-[#B5AEA7]">
+          <h1 className="nc-page-title mt-1">Owner's overview</h1>
+          <p className="nc-text-sm mt-1 text-[#B5AEA7]">
             Consolidated multi-currency performance, 3-way settlement check, and live anomaly alerts.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => load(true)} disabled={refreshing} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626] disabled:opacity-60">
+          <button type="button" onClick={() => load(true)} disabled={refreshing} className="nc-neu-dark-card nc-text-xs inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 hover:border-[#F59626] disabled:opacity-60">
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh SQL
           </button>
-          <button type="button" onClick={() => setModalOpen(true)} className="nc-neu-accent nc-btn-press inline-flex min-h-11 items-center rounded-xl px-4 text-[13.5px] font-semibold text-[#141112]">
+          <button type="button" onClick={() => setModalOpen(true)} className="nc-neu-accent nc-btn-press nc-text-xs inline-flex min-h-11 items-center rounded-xl px-4 font-semibold text-[#141112]">
             + Issue instruction
           </button>
         </div>
       </div>
 
       {/* Headline KPIs */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="nc-neu-dark-card rounded-2xl p-4">
-          <div className="text-[12.5px] text-[#8E8780]">Consolidated revenue</div>
-          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{formatMoney(kpis.revenueMinor, currency)}</div>
-          <div className="mt-1 text-[12px] text-[#4CC38A]">Net margin: {kpis.netMarginPct.toFixed(1)}%</div>
+      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+          <div className="nc-text-xs text-[#8E8780]">Consolidated revenue</div>
+          <div className="nc-kpi-value mt-1.5">{formatMoney(kpis.revenueMinor, currency)}</div>
+          <div className="nc-text-xs mt-1 text-[#4CC38A]">Net margin: {kpis.netMarginPct.toFixed(1)}%</div>
         </div>
-        <div className="nc-neu-dark-card rounded-2xl p-4">
-          <div className="text-[12.5px] text-[#8E8780]">Orders &amp; AOV</div>
-          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{kpis.ordersCount}</div>
-          <div className="font-mono-num mt-1 text-[12px] text-[#B5AEA7]">AOV {formatMoney(kpis.aovMinor, currency)}</div>
+        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+          <div className="nc-text-xs text-[#8E8780]">Orders &amp; AOV</div>
+          <div className="nc-kpi-value mt-1.5">{kpis.ordersCount}</div>
+          <div className="font-mono-num nc-text-xs mt-1 text-[#B5AEA7]">AOV {formatMoney(kpis.aovMinor, currency)}</div>
         </div>
-        <div className="nc-neu-dark-card rounded-2xl p-4">
-          <div className="text-[12.5px] text-[#8E8780]">3-way settlement match</div>
-          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+          <div className="nc-text-xs text-[#8E8780]">3-way settlement match</div>
+          <div className="nc-kpi-value mt-1.5">
             {kpis.reconciliation.paidOrders}/{kpis.reconciliation.totalOrders}
           </div>
-          <div className="mt-1 text-[12px] text-[#B5AEA7]">{kpis.reconciliation.courierBooked} parcels booked</div>
+          <div className="nc-text-xs mt-1 text-[#B5AEA7]">{kpis.reconciliation.courierBooked} parcels booked</div>
         </div>
-        <div className="nc-neu-dark-card rounded-2xl p-4">
-          <div className="text-[12.5px] text-[#8E8780]">Active projects</div>
-          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{projects.length}</div>
-          <div className="mt-1 text-[12px] text-[#B5AEA7]">{executiveOrders.filter((o: any) => o.status !== "Done").length} open instructions</div>
+        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+          <div className="nc-text-xs text-[#8E8780]">Active projects</div>
+          <div className="nc-kpi-value mt-1.5">{projects.length}</div>
+          <div className="nc-text-xs mt-1 text-[#B5AEA7]">{executiveOrders.filter((o: any) => o.status !== "Done").length} open instructions</div>
         </div>
       </div>
 
       {/* Main 2/3 Trend Chart + 1/3 Needs Attention Triage */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-7">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold">12-week revenue trend</h2>
-            <span className="font-mono-num text-[12px] text-[#8E8780]">{currency}</span>
+            <h2 className="nc-card-title">12-week revenue trend</h2>
+            <span className="font-mono-num nc-text-xs text-[#8E8780]">{currency}</span>
           </div>
           <div className="mt-4">
             <svg viewBox="0 0 600 200" className="w-full" role="img" aria-label="12 week revenue bars">
@@ -400,17 +400,17 @@ export function CmpCockpitPage({
           </div>
 
           <div className="mt-4 border-t border-[rgba(239,233,222,0.09)] pt-4">
-            <div className="mb-2.5 text-[13px] font-medium text-[#B5AEA7]">Sales channel attribution</div>
-            <div className="space-y-2.5">
+            <div className="nc-text-xs mb-2.5 font-medium text-[#B5AEA7]">Sales channel attribution</div>
+            <div className="space-y-3 sm:space-y-2.5">
               {channels.map((ch: any) => {
                 const pct = Math.round((ch.revenue_minor / totalChannelRev) * 100);
                 return (
-                  <div key={ch.channel} className="grid grid-cols-12 items-center gap-3 text-[13px]">
-                    <span className="col-span-4 truncate">{ch.channel}</span>
-                    <div className="col-span-5 h-2 overflow-hidden rounded-full bg-[#262223]">
+                  <div key={ch.channel} className="nc-text-xs flex flex-col gap-1 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3">
+                    <span className="truncate font-medium sm:col-span-4">{ch.channel}</span>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#262223] sm:col-span-5">
                       <div className="h-full bg-[#F59626]" style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="font-mono-num col-span-3 text-right text-[#B5AEA7]">{pct}% · {formatMoney(ch.revenue_minor, currency)}</span>
+                    <span className="font-mono-num text-[#B5AEA7] sm:col-span-3 sm:text-right">{pct}% · {formatMoney(ch.revenue_minor, currency)}</span>
                   </div>
                 );
               })}
@@ -418,45 +418,45 @@ export function CmpCockpitPage({
           </div>
         </div>
 
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold">Needs attention</h2>
-            <span className="rounded-md bg-[#262223] px-2 py-0.5 font-mono-num text-[12px] text-[#F59626]">{alerts.length}</span>
+            <h2 className="nc-card-title">Needs attention</h2>
+            <span className="nc-text-xs rounded-md bg-[#262223] px-2 py-0.5 font-mono-num text-[#F59626]">{alerts.length}</span>
           </div>
           <div className="mt-3 divide-y divide-[rgba(239,233,222,0.08)]">
             {alerts.length ? alerts.map((a: any) => (
-              <div key={a.id} className="flex items-start justify-between gap-3 py-3">
-                <div className="flex items-start gap-2.5">
+              <div key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${a.severity === "critical" ? "text-[#E55353]" : "text-[#F59626]"}`} />
-                  <div>
-                    <div className="text-[13.5px] font-medium">{a.title}</div>
-                    <div className="text-[12px] text-[#8E8780]">{a.detail}</div>
+                  <div className="min-w-0">
+                    <div className="nc-text-sm font-medium">{a.title}</div>
+                    <div className="nc-text-xs text-[#8E8780]">{a.detail}</div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate(a.route)}
-                  className="min-h-9 shrink-0 rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#262223] px-2.5 text-[12px] font-medium hover:border-[#F59626]"
+                  className="nc-text-xs min-h-9 shrink-0 rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#262223] px-2.5 font-medium hover:border-[#F59626]"
                 >
                   {a.actionLabel}
                 </button>
               </div>
             )) : (
-              <div className="py-6 text-center text-[13.5px] text-[#8E8780]">All thresholds on track.</div>
+              <div className="nc-text-sm py-6 text-center text-[#8E8780]">All thresholds on track.</div>
             )}
           </div>
         </div>
       </div>
 
       {/* Team spend & open directives */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[16px] font-semibold">Department spend vs budget</h2>
-            <button type="button" onClick={() => onNavigate("departments")} className="text-[12.5px] text-[#F59626] hover:underline">Manage teams</button>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="nc-card-title">Department spend vs budget</h2>
+            <button type="button" onClick={() => onNavigate("departments")} className="nc-text-xs text-[#F59626] hover:underline">Manage teams</button>
           </div>
           <div className="nc-neu-table-dark-wrap mt-3">
-            <table className="nc-neu-table-dark text-[13px]">
+            <table className="nc-neu-table-dark nc-text-sm">
               <thead>
                 <tr><th>Team</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th className="text-right">Projects</th></tr>
               </thead>
@@ -474,16 +474,16 @@ export function CmpCockpitPage({
           </div>
         </div>
 
-        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
-          <h2 className="text-[16px] font-semibold">Executive instructions</h2>
+        <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-5">
+          <h2 className="nc-card-title">Executive instructions</h2>
           <div className="mt-3 space-y-2.5">
             {executiveOrders.map((o: any) => (
               <div key={o.id} className="nc-neu-dark-inset rounded-xl p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[#F3EFEA]">{o.title}</span>
-                  <span className="rounded-md bg-[#1C1819] px-2 py-0.5 text-[11px] text-[#F59626]">{o.status}</span>
+                  <span className="nc-text-sm font-medium text-[#F3EFEA]">{o.title}</span>
+                  <span className="nc-text-xs shrink-0 rounded-md bg-[#1C1819] px-2 py-0.5 text-[#F59626]">{o.status}</span>
                 </div>
-                <p className="mt-1 text-[12.5px] text-[#B5AEA7]">{o.directive}</p>
+                <p className="nc-text-xs mt-1 text-[#B5AEA7]">{o.directive}</p>
               </div>
             ))}
           </div>
@@ -562,8 +562,8 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Connectors Hub (Layer 3 · CCE v1)</h1>
-        <p className="mt-1 text-[14px] text-[#55514F]">
+        <h1 className="nc-page-title">Connectors Hub (Layer 3 · CCE v1)</h1>
+        <p className="nc-text-sm mt-1 text-[#55514F]">
           Link existing storefronts, payment gateways, and couriers without migrating away from what already works.
         </p>
       </div>
@@ -572,23 +572,23 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
         <ConnectorsSkeleton />
       ) : (
       <>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {connectors.map((c) => {
           const isConnected = c.status === "Connected";
           return (
-            <div key={c.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
+            <div key={c.id} className="nc-neu-card nc-neu-card-hover nc-card-pad flex flex-col justify-between rounded-2xl">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#1E1B1C]">{c.provider}</span>
-                  <span className={`rounded-md px-2 py-0.5 text-[11.5px] font-medium ${isConnected ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>
+                  <span className="nc-card-title text-[#1E1B1C]">{c.provider}</span>
+                  <span className={`nc-text-xs rounded-md px-2 py-0.5 font-medium ${isConnected ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>
                     {c.status}
                   </span>
                 </div>
-                <div className="mt-1 text-[12.5px] text-[#6B6C6E]">{c.category}</div>
-                <div className="nc-neu-inset font-mono-num mt-3 rounded-xl px-3 py-2 text-[12px] text-[#504C4A]">
+                <div className="nc-text-xs mt-1 text-[#6B6C6E]">{c.category}</div>
+                <div className="nc-neu-inset font-mono-num nc-text-xs mt-3 rounded-xl px-3 py-2 text-[#504C4A]">
                   {c.account_label || "Not configured"}
                 </div>
-                <div className="mt-3 flex items-center justify-between text-[12px] text-[#6B6C6E]">
+                <div className="nc-text-xs mt-3 flex items-center justify-between text-[#6B6C6E]">
                   <span>Events synced: <strong className="font-mono-num text-[#1E1B1C]">{c.events_synced}</strong></span>
                   <span>{c.last_sync_at ? formatDate(c.last_sync_at) : "Never"}</span>
                 </div>
@@ -601,7 +601,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                       type="button"
                       disabled={busyProvider === c.provider}
                       onClick={() => runAction(c.provider, "sync")}
-                      className="nc-neu-accent nc-btn-press min-h-11 flex-1 rounded-xl px-3 text-[13px] font-semibold text-[#1E1B1C]"
+                      className="nc-neu-accent nc-btn-press nc-text-xs min-h-11 flex-1 rounded-xl px-3 font-semibold text-[#1E1B1C]"
                     >
                       <RefreshCw className="mr-1 inline h-3.5 w-3.5" /> Sync now
                     </button>
@@ -609,7 +609,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                       type="button"
                       disabled={busyProvider === c.provider}
                       onClick={() => runAction(c.provider, "disconnect")}
-                      className="nc-neu-btn min-h-11 rounded-xl px-3 text-[13px] font-medium text-[#C24444]"
+                      className="nc-neu-btn nc-text-xs min-h-11 rounded-xl px-3 font-medium text-[#C24444]"
                     >
                       <Unplug className="mr-1 inline h-3.5 w-3.5" /> Disconnect
                     </button>
@@ -619,7 +619,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                     type="button"
                     disabled={busyProvider === c.provider}
                     onClick={() => runAction(c.provider, "connect")}
-                    className="min-h-11 w-full rounded-xl bg-[#1E1B1C] px-3 text-[13px] font-medium text-white hover:bg-[#322D2E]"
+                    className="nc-text-xs min-h-11 w-full rounded-xl bg-[#1E1B1C] px-3 font-medium text-white hover:bg-[#322D2E]"
                   >
                     <Plug className="mr-1.5 inline h-3.5 w-3.5" /> Connect {c.provider}
                   </button>
@@ -630,11 +630,11 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
         })}
       </div>
 
-      <div className="nc-neu-card rounded-2xl p-5">
-        <h2 className="text-[16px] font-semibold">Recent CCE v1 ingestion log (idempotent)</h2>
+      <div className="nc-neu-card nc-card-pad rounded-2xl">
+        <h2 className="nc-card-title">Recent CCE v1 ingestion log (idempotent)</h2>
         {events.length ? (
           <div className="nc-neu-table-wrap mt-3">
-            <table className="nc-neu-table text-[13px]">
+            <table className="nc-neu-table nc-text-sm">
               <thead>
                 <tr><th>Provider</th><th>External event ID</th><th>Type</th><th className="text-right">Processed at</th></tr>
               </thead>
@@ -642,16 +642,16 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                 {events.map((ev) => (
                   <tr key={ev.id}>
                     <td className="font-medium">{ev.provider}</td>
-                    <td className="font-mono-num text-[12px]">{ev.external_event_id}</td>
+                    <td className="font-mono-num nc-text-xs">{ev.external_event_id}</td>
                     <td>{ev.event_type}</td>
-                    <td className="font-mono-num text-right text-[12px] text-[#6B6C6E]">{ev.processed_at}</td>
+                    <td className="font-mono-num nc-text-xs text-right text-[#6B6C6E]">{ev.processed_at}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="mt-2 text-[13.5px] text-[#6B6C6E]">Trigger "Sync now" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
+          <p className="nc-text-sm mt-2 text-[#6B6C6E]">Trigger "Sync now" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
         )}
       </div>
       </>

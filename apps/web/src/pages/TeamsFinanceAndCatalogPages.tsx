@@ -144,10 +144,10 @@ export function TeamsBudgetsPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Teams &amp; Budgets</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">All 7 departments, budget burn, direction-aware KPIs, projects, and executive instructions.</p>
+          <h1 className="nc-page-title">Teams &amp; Budgets</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">All 7 departments, budget burn, direction-aware KPIs, projects, and executive instructions.</p>
         </div>
-        <button type="button" onClick={() => setProjOpen(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+        <button type="button" onClick={() => setProjOpen(true)} className="nc-neu-accent nc-btn-press nc-text-xs min-h-11 rounded-xl px-4 font-semibold text-[#1E1B1C]">
           + Add project
         </button>
       </div>
@@ -160,9 +160,9 @@ export function TeamsBudgetsPage({
       )}
 
       {/* 7-Department Matrix */}
-      <div className="nc-neu-card rounded-2xl p-5">
+      <div className="nc-neu-card nc-card-pad rounded-2xl">
         <div className="nc-neu-table-wrap">
-          <table className="nc-neu-table text-[13.5px]">
+          <table className="nc-neu-table nc-text-sm">
             <thead>
               <tr><th>Department</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th>Utilization</th><th className="text-right">Projects</th></tr>
             </thead>
@@ -185,14 +185,14 @@ export function TeamsBudgetsPage({
                   <tr key={d.id} onClick={() => setSelectedId(d.id)} className={`cursor-pointer ${active ? "bg-[#FFF3E3]/70" : ""}`}>
                     <td className="font-medium">
                       <span className={active ? "font-semibold text-[#9E5700]" : ""}>{d.name}</span>
-                      <div className="text-[12px] text-[#6B6C6E]">{d.summary}</div>
+                      <div className="nc-text-xs text-[#6B6C6E]">{d.summary}</div>
                     </td>
                     <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(d.budgetMinor, currency)}</td>
                     <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(d.spentMinor, currency)}</td>
                     <td>
                       <div className="flex items-center gap-2">
                         <div className="nc-neu-inset h-2 w-24 overflow-hidden rounded-full"><div className={`h-full ${pct >= 100 ? "bg-[#C24444]" : "bg-[#F59626]"}`} style={{ width: `${pct}%` }} /></div>
-                        <span className="font-mono-num text-[12px]">{pct}%</span>
+                        <span className="font-mono-num nc-text-xs">{pct}%</span>
                       </div>
                     </td>
                     <td className="font-mono-num text-right">{d.projectCount}</td>
@@ -207,30 +207,30 @@ export function TeamsBudgetsPage({
       {loading ? (
         <DepartmentDetailSkeleton />
       ) : current && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="nc-neu-card space-y-4 rounded-2xl p-5 lg:col-span-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-semibold">{current.name} · Budget &amp; Spending</h2>
-              <button type="button" onClick={() => setExpOpen(true)} className="nc-neu-btn min-h-10 rounded-xl px-3 text-[12.5px] font-medium">+ Record expense</button>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <div className="nc-neu-card nc-card-pad space-y-4 rounded-2xl xl:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="nc-card-title">{current.name} · Budget &amp; Spending</h2>
+              <button type="button" onClick={() => setExpOpen(true)} className="nc-neu-btn nc-text-xs min-h-10 rounded-xl px-3 font-medium">+ Record expense</button>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Budget</div><div className="font-mono-num font-semibold">{formatMoney(current.budgetMinor, currency)}</div></div>
-              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Spent</div><div className="font-mono-num font-semibold">{formatMoney(current.spentMinor, currency)}</div></div>
-              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Remaining</div><div className="font-mono-num font-semibold">{formatMoney(current.remainingMinor, currency)}</div></div>
+            <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-3">
+              <div className="nc-neu-inset rounded-xl p-3"><div className="nc-text-xs text-[#6B6C6E]">Budget</div><div className="font-mono-num nc-text-sm font-semibold">{formatMoney(current.budgetMinor, currency)}</div></div>
+              <div className="nc-neu-inset rounded-xl p-3"><div className="nc-text-xs text-[#6B6C6E]">Spent</div><div className="font-mono-num nc-text-sm font-semibold">{formatMoney(current.spentMinor, currency)}</div></div>
+              <div className="nc-neu-inset rounded-xl p-3"><div className="nc-text-xs text-[#6B6C6E]">Remaining</div><div className="font-mono-num nc-text-sm font-semibold">{formatMoney(current.remainingMinor, currency)}</div></div>
             </div>
 
-            <div className="divide-y divide-[#E3E0DB] text-[13px]">
+            <div className="nc-text-sm divide-y divide-[#E3E0DB]">
               {current.expenses.map((ex: any) => (
-                <div key={ex.id} className="flex items-center justify-between py-2.5">
-                  <div><div className="font-medium">{ex.description}</div><div className="text-[12px] text-[#6B6C6E]">{formatDate(ex.entry_date)} · {ex.category}</div></div>
+                <div key={ex.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div><div className="font-medium">{ex.description}</div><div className="nc-text-xs text-[#6B6C6E]">{formatDate(ex.entry_date)} · {ex.category}</div></div>
                   <span className="font-mono-num font-medium">{formatMoney(ex.amount_minor, currency)}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="nc-neu-card space-y-4 rounded-2xl p-5 lg:col-span-6">
-            <h2 className="text-[17px] font-semibold">KPIs (direction-aware)</h2>
+          <div className="nc-neu-card nc-card-pad space-y-4 rounded-2xl xl:col-span-6">
+            <h2 className="nc-card-title">KPIs (direction-aware)</h2>
             <div className="space-y-3">
               {current.kpis.map((k: any) => {
                 const st = kpiStatus(k.actual, k.target, k.lowerIsBetter);
@@ -283,28 +283,28 @@ export function TeamsBudgetsPage({
 
       <ModalDialog open={expOpen} onOpenChange={setExpOpen} title={`Record expense · ${current?.name || ""}`}>
         <form onSubmit={saveExpense} className="space-y-4">
-          <div><label htmlFor="ex-desc" className="mb-1 block text-[13px] font-medium">Description</label><input id="ex-desc" required value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} placeholder="Packaging boxes" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><label htmlFor="ex-amt" className="mb-1 block text-[13px] font-medium">Amount (BDT)</label><input id="ex-amt" type="number" min="1" required value={expForm.amountMinor} onChange={(e) => setExpForm({ ...expForm, amountMinor: Number(e.target.value) })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-            <div><label htmlFor="ex-dt" className="mb-1 block text-[13px] font-medium">Date</label><input id="ex-dt" type="date" required value={expForm.entryDate} onChange={(e) => setExpForm({ ...expForm, entryDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="ex-desc" className="nc-text-xs mb-1 block font-medium">Description</label><input id="ex-desc" required value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} placeholder="Packaging boxes" className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div><label htmlFor="ex-amt" className="nc-text-xs mb-1 block font-medium">Amount (BDT)</label><input id="ex-amt" type="number" min="1" required value={expForm.amountMinor} onChange={(e) => setExpForm({ ...expForm, amountMinor: Number(e.target.value) })} className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
+            <div><label htmlFor="ex-dt" className="nc-text-xs mb-1 block font-medium">Date</label><input id="ex-dt" type="date" required value={expForm.entryDate} onChange={(e) => setExpForm({ ...expForm, entryDate: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setExpOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
-            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Save expense</button>
+            <button type="button" onClick={() => setExpOpen(false)} className="nc-neu-btn nc-text-xs min-h-11 rounded-lg px-4">Cancel</button>
+            <button type="submit" className="nc-neu-accent nc-text-xs min-h-11 rounded-lg px-5 font-semibold text-[#1E1B1C]">Save expense</button>
           </div>
         </form>
       </ModalDialog>
 
       <ModalDialog open={projOpen} onOpenChange={setProjOpen} title={`Add project · ${current?.name || ""}`}>
         <form onSubmit={saveProject} className="space-y-4">
-          <div><label htmlFor="pj-name" className="mb-1 block text-[13px] font-medium">Project name</label><input id="pj-name" required value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div className="grid grid-cols-2 gap-4">
-            <div><label htmlFor="pj-own" className="mb-1 block text-[13px] font-medium">Owner</label><input id="pj-own" value={projForm.ownerName} onChange={(e) => setProjForm({ ...projForm, ownerName: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-            <div><label htmlFor="pj-due" className="mb-1 block text-[13px] font-medium">Due date</label><input id="pj-due" type="date" value={projForm.dueDate} onChange={(e) => setProjForm({ ...projForm, dueDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="pj-name" className="nc-text-xs mb-1 block font-medium">Project name</label><input id="pj-name" required value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div><label htmlFor="pj-own" className="nc-text-xs mb-1 block font-medium">Owner</label><input id="pj-own" value={projForm.ownerName} onChange={(e) => setProjForm({ ...projForm, ownerName: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
+            <div><label htmlFor="pj-due" className="nc-text-xs mb-1 block font-medium">Due date</label><input id="pj-due" type="date" value={projForm.dueDate} onChange={(e) => setProjForm({ ...projForm, dueDate: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-lg px-3" /></div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setProjOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
-            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Add project</button>
+            <button type="button" onClick={() => setProjOpen(false)} className="nc-neu-btn nc-text-xs min-h-11 rounded-lg px-4">Cancel</button>
+            <button type="submit" className="nc-neu-accent nc-text-xs min-h-11 rounded-lg px-5 font-semibold text-[#1E1B1C]">Add project</button>
           </div>
         </form>
       </ModalDialog>
@@ -364,70 +364,70 @@ export function MoneyProfitPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Money &amp; Profit</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">Live SQL minor-unit ledger reconciled with settled invoices and storefront checkout.</p>
+          <h1 className="nc-page-title">Money &amp; Profit</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">Live SQL minor-unit ledger reconciled with settled invoices and storefront checkout.</p>
         </div>
         <button
           type="button"
           onClick={() => downloadCsv("/api/finance/export.csv", "ninecube-ledger.csv").catch((e) => onToast(e.message))}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+          className="nc-neu-btn nc-text-xs inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 font-medium"
         >
           <Download className="h-4 w-4" /> Export CSV
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Settled revenue</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.salesMinor, currency)}</div></div>
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Operating expenses</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.expensesMinor, currency)}</div></div>
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Net profit ({data.marginPct.toFixed(1)}%)</div><div className={`font-mono-num mt-1 text-[24px] font-semibold ${data.profitMinor >= 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{formatMoney(data.profitMinor, currency)}</div></div>
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Receivables (unpaid)</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.receivablesMinor, currency)}</div></div>
+      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
+        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Settled revenue</div><div className="nc-kpi-value mt-1">{formatMoney(data.salesMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Operating expenses</div><div className="nc-kpi-value mt-1">{formatMoney(data.expensesMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Net profit ({data.marginPct.toFixed(1)}%)</div><div className={`nc-kpi-value mt-1 ${data.profitMinor >= 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{formatMoney(data.profitMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Receivables (unpaid)</div><div className="nc-kpi-value mt-1">{formatMoney(data.receivablesMinor, currency)}</div></div>
       </div>
 
       {/* 1 wide cashflow comparison + 1 ranked department spend list (replaces 7-color donut) */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
-          <h2 className="text-[16px] font-semibold">Ranked spend by department</h2>
-          <div className="mt-4 space-y-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-7">
+          <h2 className="nc-card-title">Ranked spend by department</h2>
+          <div className="mt-4 space-y-3.5 sm:space-y-3">
             {[...data.departmentSpend].sort((a, b) => b.spentMinor - a.spentMinor).map((d) => {
               const share = Math.round((d.spentMinor / totalDeptSpend) * 100);
               return (
-                <div key={d.id} className="grid grid-cols-12 items-center gap-3 text-[13.5px]">
-                  <span className="col-span-4 font-medium">{d.name}</span>
-                  <div className="nc-neu-inset col-span-5 h-2.5 overflow-hidden rounded-full"><div className="h-full bg-[#F59626]" style={{ width: `${share}%` }} /></div>
-                  <span className="font-mono-num col-span-3 text-right">{formatMoney(d.spentMinor, currency)}</span>
+                <div key={d.id} className="nc-text-sm flex flex-col gap-1 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3">
+                  <span className="truncate font-medium sm:col-span-4">{d.name}</span>
+                  <div className="nc-neu-inset h-2.5 overflow-hidden rounded-full sm:col-span-5"><div className="h-full bg-[#F59626]" style={{ width: `${share}%` }} /></div>
+                  <span className="font-mono-num sm:col-span-3 sm:text-right">{formatMoney(d.spentMinor, currency)}</span>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <form onSubmit={saveTxn} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-5">
-          <h2 className="text-[16px] font-semibold">Record ledger entry</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="tx-t" className="mb-1 block text-[12.5px] font-medium">Type</label><select id="tx-t" value={form.entryType} onChange={(e) => setForm({ ...form, entryType: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-2.5"><option value="expense">Expense</option><option value="income">Income</option></select></div>
-            <div><label htmlFor="tx-d" className="mb-1 block text-[12.5px] font-medium">Department</label><select id="tx-d" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-2.5">{data.departmentSpend.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+        <form onSubmit={saveTxn} className="nc-neu-card nc-card-pad space-y-3 rounded-2xl xl:col-span-5">
+          <h2 className="nc-card-title">Record ledger entry</h2>
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            <div><label htmlFor="tx-t" className="nc-text-xs mb-1 block font-medium">Type</label><select id="tx-t" value={form.entryType} onChange={(e) => setForm({ ...form, entryType: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-2.5"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+            <div><label htmlFor="tx-d" className="nc-text-xs mb-1 block font-medium">Department</label><select id="tx-d" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-2.5">{data.departmentSpend.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
           </div>
-          <div><label htmlFor="tx-desc" className="mb-1 block text-[12.5px] font-medium">Description</label><input id="tx-desc" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Courier settlement / supplies" className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="tx-a" className="mb-1 block text-[12.5px] font-medium">Amount (BDT)</label><input id="tx-a" type="number" min="1" required value={form.amountMinor} onChange={(e) => setForm({ ...form, amountMinor: Number(e.target.value) })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
-            <div><label htmlFor="tx-dt" className="mb-1 block text-[12.5px] font-medium">Date</label><input id="tx-dt" type="date" required value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
+          <div><label htmlFor="tx-desc" className="nc-text-xs mb-1 block font-medium">Description</label><input id="tx-desc" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Courier settlement / supplies" className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3" /></div>
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            <div><label htmlFor="tx-a" className="nc-text-xs mb-1 block font-medium">Amount (BDT)</label><input id="tx-a" type="number" min="1" required value={form.amountMinor} onChange={(e) => setForm({ ...form, amountMinor: Number(e.target.value) })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3" /></div>
+            <div><label htmlFor="tx-dt" className="nc-text-xs mb-1 block font-medium">Date</label><input id="tx-dt" type="date" required value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3" /></div>
           </div>
-          <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Save to SQL ledger</button>
+          <button type="submit" className="nc-neu-accent nc-btn-press nc-text-sm min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Save to SQL ledger</button>
         </form>
       </div>
 
-      <div className="nc-neu-card rounded-2xl p-5">
-        <h2 className="text-[16px] font-semibold">Recent ledger entries</h2>
+      <div className="nc-neu-card nc-card-pad rounded-2xl">
+        <h2 className="nc-card-title">Recent ledger entries</h2>
         <div className="nc-neu-table-wrap mt-3">
-          <table className="nc-neu-table text-[13.5px]">
+          <table className="nc-neu-table nc-text-sm">
             <thead><tr><th>Date</th><th>Description</th><th>Type</th><th className="text-right">Amount</th></tr></thead>
             <tbody>
               {data.entries.map((e: any) => (
                 <tr key={e.id}>
-                  <td className="font-mono-num text-[12.5px] text-[#55514F]">{formatDate(e.entry_date)}</td>
+                  <td className="font-mono-num nc-text-xs whitespace-nowrap text-[#55514F]">{formatDate(e.entry_date)}</td>
                   <td>{e.description}</td>
                   <td><span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${e.entry_type === "income" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>{e.entry_type}</span></td>
-                  <td className="font-mono-num text-right font-medium">{formatMoney(e.amount_minor, currency)}</td>
+                  <td className="font-mono-num whitespace-nowrap text-right font-medium">{formatMoney(e.amount_minor, currency)}</td>
                 </tr>
               ))}
             </tbody>
@@ -487,20 +487,20 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Find Tools &amp; Services</h1>
-        <p className="mt-1 text-[14px] text-[#55514F]">8 ready-made SaaS modules, 14 done-for-you enablement services, and 4 bundled platform tiers.</p>
+        <h1 className="nc-page-title">Find Tools &amp; Services</h1>
+        <p className="nc-text-sm mt-1 text-[#55514F]">8 ready-made SaaS modules, 14 done-for-you enablement services, and 4 bundled platform tiers.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="nc-neu-inset flex flex-wrap gap-1.5 rounded-xl p-1.5">
-          <button type="button" onClick={() => setTab("saas")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "saas" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Ready-made tools ({catalog.saas.length})</button>
-          <button type="button" onClick={() => setTab("custom")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "custom" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Done-for-you services ({catalog.custom.length})</button>
-          <button type="button" onClick={() => setTab("bundles")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "bundles" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Bundled tiers ({catalog.bundles.length})</button>
+        <div className="nc-neu-inset flex w-full flex-wrap gap-1.5 rounded-xl p-1.5 sm:w-fit">
+          <button type="button" onClick={() => setTab("saas")} className={`nc-text-xs min-h-10 flex-1 rounded-lg px-3.5 font-medium sm:flex-initial ${tab === "saas" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Ready-made tools ({catalog.saas.length})</button>
+          <button type="button" onClick={() => setTab("custom")} className={`nc-text-xs min-h-10 flex-1 rounded-lg px-3.5 font-medium sm:flex-initial ${tab === "custom" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Done-for-you services ({catalog.custom.length})</button>
+          <button type="button" onClick={() => setTab("bundles")} className={`nc-text-xs min-h-10 flex-1 rounded-lg px-3.5 font-medium sm:flex-initial ${tab === "bundles" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Bundled tiers ({catalog.bundles.length})</button>
         </div>
         {tab !== "bundles" && (
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#6B6C6E]" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools or services" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] bg-white pl-9 pr-3" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools or services" className="nc-neu-input nc-text-sm min-h-11 w-full rounded-xl pl-9 pr-3" />
           </div>
         )}
       </div>
@@ -509,17 +509,17 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
         loading ? (
           <SolutionsCardsSkeleton mode="bundles" />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {catalog.bundles.map((b) => (
-              <div key={b.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
+              <div key={b.id} className="nc-neu-card nc-neu-card-hover nc-card-pad flex flex-col justify-between rounded-2xl">
                 <div>
-                  <h2 className="text-[17px] font-semibold">{b.name}</h2>
-                  <div className="font-mono-num mt-2 text-[22px] font-semibold">{formatMoney(b.monthlyMinorBDT, currency)}<span className="text-[12px] font-normal text-[#6B6C6E]">/mo</span></div>
-                  <p className="mt-2 text-[13px] text-[#55514F]">{b.tagline}</p>
-                  <p className="mt-2 text-[12px] text-[#6B6C6E]">{b.limits}</p>
-                  <ul className="mt-3 space-y-1.5 text-[13px]">{b.includes.map((x: string) => <li key={x} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-[#1E8A5C]" />{x}</li>)}</ul>
+                  <h2 className="nc-card-title">{b.name}</h2>
+                  <div className="nc-kpi-value mt-2">{formatMoney(b.monthlyMinorBDT, currency)}<span className="nc-text-xs font-sans font-normal text-[#6B6C6E]">/mo</span></div>
+                  <p className="nc-text-sm mt-2 text-[#55514F]">{b.tagline}</p>
+                  <p className="nc-text-xs mt-2 text-[#6B6C6E]">{b.limits}</p>
+                  <ul className="nc-text-sm mt-3 space-y-1.5">{b.includes.map((x: string) => <li key={x} className="flex items-start gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E8A5C]" /><span>{x}</span></li>)}</ul>
                 </div>
-                <button type="button" onClick={() => selectPlan({ id: `bundle_${b.id}`, name: `${b.name} Bundle` }, { name: b.name, price: b.monthlyMinorBDT })} className="mt-4 min-h-11 rounded-xl bg-[#1E1B1C] text-[13px] font-medium text-white">Select {b.name}</button>
+                <button type="button" onClick={() => selectPlan({ id: `bundle_${b.id}`, name: `${b.name} Bundle` }, { name: b.name, price: b.monthlyMinorBDT })} className="nc-text-xs mt-4 min-h-11 rounded-xl bg-[#1E1B1C] font-medium text-white hover:bg-[#322D2E]">Select {b.name}</button>
               </div>
             ))}
           </div>
@@ -528,7 +528,7 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
         <>
           <div className="flex flex-wrap gap-2">
             {[["all", "All"], ["sell", "Selling"], ["stock", "Stock"], ["customers", "Customers"], ["money", "Money"], ["team", "Team"], ["grow", "Growing"]].map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setCat(id)} className={`min-h-10 rounded-xl px-3.5 text-[13px] font-medium ${cat === id ? "bg-[#1E1B1C] text-white" : "nc-neu-btn text-[#55514F]"}`}>
+              <button key={id} type="button" onClick={() => setCat(id)} className={`nc-text-xs min-h-10 rounded-xl px-3.5 font-medium ${cat === id ? "bg-[#1E1B1C] text-white" : "nc-neu-btn text-[#55514F]"}`}>
                 {label}
               </button>
             ))}
@@ -536,17 +536,17 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
           {loading ? (
             <SolutionsCardsSkeleton mode="cards" />
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((s) => (
-                <article key={s.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
+                <article key={s.id} className="nc-neu-card nc-neu-card-hover nc-card-pad flex flex-col justify-between rounded-2xl">
                   <div>
-                    <div className="flex items-center justify-between"><span className="text-[12px] text-[#6B6C6E]">{s.type || s.model}</span></div>
-                    <h2 className="mt-1.5 text-[16px] font-semibold">{s.name}</h2>
-                    <p className="mt-1.5 text-[13.5px] text-[#55514F]">{s.desc}</p>
+                    <div className="flex items-center justify-between"><span className="nc-text-xs text-[#6B6C6E]">{s.type || s.model}</span></div>
+                    <h2 className="nc-card-title mt-1.5">{s.name}</h2>
+                    <p className="nc-text-sm mt-1.5 text-[#55514F]">{s.desc}</p>
                   </div>
-                  <div className="mt-4 flex items-center justify-between pt-3 border-t border-[#E3E0DB]">
-                    <span className="font-mono-num font-semibold">{s.priceBDT ? `${formatMoney(s.priceBDT, currency)}/mo` : s.price}</span>
-                    <button type="button" onClick={() => setSelected(s)} className="nc-neu-accent nc-btn-press min-h-10 rounded-xl px-3.5 text-[13px] font-semibold text-[#1E1B1C]">Details</button>
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E3E0DB] pt-3">
+                    <span className="font-mono-num nc-text-sm font-semibold">{s.priceBDT ? `${formatMoney(s.priceBDT, currency)}/mo` : s.price}</span>
+                    <button type="button" onClick={() => setSelected(s)} className="nc-neu-accent nc-btn-press nc-text-xs min-h-10 rounded-xl px-3.5 font-semibold text-[#1E1B1C]">Details</button>
                   </div>
                 </article>
               ))}
@@ -648,42 +648,42 @@ export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; 
 
   return (
     <div className="space-y-6">
-      <div className="nc-neu-card rounded-2xl p-6">
+      <div className="nc-neu-card nc-card-pad rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#141213]">NineCube Merchant Club</h1>
-            <p className="mt-1 max-w-[60ch] text-[14px] text-[#54504E]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
+            <h1 className="nc-page-title text-[#141213]">NineCube Merchant Club</h1>
+            <p className="nc-text-sm mt-1 max-w-[60ch] text-[#54504E]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
           </div>
-          <span className="nc-neu-inset rounded-xl px-3.5 py-2 text-[13px] font-medium text-[#A85F00]">
+          <span className="nc-neu-inset nc-text-xs rounded-xl px-3.5 py-2 font-medium text-[#A85F00]">
             {loading ? <SkeletonBar className="h-4 w-28" /> : `Status: ${app ? app.status : "Not applied"}`}
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <form onSubmit={apply} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <form onSubmit={apply} className="nc-neu-card nc-card-pad space-y-3 rounded-2xl xl:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold">Membership intake</h2>
-            {!isOwner && <span className="text-[12px] text-[#706B68]">Owner-managed</span>}
+            <h2 className="nc-card-title">Membership intake</h2>
+            {!isOwner && <span className="nc-text-xs text-[#706B68]">Owner-managed</span>}
           </div>
-          <div><label htmlFor="mc-b" className="mb-1 block text-[13px] font-medium">Business name</label><input id="mc-b" required disabled={!isOwner} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
-          <div><label htmlFor="mc-r" className="mb-1 block text-[13px] font-medium">Trade role</label><select id="mc-r" disabled={!isOwner} value={form.tradeRole} onChange={(e) => setForm({ ...form, tradeRole: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70"><option>Manufacturer</option><option>Supplier / Wholesaler</option><option>Distributor / Retailer</option><option>Importer / Exporter</option><option>Service Provider</option></select></div>
-          <div><label htmlFor="mc-m" className="mb-1 block text-[13px] font-medium">Target markets</label><input id="mc-m" required disabled={!isOwner} value={form.marketFocus} onChange={(e) => setForm({ ...form, marketFocus: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
-          <div><label htmlFor="mc-i" className="mb-1 block text-[13px] font-medium">Primary trade goal</label><input id="mc-i" required disabled={!isOwner} value={form.primaryInterest} onChange={(e) => setForm({ ...form, primaryInterest: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          <div><label htmlFor="mc-b" className="nc-text-xs mb-1 block font-medium">Business name</label><input id="mc-b" required disabled={!isOwner} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          <div><label htmlFor="mc-r" className="nc-text-xs mb-1 block font-medium">Trade role</label><select id="mc-r" disabled={!isOwner} value={form.tradeRole} onChange={(e) => setForm({ ...form, tradeRole: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 disabled:opacity-70"><option>Manufacturer</option><option>Supplier / Wholesaler</option><option>Distributor / Retailer</option><option>Importer / Exporter</option><option>Service Provider</option></select></div>
+          <div><label htmlFor="mc-m" className="nc-text-xs mb-1 block font-medium">Target markets</label><input id="mc-m" required disabled={!isOwner} value={form.marketFocus} onChange={(e) => setForm({ ...form, marketFocus: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          <div><label htmlFor="mc-i" className="nc-text-xs mb-1 block font-medium">Primary trade goal</label><input id="mc-i" required disabled={!isOwner} value={form.primaryInterest} onChange={(e) => setForm({ ...form, primaryInterest: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
           {isOwner ? (
             <div className="flex flex-wrap gap-2 pt-2">
-              <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 flex-1 rounded-xl font-semibold text-[#1E1B1C]">{app ? "Update application" : "Submit application"}</button>
+              <button type="submit" className="nc-neu-accent nc-btn-press nc-text-sm min-h-11 flex-1 rounded-xl font-semibold text-[#1E1B1C]">{app ? "Update application" : "Submit application"}</button>
               {app && app.status !== "Verified Member" && (
-                <button type="button" onClick={verifyDemo} className="nc-neu-btn min-h-11 rounded-xl px-3 text-[12.5px] font-medium">Simulate verification</button>
+                <button type="button" onClick={verifyDemo} className="nc-neu-btn nc-text-xs min-h-11 rounded-xl px-3 font-medium">Simulate verification</button>
               )}
             </div>
           ) : (
-            <p className="pt-2 text-[12.5px] text-[#706B68]">Ask the workspace Owner to submit or update your Merchant Club membership application.</p>
+            <p className="nc-text-xs pt-2 text-[#706B68]">Ask the workspace Owner to submit or update your Merchant Club membership application.</p>
           )}
         </form>
 
-        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
-          <h2 className="text-[16px] font-semibold">Verified B2B member directory</h2>
+        <div className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-7">
+          <h2 className="nc-card-title">Verified B2B member directory</h2>
           {loading ? (
             <div className="mt-3">
               <ListRowsSkeleton rows={4} withSub withAction />
@@ -691,12 +691,12 @@ export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; 
           ) : (
             <div className="mt-3 divide-y divide-[#E3E0DB]">
               {directory.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-[13.5px]">
+                <div key={m.id} className="nc-text-sm flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 text-[#1E8A5C]" /> {m.name}</div>
-                    <div className="text-[12.5px] text-[#55514F]">{m.role} · {m.category} · {m.country}</div>
+                    <div className="nc-text-xs text-[#55514F]">{m.role} · {m.category} · {m.country}</div>
                   </div>
-                  <span className="rounded-md bg-[#F7F5F2] px-2.5 py-1 text-[12px] text-[#55514F]">{m.market}</span>
+                  <span className="nc-text-xs shrink-0 rounded-md bg-[#F7F5F2] px-2.5 py-1 text-[#55514F]">{m.market}</span>
                 </div>
               ))}
             </div>
@@ -891,11 +891,11 @@ export function AskGuidePage({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E3E0DB] pb-4">
         <div>
-          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#A85F00]">
+          <div className="nc-eyebrow flex items-center gap-1.5 text-[#A85F00]">
             <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} /> Live workspace assistant
           </div>
-          <h1 className="font-display mt-1 text-[28px] tracking-[-0.02em]">Ask the Guide</h1>
-          <p className="mt-1 max-w-[72ch] text-[14px] text-[#55514F]">
+          <h1 className="nc-page-title mt-1">Ask the Guide</h1>
+          <p className="nc-text-sm mt-1 max-w-[72ch] text-[#55514F]">
             {user.role === "Owner"
               ? "Connected to live stock, overdue invoices, orders, connector health and CMP metrics. Every answer is persisted, and actions are filtered to your Owner role."
               : user.role === "Inventory"
@@ -904,7 +904,7 @@ export function AskGuidePage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E8A5C]/20 bg-[#E6F5ED] px-3 py-1.5 text-[12px] font-medium text-[#1E8A5C]">
+          <span className="nc-text-xs inline-flex items-center gap-1.5 rounded-lg border border-[#1E8A5C]/20 bg-[#E6F5ED] px-3 py-1.5 font-medium text-[#1E8A5C]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1E8A5C]" />
             {user.role} · {tenantName}
           </span>
@@ -913,7 +913,7 @@ export function AskGuidePage({
             onClick={clearConversation}
             disabled={busy || loading || clearing || messages.length <= 1}
             title="Clear conversation"
-            className="nc-transition inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3 text-[12px] font-medium text-[#55514F] hover:border-[#F59626] hover:text-[#1E1B1C] disabled:cursor-not-allowed disabled:opacity-40"
+            className="nc-transition nc-text-xs inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3 font-medium text-[#55514F] hover:border-[#F59626] hover:text-[#1E1B1C] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
             Clear
@@ -923,7 +923,7 @@ export function AskGuidePage({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Chat surface */}
-        <section className="nc-neu-card flex h-[68dvh] min-h-[440px] flex-col overflow-hidden rounded-2xl lg:col-span-8 lg:h-[min(680px,calc(100dvh-13rem))]">
+        <section className="nc-neu-card flex h-[62dvh] min-h-[380px] flex-col overflow-hidden rounded-2xl sm:h-[68dvh] lg:col-span-8 lg:h-[min(680px,calc(100dvh-13rem))]">
           <div ref={scrollRef} aria-live="polite" className="nc-thin-scroll flex-1 space-y-3 overflow-y-auto p-4">
             {loading && (
               <div className="space-y-3">
@@ -1242,21 +1242,21 @@ export function AuditLogsPage({ user }: { user?: AuthUser }) {
     <div className="space-y-6">
       <div className="no-print flex flex-wrap items-end justify-between gap-4 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Immutable Audit Logs</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">Every operational change, stock lock, payment settlement, void, and RBAC login recorded with actor and timestamp.</p>
+          <h1 className="nc-page-title">Immutable Audit Logs</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">Every operational change, stock lock, payment settlement, void, and RBAC login recorded with actor and timestamp.</p>
         </div>
         <button
           type="button"
           onClick={() => window.print()}
           disabled={loading}
-          className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold text-[#141213] disabled:opacity-50"
+          className="nc-neu-btn nc-transition nc-text-xs inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold text-[#141213] disabled:opacity-50"
         >
           <Printer className="h-4 w-4" />
           <span>Print Audit Report</span>
         </button>
       </div>
 
-      <div className="print-only-sheet nc-neu-card rounded-2xl p-5">
+      <div className="print-only-sheet nc-neu-card nc-card-pad rounded-2xl">
         {/* Print-Only Corporate Audit Report Letterhead */}
         <div className="print-only-meta print-letterhead print-avoid-break">
           <div className="flex items-start justify-between gap-4">
@@ -1280,7 +1280,7 @@ export function AuditLogsPage({ user }: { user?: AuthUser }) {
         </div>
 
         <div className="nc-neu-table-wrap">
-          <table className="nc-neu-table text-[13px]">
+          <table className="nc-neu-table nc-text-sm">
             <thead>
               <tr><th>Timestamp</th><th>Actor / Role</th><th>Action</th><th>Entity</th><th>Payload diff</th></tr>
             </thead>
@@ -1299,11 +1299,11 @@ export function AuditLogsPage({ user }: { user?: AuthUser }) {
                 />
               ) : logs.map((l) => (
                 <tr key={l.id}>
-                  <td className="font-mono-num whitespace-nowrap text-[12px] text-[#6B6C6E]">{l.created_at}</td>
+                  <td className="font-mono-num nc-text-xs whitespace-nowrap text-[#6B6C6E]">{l.created_at}</td>
                   <td><span className="font-medium">{l.actor_role}</span> <span className="font-mono-num text-[11.5px] text-[#6B6C6E]">{l.actor_user_id}</span></td>
                   <td className="font-mono-num font-medium text-[#A85F00]">{l.action}</td>
-                  <td className="font-mono-num text-[12px]">{l.entity_type} · {l.entity_id}</td>
-                  <td className="print-wrap font-mono-num max-w-[320px] truncate text-[11.5px] text-[#55514F]">{l.after_json || l.before_json || "—"}</td>
+                  <td className="font-mono-num nc-text-xs">{l.entity_type} · {l.entity_id}</td>
+                  <td className="print-wrap font-mono-num max-w-[200px] truncate text-[11.5px] text-[#55514F] sm:max-w-[320px] xl:max-w-[440px]">{l.after_json || l.before_json || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -1360,18 +1360,18 @@ export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: 
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Customer Help Desk</h1>
-        <p className="mt-1 text-[14px] text-[#55514F]">Order-linked support requests and resolution queue.</p>
+        <h1 className="nc-page-title">Customer Help Desk</h1>
+        <p className="nc-text-sm mt-1 text-[#55514F]">Order-linked support requests and resolution queue.</p>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <form onSubmit={submitTicket} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-4">
-          <h2 className="text-[16px] font-semibold">Open support ticket</h2>
-          <div><label htmlFor="tk-ord" className="mb-1 block text-[13px] font-medium">Order number (optional)</label><input id="tk-ord" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="NC-1024" className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
-          <div><label htmlFor="tk-sub" className="mb-1 block text-[13px] font-medium">Subject</label><textarea id="tk-sub" required rows={3} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Describe issue..." className="nc-neu-input w-full rounded-xl p-3" /></div>
-          <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Submit ticket</button>
+        <form onSubmit={submitTicket} className="nc-neu-card nc-card-pad space-y-3 rounded-2xl lg:col-span-4">
+          <h2 className="nc-card-title">Open support ticket</h2>
+          <div><label htmlFor="tk-ord" className="nc-text-xs mb-1 block font-medium">Order number (optional)</label><input id="tk-ord" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="NC-1024" className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3" /></div>
+          <div><label htmlFor="tk-sub" className="nc-text-xs mb-1 block font-medium">Subject</label><textarea id="tk-sub" required rows={3} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Describe issue..." className="nc-neu-input nc-body w-full rounded-xl p-3" /></div>
+          <button type="submit" className="nc-neu-accent nc-btn-press nc-text-sm min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Submit ticket</button>
         </form>
-        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-8">
-          <h2 className="text-[16px] font-semibold">Ticket queue</h2>
+        <div className="nc-neu-card nc-card-pad rounded-2xl lg:col-span-8">
+          <h2 className="nc-card-title">Ticket queue</h2>
           {loading ? (
             <div className="mt-3">
               <ListRowsSkeleton rows={4} withSub withAction />
@@ -1379,17 +1379,17 @@ export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: 
           ) : (
             <div className="mt-3 divide-y divide-[#E3E0DB]">
               {tickets.map((t) => (
-                <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px]">
+                <div key={t.id} className="nc-text-sm flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <div className="font-medium"><span className="font-mono-num text-[#A85F00]">{t.ticket_number}</span> · {t.subject}</div>
-                    <div className="text-[12px] text-[#6B6C6E]">{t.customer_name} {t.order_number ? `· Order ${t.order_number}` : ""}</div>
+                    <div className="nc-text-xs text-[#6B6C6E]">{t.customer_name} {t.order_number ? `· Order ${t.order_number}` : ""}</div>
                   </div>
                   {["Owner", "Staff"].includes(user.role) ? (
-                    <select aria-label="Ticket status" value={t.status} onChange={(e) => setStatus(t.id, e.target.value)} className="nc-neu-input min-h-9 rounded-lg px-2 text-[12.5px]">
+                    <select aria-label="Ticket status" value={t.status} onChange={(e) => setStatus(t.id, e.target.value)} className="nc-neu-input nc-text-xs min-h-9 rounded-lg px-2">
                       <option>Open</option><option>In Progress</option><option>Resolved</option>
                     </select>
                   ) : (
-                    <span className="rounded-md bg-[#EFECE7] px-2.5 py-1 text-[12px]">{t.status}</span>
+                    <span className="nc-text-xs rounded-md bg-[#EFECE7] px-2.5 py-1">{t.status}</span>
                   )}
                 </div>
               ))}
@@ -1426,13 +1426,13 @@ export function ActivationAccountPage({
     return (
       <div className="space-y-6">
         <div className="border-b border-[#E3E0DB] pb-4">
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Getting Started Checklist</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">Persisted per tenant in SQLite/PostgreSQL.</p>
+          <h1 className="nc-page-title">Getting Started Checklist</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">Persisted per tenant in SQLite/PostgreSQL.</p>
         </div>
-        <div className="nc-neu-card rounded-2xl p-5 divide-y divide-[#E3E0DB]">
+        <div className="nc-neu-card nc-card-pad divide-y divide-[#E3E0DB] rounded-2xl">
           {steps.map(([key, label]) => (
             <label key={key} className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3">
-              <span className="text-[14.5px] font-medium">{label}</span>
+              <span className="nc-body font-medium">{label}</span>
               <input
                 type="checkbox"
                 checked={Boolean(activation[key])}
@@ -1440,7 +1440,7 @@ export function ActivationAccountPage({
                   await onUpdateActivation({ ...activation, [key]: e.target.checked });
                   onToast("Checklist updated.");
                 }}
-                className="h-6 w-6 accent-[#F59626]"
+                className="h-6 w-6 shrink-0 accent-[#F59626]"
               />
             </label>
           ))}
@@ -1452,14 +1452,14 @@ export function ActivationAccountPage({
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">My Account &amp; RBAC Identity</h1>
-        <p className="mt-1 text-[14px] text-[#55514F]">Active session and tenant boundaries.</p>
+        <h1 className="nc-page-title">My Account &amp; RBAC Identity</h1>
+        <p className="nc-text-sm mt-1 text-[#55514F]">Active session and tenant boundaries.</p>
       </div>
-      <div className="nc-neu-card grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-2">
-        <div><div className="text-[12px] text-[#6B6C6E]">Full name</div><div className="font-medium">{user.fullName}</div></div>
-        <div><div className="text-[12px] text-[#6B6C6E]">Email</div><div className="font-mono-num">{user.email}</div></div>
-        <div><div className="text-[12px] text-[#6B6C6E]">Business tenant</div><div className="font-medium">{user.businessName} ({user.slug})</div></div>
-        <div><div className="text-[12px] text-[#6B6C6E]">Assigned RBAC role</div><div className="font-semibold text-[#A85F00]">{user.role}</div></div>
+      <div className="nc-neu-card nc-card-pad grid grid-cols-1 gap-4 rounded-2xl sm:grid-cols-2">
+        <div><div className="nc-text-xs text-[#6B6C6E]">Full name</div><div className="nc-body font-medium">{user.fullName}</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Email</div><div className="font-mono-num nc-body break-all">{user.email}</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Business tenant</div><div className="nc-body font-medium">{user.businessName} ({user.slug})</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Assigned RBAC role</div><div className="nc-body font-semibold text-[#A85F00]">{user.role}</div></div>
       </div>
     </div>
   );

@@ -83,24 +83,24 @@ export function CorporateNavbar({
       {/* Dismissible Dark Corporate Onboarding Bar (Non-Sticky — keeps mobile sticky height low) */}
       {showAnnouncement && (
         <div className="border-b border-white/10 bg-[#141112] text-[#F3EFEA]">
-          <div className="nc-container flex items-center justify-between gap-4 px-6 py-2 text-[12.5px] lg:px-10">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="font-mono-num font-semibold text-[#F59626]">Onboarding</span>
-              <span className="text-white/30" aria-hidden="true">·</span>
-              <span className="truncate text-[#E6E0D8]">
+          <div className="nc-container nc-gutter nc-text-xs flex items-center justify-between gap-3 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap">
+              <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">Onboarding</span>
+              <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
+              <span className="line-clamp-1 text-[#E6E0D8] sm:truncate">
                 NineCube Commerce Management is open for founding brands.
               </span>
               <button
                 type="button"
                 onClick={() => onBookWalkthrough("Professional", "Requesting a 45-minute founding brand walkthrough. ")}
-                className="inline-flex shrink-0 items-center gap-1 font-medium text-[#F59626] underline-offset-4 hover:underline"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#F59626] underline-offset-4 hover:underline"
               >
-                <span>Book a walkthrough</span>
+                <span>Book walkthrough</span>
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-5">
+            <div className="flex shrink-0 items-center gap-4">
               <div className="hidden items-center gap-3 text-[12px] text-[#9E9790] lg:flex">
                 <span>Role-Based Access</span>
                 <span className="text-white/25" aria-hidden="true">·</span>
@@ -112,7 +112,7 @@ export function CorporateNavbar({
                 type="button"
                 onClick={() => setShowAnnouncement(false)}
                 aria-label="Dismiss onboarding announcement"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#9E9790] transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9E9790] transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -126,21 +126,21 @@ export function CorporateNavbar({
         ref={headerRef}
         className="sticky top-0 z-40 border-b border-[#DFDBD3] bg-[#F4F2ED]/95 backdrop-blur-md"
       >
-        <div className="nc-container nc-header-row flex items-center justify-between gap-6 px-6 lg:px-10">
+        <div className="nc-container nc-header-row nc-gutter flex items-center justify-between gap-3 sm:gap-5">
           {/* Brand Lockup */}
           <a
             href="#top"
             onClick={() => setOpenMenu(null)}
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
           >
             <CubeMark size={26} />
-            <span className="font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#141213]">
+            <span className="font-display text-[14.5px] font-semibold tracking-[-0.02em] text-[#141213] sm:text-[15.5px]">
               NineCube Digital
             </span>
           </a>
 
           {/* Business-Aligned Navigation: Solutions, Manage, Merchant Club, Plans, How it works */}
-          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-7">
+          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-7">
             {/* Solutions Dropdown */}
             <div className="relative">
               <button
@@ -148,7 +148,7 @@ export function CorporateNavbar({
                 aria-expanded={openMenu === "solutions"}
                 aria-haspopup="menu"
                 onClick={() => setOpenMenu((m) => (m === "solutions" ? null : "solutions"))}
-                className={`nc-transition inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 text-[13.5px] font-medium ${
+                className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 font-medium ${
                   isSolutionsActive || openMenu === "solutions"
                     ? "border-[#F59626] text-[#141213]"
                     : "border-transparent text-[#504C4A] hover:text-[#141213]"
@@ -165,7 +165,7 @@ export function CorporateNavbar({
               {openMenu === "solutions" && (
                 <div
                   role="menu"
-                  className="nc-neu-card absolute left-0 top-[calc(100%+10px)] z-50 w-[330px] rounded-2xl p-2.5"
+                  className="nc-neu-card absolute left-0 top-[calc(100%+10px)] z-50 w-[min(340px,calc(100vw-2rem))] rounded-2xl p-2.5"
                 >
                   <button
                     type="button"
@@ -176,8 +176,8 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="text-[13.5px] font-semibold text-[#141213]">Commerce Software</span>
-                    <span className="mt-0.5 text-[12px] text-[#504C4A]">
+                    <span className="nc-text-sm font-semibold text-[#141213]">Commerce Software</span>
+                    <span className="nc-text-xs mt-0.5 text-[#504C4A]">
                       8 ready-made modules from online shop &amp; inventory to executive reporting
                     </span>
                   </button>
@@ -191,8 +191,8 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="text-[13.5px] font-semibold text-[#141213]">Enablement Services</span>
-                    <span className="mt-0.5 text-[12px] text-[#504C4A]">
+                    <span className="nc-text-sm font-semibold text-[#141213]">Enablement Services</span>
+                    <span className="nc-text-xs mt-0.5 text-[#504C4A]">
                       14 scoped services covering brand, integrations, ERP &amp; team training
                     </span>
                   </button>
@@ -204,7 +204,7 @@ export function CorporateNavbar({
                       rel="noreferrer"
                       role="menuitem"
                       onClick={() => setOpenMenu(null)}
-                      className="nc-transition flex items-center justify-between rounded-xl px-3.5 py-2 text-[12.5px] font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
+                      className="nc-transition nc-text-xs flex items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
                     >
                       <span>Open live demo storefront</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -221,7 +221,7 @@ export function CorporateNavbar({
                 aria-expanded={openMenu === "manage"}
                 aria-haspopup="menu"
                 onClick={() => setOpenMenu((m) => (m === "manage" ? null : "manage"))}
-                className={`nc-transition inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 text-[13.5px] font-medium ${
+                className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 font-medium ${
                   isManageActive || openMenu === "manage"
                     ? "border-[#F59626] text-[#141213]"
                     : "border-transparent text-[#504C4A] hover:text-[#141213]"
@@ -238,7 +238,7 @@ export function CorporateNavbar({
               {openMenu === "manage" && (
                 <div
                   role="menu"
-                  className="nc-neu-card absolute left-0 top-[calc(100%+10px)] z-50 w-[340px] rounded-2xl p-2.5"
+                  className="nc-neu-card absolute left-0 top-[calc(100%+10px)] z-50 w-[min(350px,calc(100vw-2rem))] rounded-2xl p-2.5"
                 >
                   <button
                     type="button"
@@ -251,8 +251,8 @@ export function CorporateNavbar({
                   >
                     <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
-                      <div className="text-[13.5px] font-semibold text-[#141213]">Operations, Stock &amp; Billing</div>
-                      <div className="mt-0.5 text-[12px] text-[#504C4A]">
+                      <div className="nc-text-sm font-semibold text-[#141213]">Operations, Stock &amp; Billing</div>
+                      <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Storefronts, live stock tracking, hosted invoices &amp; team workflows
                       </div>
                     </div>
@@ -269,8 +269,8 @@ export function CorporateNavbar({
                   >
                     <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
-                      <div className="text-[13.5px] font-semibold text-[#141213]">Channel &amp; Payment Connectors</div>
-                      <div className="mt-0.5 text-[12px] text-[#504C4A]">
+                      <div className="nc-text-sm font-semibold text-[#141213]">Channel &amp; Payment Connectors</div>
+                      <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Sync WooCommerce, Shopify, payment gateways &amp; delivery couriers
                       </div>
                     </div>
@@ -287,8 +287,8 @@ export function CorporateNavbar({
                   >
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" />
                     <div>
-                      <div className="text-[13.5px] font-semibold text-[#141213]">Executive Dashboard (CMP)</div>
-                      <div className="mt-0.5 text-[12px] text-[#504C4A]">
+                      <div className="nc-text-sm font-semibold text-[#141213]">Executive Dashboard (CMP)</div>
+                      <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Owner-only performance overview, settlement checks &amp; alerts
                       </div>
                     </div>
@@ -299,7 +299,7 @@ export function CorporateNavbar({
                       type="button"
                       role="menuitem"
                       onClick={() => navigateToSection("governance")}
-                      className="nc-transition flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-[12.5px] font-semibold text-[#141213] hover:bg-[#EAE6DF]/70"
+                      className="nc-transition nc-text-xs flex w-full items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#141213] hover:bg-[#EAE6DF]/70"
                     >
                       <span>Governance &amp; Trust Policy</span>
                       <ArrowRight className="h-3.5 w-3.5 text-[#9E5700]" />
@@ -312,7 +312,7 @@ export function CorporateNavbar({
             <a
               href="#club"
               onClick={() => setOpenMenu(null)}
-              className={`nc-transition inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 text-[13.5px] font-medium ${
+              className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
                 activeSection === "club"
                   ? "border-[#F59626] text-[#141213]"
                   : "border-transparent text-[#504C4A] hover:text-[#141213]"
@@ -324,7 +324,7 @@ export function CorporateNavbar({
             <a
               href="#plans"
               onClick={() => setOpenMenu(null)}
-              className={`nc-transition inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 text-[13.5px] font-medium ${
+              className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
                 activeSection === "plans"
                   ? "border-[#F59626] text-[#141213]"
                   : "border-transparent text-[#504C4A] hover:text-[#141213]"
@@ -336,7 +336,7 @@ export function CorporateNavbar({
             <a
               href="#how-it-works"
               onClick={() => setOpenMenu(null)}
-              className={`nc-transition inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 text-[13.5px] font-medium ${
+              className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
                 isHowItWorksActive
                   ? "border-[#F59626] text-[#141213]"
                   : "border-transparent text-[#504C4A] hover:text-[#141213]"
@@ -347,14 +347,14 @@ export function CorporateNavbar({
           </nav>
 
           {/* Right Action Group — Currency, Login & Primary Corporate CTA */}
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <label className="sr-only" htmlFor="nav-currency-select">Display currency</label>
             <select
               id="nav-currency-select"
               value={currency}
               onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
               aria-label="Display currency"
-              className="nc-neu-input font-mono-num hidden min-h-9 shrink-0 rounded-lg px-2.5 text-[12px] font-medium text-[#141213] xl:inline-flex"
+              className="nc-neu-input font-mono-num nc-text-xs hidden min-h-9 shrink-0 rounded-lg px-2.5 font-medium text-[#141213] sm:inline-flex"
             >
               {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
                 <option key={code} value={code}>{code}</option>
@@ -364,7 +364,7 @@ export function CorporateNavbar({
             <button
               type="button"
               onClick={onGoLogin}
-              className="nc-transition hidden min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-[13.5px] font-medium text-[#504C4A] hover:bg-[#EAE6DF]/70 hover:text-[#141213] sm:inline-flex"
+              className="nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 font-medium text-[#504C4A] hover:bg-[#EAE6DF]/70 hover:text-[#141213] sm:px-3"
             >
               Login
             </button>
@@ -372,7 +372,7 @@ export function CorporateNavbar({
             <button
               type="button"
               onClick={() => onBookWalkthrough()}
-              className="nc-transition nc-btn-press hidden min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl bg-[#141213] px-4 text-[13px] font-semibold text-[#F8F5F0] shadow-[4px_4px_12px_rgba(20,18,19,0.16)] hover:bg-[#272224] sm:inline-flex"
+              className="nc-transition nc-btn-press nc-text-sm hidden min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl bg-[#141213] px-4 font-semibold text-[#F8F5F0] shadow-[4px_4px_12px_rgba(20,18,19,0.16)] hover:bg-[#272224] sm:inline-flex"
             >
               Talk to NineCube
             </button>
@@ -382,16 +382,16 @@ export function CorporateNavbar({
               onClick={() => setMobileMenu((v) => !v)}
               aria-label={mobileMenu ? "Close navigation" : "Open navigation"}
               aria-expanded={mobileMenu}
-              className="nc-neu-btn inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#141213] lg:hidden"
+              className="nc-neu-btn inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#141213] sm:h-11 sm:w-11 lg:hidden"
             >
               {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile & Tablet Drawer */}
         {mobileMenu && (
-          <div className="border-t border-[#CFC9BE] bg-[#E7E3DC] px-6 py-4 lg:hidden">
+          <div className="nc-gutter max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-[#CFC9BE] bg-[#E7E3DC] py-4 lg:hidden">
             <div className="flex flex-col gap-1">
               <button
                 type="button"
@@ -399,7 +399,7 @@ export function CorporateNavbar({
                   onSelectSolutionTab("saas");
                   navigateToSection("solutions");
                 }}
-                className="flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 <span>Solutions</span>
                 <ArrowRight className="h-4 w-4 text-[#6E6966]" />
@@ -410,7 +410,7 @@ export function CorporateNavbar({
                   onSelectPlatformLayer("l4");
                   navigateToSection("platform");
                 }}
-                className="flex min-h-11 items-center justify-between rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 <span>Manage (4-Layer Platform)</span>
                 <ArrowRight className="h-4 w-4 text-[#6E6966]" />
@@ -418,39 +418,39 @@ export function CorporateNavbar({
               <button
                 type="button"
                 onClick={() => navigateToSection("club")}
-                className="flex min-h-11 items-center rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 Merchant Club
               </button>
               <button
                 type="button"
                 onClick={() => navigateToSection("plans")}
-                className="flex min-h-11 items-center rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 Plans
               </button>
               <button
                 type="button"
                 onClick={() => navigateToSection("how-it-works")}
-                className="flex min-h-11 items-center rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 How it works
               </button>
               <button
                 type="button"
                 onClick={() => navigateToSection("governance")}
-                className="flex min-h-11 items-center rounded-xl px-3 text-left text-[14.5px] font-medium text-[#141213] hover:bg-[#EAE6DF]"
+                className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 Governance &amp; Trust
               </button>
 
               <div className="my-2 flex items-center justify-between rounded-xl border border-[#CFC9BE] bg-[#DFDAD1] px-3 py-2">
-                <span className="text-[12.5px] font-medium text-[#6E6966]">Display currency</span>
+                <span className="nc-text-xs font-medium text-[#6E6966]">Display currency</span>
                 <select
                   value={currency}
                   onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
                   aria-label="Mobile display currency"
-                  className="nc-neu-input font-mono-num min-h-9 rounded-lg px-2.5 text-[12.5px] font-medium text-[#141213]"
+                  className="nc-neu-input font-mono-num nc-text-xs min-h-9 rounded-lg px-2.5 font-medium text-[#141213]"
                 >
                   {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
                     <option key={code} value={code}>{code}</option>
@@ -465,7 +465,7 @@ export function CorporateNavbar({
                     setMobileMenu(false);
                     onGoLogin();
                   }}
-                  className="nc-neu-btn flex min-h-11 items-center justify-center rounded-xl text-[13.5px] font-semibold text-[#141213]"
+                  className="nc-neu-btn nc-text-sm flex min-h-11 items-center justify-center rounded-xl font-semibold text-[#141213]"
                 >
                   Login
                 </button>
@@ -475,7 +475,7 @@ export function CorporateNavbar({
                     setMobileMenu(false);
                     onTrySandbox();
                   }}
-                  className="nc-neu-accent flex min-h-11 items-center justify-center rounded-xl text-[13.5px] font-semibold text-[#141213]"
+                  className="nc-neu-accent nc-text-sm flex min-h-11 items-center justify-center rounded-xl font-semibold text-[#141213]"
                 >
                   24h Sandbox
                 </button>
@@ -486,7 +486,7 @@ export function CorporateNavbar({
                   setMobileMenu(false);
                   onBookWalkthrough();
                 }}
-                className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-[#141213] text-[13.5px] font-semibold text-[#F8F5F0]"
+                className="nc-text-sm mt-2 flex min-h-11 items-center justify-center rounded-xl bg-[#141213] font-semibold text-[#F8F5F0]"
               >
                 Talk to NineCube
               </button>

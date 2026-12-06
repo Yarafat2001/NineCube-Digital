@@ -29,6 +29,39 @@
   --nc-danger-bg: #FDECEC;
 
   --ease-nc: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Global Fluid Corporate Scale (320px phones -> 1920px+ wide corporate displays) */
+  --nc-container-max: 1240px;
+  --nc-workspace-max: 1480px;
+  --nc-gutter: clamp(1rem, 0.7rem + 1.5vw, 2.5rem);
+  --nc-section-y: clamp(2.75rem, 2.1rem + 2.2vw, 5.25rem);
+  --nc-card-pad: clamp(1rem, 0.8rem + 0.7vw, 1.625rem);
+  --nc-card-pad-sm: clamp(0.875rem, 0.72rem + 0.5vw, 1.25rem);
+
+  --nc-text-display: clamp(1.875rem, 1.25rem + 2.1vw, 3.375rem);
+  --nc-text-h1-ws: clamp(1.375rem, 1.15rem + 0.75vw, 1.75rem);
+  --nc-text-h2: clamp(1.425rem, 1.12rem + 1.05vw, 2.25rem);
+  --nc-text-h3: clamp(1rem, 0.94rem + 0.28vw, 1.225rem);
+  --nc-text-kpi: clamp(1.25rem, 1.05rem + 0.7vw, 1.7rem);
+  --nc-text-lead: clamp(0.95rem, 0.9rem + 0.25vw, 1.125rem);
+  --nc-text-body: clamp(0.875rem, 0.845rem + 0.14vw, 0.975rem);
+  --nc-text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --nc-text-xs: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem);
+  --nc-text-eyebrow: clamp(0.6875rem, 0.67rem + 0.07vw, 0.75rem);
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --nc-container-max: 1320px;
+    --nc-workspace-max: 1560px;
+  }
+}
+
+@media (min-width: 1760px) {
+  :root {
+    --nc-container-max: 1420px;
+    --nc-workspace-max: 1680px;
+  }
 }
 
 @layer base {
@@ -45,8 +78,8 @@
   }
 
   body {
-    font-size: 14px;
-    line-height: 1.55;
+    font-size: var(--nc-text-body);
+    line-height: 1.58;
   }
 
   button:not(:disabled),
@@ -78,34 +111,38 @@
   font-synthesis-weight: none;
 }
 
-/* ===== Landing page fluid corporate scale ===== */
+/* ===== Fluid Corporate Typography & Box Proportion System ===== */
 .nc-landing {
-  --nc-container-max: 1200px;
-  --nc-text-display: clamp(2.125rem, 1.5rem + 1.85vw, 3.25rem);
-  --nc-text-h2: clamp(1.55rem, 1.25rem + 0.95vw, 2.2rem);
-  --nc-text-h3: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
-  --nc-text-lead: clamp(0.975rem, 0.94rem + 0.16vw, 1.075rem);
-  --nc-text-body: 0.9375rem;
-  --nc-text-sm: 0.875rem;
-  --nc-text-xs: 0.8125rem;
-  --nc-text-eyebrow: 0.72rem;
-  --nc-section-y: clamp(3.5rem, 2.85rem + 1.85vw, 5rem);
   font-size: var(--nc-text-body);
   line-height: 1.6;
 }
 
-@media (min-width: 1440px) {
-  .nc-landing { --nc-container-max: 1240px; }
-}
-
 .nc-container {
   width: 100%;
-  max-width: var(--nc-container-max, 1200px);
+  max-width: var(--nc-container-max, 1240px);
   margin-inline: auto;
 }
 
+.nc-ws-container {
+  width: 100%;
+  max-width: var(--nc-workspace-max, 1480px);
+  margin-inline: auto;
+}
+
+.nc-gutter {
+  padding-inline: var(--nc-gutter);
+}
+
+.nc-card-pad {
+  padding: var(--nc-card-pad);
+}
+
+.nc-card-pad-sm {
+  padding: var(--nc-card-pad-sm);
+}
+
 .nc-header-row {
-  height: 70px;
+  height: clamp(60px, 56px + 0.8vw, 72px);
 }
 
 .nc-h1 {
@@ -124,9 +161,48 @@
   text-wrap: balance;
 }
 
+.nc-h3,
+.nc-card-title {
+  font-size: var(--nc-text-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.nc-page-title {
+  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, -apple-system, sans-serif;
+  font-size: var(--nc-text-h1-ws);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.nc-kpi-value {
+  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--nc-text-kpi);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
 .nc-lead {
   font-size: var(--nc-text-lead);
-  line-height: 1.65;
+  line-height: 1.64;
+}
+
+.nc-body {
+  font-size: var(--nc-text-body);
+  line-height: 1.58;
+}
+
+.nc-text-sm {
+  font-size: var(--nc-text-sm);
+}
+
+.nc-text-xs {
+  font-size: var(--nc-text-xs);
 }
 
 .nc-eyebrow {
@@ -307,6 +383,7 @@
 /* Aligned Corporate Neumorphic Table Frame */
 .nc-neu-table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 14px;
   background: #FFFFFF;
   border: 1px solid rgba(32, 27, 24, 0.15);
@@ -325,10 +402,10 @@
 .nc-neu-table thead th {
   background: #E4DFD6;
   color: #2B2624;
-  font-size: 12px;
+  font-size: var(--nc-text-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
-  padding: 11px 14px;
+  padding: clamp(9px, 8px + 0.25vw, 12px) clamp(10px, 8px + 0.45vw, 16px);
   border-bottom: 1px solid rgba(32, 27, 24, 0.15);
   white-space: nowrap;
   vertical-align: middle;
@@ -344,7 +421,7 @@
 }
 
 .nc-neu-table tbody td {
-  padding: 12px 14px;
+  padding: clamp(10px, 9px + 0.25vw, 13px) clamp(10px, 8px + 0.45vw, 16px);
   border-bottom: 1px solid rgba(32, 27, 24, 0.09);
   vertical-align: middle;
 }
@@ -360,6 +437,7 @@
 /* Dark CMP Neumorphic Table */
 .nc-neu-table-dark-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 12px;
   background: #131011;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -378,9 +456,9 @@
 .nc-neu-table-dark thead th {
   background: #231E20;
   color: #D2CBC3;
-  font-size: 12px;
+  font-size: var(--nc-text-xs);
   font-weight: 600;
-  padding: 10px 14px;
+  padding: clamp(9px, 8px + 0.2vw, 11px) clamp(10px, 8px + 0.45vw, 15px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.13);
   white-space: nowrap;
 }
@@ -394,7 +472,7 @@
 }
 
 .nc-neu-table-dark tbody td {
-  padding: 11px 14px;
+  padding: clamp(10px, 9px + 0.2vw, 12px) clamp(10px, 8px + 0.45vw, 15px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
   vertical-align: middle;
 }

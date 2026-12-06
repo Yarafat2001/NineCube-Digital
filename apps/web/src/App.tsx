@@ -207,7 +207,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed right-4 top-20 z-50 max-w-[360px] rounded-xl border border-[#F59626]/45 bg-[#141112] px-4 py-3 text-[13.5px] text-[#F3EFEA] shadow-lg md:right-5"
+          className="no-print nc-text-sm fixed right-3 top-16 z-50 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#F59626]/45 bg-[#141112] px-4 py-3 text-[#F3EFEA] shadow-lg sm:right-5 sm:top-20 sm:max-w-[360px]"
         >
           {toastMsg}
         </div>

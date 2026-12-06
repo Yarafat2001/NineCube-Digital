@@ -119,10 +119,10 @@ export function AuthGate({
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-white lg:grid-cols-12">
-      {/* Left dark panel: Replaces decorative floating cube & circles with real 3-Layer Ledger Flow Card */}
-      <div className="flex flex-col justify-between bg-[#141112] p-7 text-[#F3EFEA] lg:col-span-5 lg:p-12">
+      {/* Left dark panel: Real 3-Layer Ledger Flow Card */}
+      <div className="flex flex-col justify-between bg-[#141112] p-5 text-[#F3EFEA] sm:p-8 lg:col-span-5 lg:p-10 xl:p-12">
         <div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <CubeMark size={30} darkPanel />
               <div>
@@ -133,20 +133,20 @@ export function AuthGate({
             <button
               type="button"
               onClick={onBackPublic}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.12)] px-3.5 text-[13px] text-[#B5AEA7] hover:text-white"
+              className="nc-text-xs inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.12)] px-3.5 text-[#B5AEA7] hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Public site
             </button>
           </div>
 
-          <h1 className="mt-10 text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] lg:text-[42px]">
+          <h1 className="font-display mt-8 text-[clamp(1.75rem,1.25rem+1.75vw,2.75rem)] font-semibold leading-[1.12] tracking-[-0.03em] lg:mt-10">
             Run your business simply. Audit every number.
           </h1>
-          <p className="mt-4 max-w-[42ch] text-[15px] text-[#B5AEA7]">
+          <p className="nc-lead mt-4 max-w-[44ch] text-[#B5AEA7]">
             One recordable workspace connecting your storefront, stock ledger, invoices, 7-team budgets, and executive CMP cockpit.
           </p>
 
-          <div className="mt-7 space-y-3 text-[13.5px]">
+          <div className="nc-text-sm mt-7 space-y-3">
             {[
               ["5-role RBAC enforcement", "Owner, Staff, Inventory, Customer, and Guest strictly isolated."],
               ["Atomic stock & minor-unit math", "Zero oversells and zero floating-point rounding drift."],
@@ -165,13 +165,13 @@ export function AuthGate({
           </div>
         </div>
 
-        {/* Real smoked-glass product artifact instead of floating decorative cube */}
+        {/* Smoked-glass product artifact */}
         <div className="nc-glass-dark mt-8 hidden rounded-2xl p-4 lg:block">
-          <div className="flex items-center justify-between text-[12px] text-[#8E8780]">
+          <div className="nc-text-xs flex items-center justify-between text-[#8E8780]">
             <span>Live record flow</span>
             <span className="font-mono-num text-[#4CC38A]">ACID · audit_logs</span>
           </div>
-          <div className="mt-3 space-y-2 text-[12.5px]">
+          <div className="nc-text-xs mt-3 space-y-2">
             <div className="nc-neu-dark-card flex items-center justify-between rounded-xl px-3 py-2">
               <span>1. Storefront Order NC-1024</span>
               <span className="font-mono-num text-[#F59626]">-1 SKU lock</span>
@@ -189,8 +189,8 @@ export function AuthGate({
       </div>
 
       {/* Right panel: Testing Role Switcher / Sign in / 2-step Register */}
-      <div className="flex items-center justify-center bg-[#F3F0EA] p-6 lg:col-span-7 lg:p-12">
-        <div className="w-full max-w-[500px]">
+      <div className="flex items-center justify-center bg-[#F3F0EA] p-4 sm:p-8 lg:col-span-7 lg:p-12">
+        <div className="w-full max-w-[540px]">
           <div className="nc-neu-inset mb-6 flex flex-wrap gap-1.5 rounded-xl p-1.5">
             {AUTH_MODES.map(({ id, label }) => (
               <button
@@ -198,7 +198,7 @@ export function AuthGate({
                 type="button"
                 aria-pressed={mode === id}
                 onClick={() => setMode(id)}
-                className={`min-h-10 flex-1 rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                className={`nc-text-xs min-h-10 min-w-[110px] flex-1 rounded-lg px-3 font-medium transition-colors ${
                   mode === id
                     ? "nc-neu-card font-semibold text-[#A85F00] ring-1 ring-[#F59626]/45"
                     : "text-[#55514F] hover:text-[#1E1B1C]"
@@ -211,8 +211,8 @@ export function AuthGate({
 
           {mode === "roles" && (
             <div>
-              <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Test any RBAC role immediately</h2>
-              <p className="mt-1 text-[14px] text-[#55514F]">
+              <h2 className="font-display nc-h3 text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold tracking-[-0.02em]">Test any RBAC role immediately</h2>
+              <p className="nc-body mt-1 text-[#55514F]">
                 Select a seeded user on <span className="font-medium text-[#1E1B1C]">Dhaka Thread &amp; Co.</span> to verify permissions, UI boundaries, and recordability.
               </p>
 
@@ -223,16 +223,16 @@ export function AuthGate({
                     type="button"
                     disabled={busy}
                     onClick={() => loginWithRole(item.role)}
-                    className="nc-neu-card nc-transition nc-btn-press flex min-h-14 w-full items-center justify-between gap-3 rounded-xl p-3.5 text-left hover:border-[#F59626] disabled:opacity-50"
+                    className="nc-neu-card nc-transition nc-btn-press nc-card-pad-sm flex min-h-14 w-full items-center justify-between gap-3 rounded-xl text-left hover:border-[#F59626] disabled:opacity-50"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <UserCheck className="h-4 w-4 text-[#A85F00]" strokeWidth={1.5} />
-                        <span className="font-semibold text-[#1E1B1C]">{item.name}</span>
+                        <UserCheck className="h-4 w-4 shrink-0 text-[#A85F00]" strokeWidth={1.5} />
+                        <span className="nc-text-sm font-semibold text-[#1E1B1C]">{item.name}</span>
                       </div>
-                      <div className="mt-0.5 text-[12.5px] text-[#55514F]">{item.scope}</div>
+                      <div className="nc-text-xs mt-0.5 text-[#55514F]">{item.scope}</div>
                     </div>
-                    <span className="shrink-0 rounded-md border border-[#E3E0DB] bg-white px-2.5 py-1 text-[12px] font-medium">
+                    <span className="nc-text-xs shrink-0 rounded-md border border-[#E3E0DB] bg-white px-2.5 py-1 font-medium">
                       Enter
                     </span>
                   </button>
@@ -244,11 +244,11 @@ export function AuthGate({
                   type="button"
                   disabled={busy}
                   onClick={launchSandbox}
-                  className="nc-transition min-h-12 w-full rounded-lg bg-[#1E1B1C] px-4 text-[14px] font-medium text-white hover:bg-[#322D2E]"
+                  className="nc-transition nc-text-sm min-h-12 w-full rounded-lg bg-[#1E1B1C] px-4 font-medium text-white hover:bg-[#322D2E]"
                 >
                   Launch isolated 24-hour Sandbox tenant
                 </button>
-                <p className="mt-2 text-center text-[12px] text-[#6B6C6E]">
+                <p className="nc-text-xs mt-2 text-center text-[#6B6C6E]">
                   Creates a fresh tenant workspace with its own database rows so your tests stay isolated.
                 </p>
               </div>
@@ -257,22 +257,22 @@ export function AuthGate({
 
           {mode === "login" && (
             <form onSubmit={submitLogin} className="space-y-4">
-              <h2 className="text-[22px] font-semibold">Sign in to NineCube.Hub</h2>
-              <p className="text-[13.5px] text-[#55514F]">Demo password for seeded accounts: <code className="font-mono-num">NineCube2026!</code></p>
+              <h2 className="font-display text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold">Sign in to NineCube.Hub</h2>
+              <p className="nc-text-sm text-[#55514F]">Demo password for seeded accounts: <code className="font-mono-num">NineCube2026!</code></p>
               <div>
-                <label htmlFor="l-email" className="mb-1.5 block text-[13px] font-medium">Email</label>
-                <input id="l-email" type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                <label htmlFor="l-email" className="nc-text-xs mb-1.5 block font-medium">Email</label>
+                <input id="l-email" type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
               </div>
               <div>
-                <label htmlFor="l-pw" className="mb-1.5 block text-[13px] font-medium">Password</label>
+                <label htmlFor="l-pw" className="nc-text-xs mb-1.5 block font-medium">Password</label>
                 <div className="relative">
-                  <input id="l-pw" type={showPw ? "text" : "password"} required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3 pr-12" />
+                  <input id="l-pw" type={showPw ? "text" : "password"} required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="nc-neu-input min-h-11 w-full rounded-lg px-3 pr-12" />
                   <button type="button" aria-label="Toggle password" onClick={() => setShowPw(!showPw)} className="absolute right-1 top-0.5 flex h-10 w-10 items-center justify-center text-[#55514F]">
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
-              <button type="submit" disabled={busy} className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+              <button type="submit" disabled={busy} className="nc-neu-accent min-h-11 w-full rounded-lg font-semibold text-[#1E1B1C]">
                 {busy ? "Signing in..." : "Sign in"}
               </button>
             </form>
@@ -280,28 +280,28 @@ export function AuthGate({
 
           {mode === "register" && (
             <form onSubmit={submitRegister} className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[22px] font-semibold">Create free workspace</h2>
-                <span className="font-mono-num text-[12px] text-[#6B6C6E]">Step {regStep} of 2</span>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold">Create free workspace</h2>
+                <span className="font-mono-num nc-text-xs text-[#6B6C6E]">Step {regStep} of 2</span>
               </div>
 
               {regStep === 1 ? (
                 <>
                   <div>
-                    <label htmlFor="r-name" className="mb-1.5 block text-[13px] font-medium">Your name</label>
-                    <input id="r-name" required value={reg.fullName} onChange={(e) => setReg({ ...reg, fullName: e.target.value })} placeholder="Rahim Uddin" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <label htmlFor="r-name" className="nc-text-xs mb-1.5 block font-medium">Your name</label>
+                    <input id="r-name" required value={reg.fullName} onChange={(e) => setReg({ ...reg, fullName: e.target.value })} placeholder="Rahim Uddin" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
                   </div>
                   <div>
-                    <label htmlFor="r-phone" className="mb-1.5 block text-[13px] font-medium">Phone / WhatsApp</label>
-                    <input id="r-phone" required value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} placeholder="+880 1711 000000" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <label htmlFor="r-phone" className="nc-text-xs mb-1.5 block font-medium">Phone / WhatsApp</label>
+                    <input id="r-phone" required value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} placeholder="+880 1711 000000" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
                   </div>
                   <div>
-                    <label htmlFor="r-email" className="mb-1.5 block text-[13px] font-medium">Email</label>
-                    <input id="r-email" type="email" required value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} placeholder="you@business.com" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <label htmlFor="r-email" className="nc-text-xs mb-1.5 block font-medium">Email</label>
+                    <input id="r-email" type="email" required value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} placeholder="you@business.com" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
                   </div>
                   <div>
-                    <label htmlFor="r-pw" className="mb-1.5 block text-[13px] font-medium">Password (min 6 characters)</label>
-                    <input id="r-pw" type="password" minLength={6} required value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <label htmlFor="r-pw" className="nc-text-xs mb-1.5 block font-medium">Password (min 6 characters)</label>
+                    <input id="r-pw" type="password" minLength={6} required value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
                   </div>
                   <button
                     type="button"
@@ -312,7 +312,7 @@ export function AuthGate({
                       }
                       setRegStep(2);
                     }}
-                    className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]"
+                    className="nc-neu-accent min-h-11 w-full rounded-lg font-semibold text-[#1E1B1C]"
                   >
                     Continue to business details
                   </button>
@@ -320,18 +320,18 @@ export function AuthGate({
               ) : (
                 <>
                   <div>
-                    <label htmlFor="r-biz" className="mb-1.5 block text-[13px] font-medium">Business name</label>
-                    <input id="r-biz" required value={reg.businessName} onChange={(e) => setReg({ ...reg, businessName: e.target.value })} placeholder="Rahim Fashion House" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <label htmlFor="r-biz" className="nc-text-xs mb-1.5 block font-medium">Business name</label>
+                    <input id="r-biz" required value={reg.businessName} onChange={(e) => setReg({ ...reg, businessName: e.target.value })} placeholder="Rahim Fashion House" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
                   </div>
                   <div>
-                    <span className="mb-1.5 block text-[13px] font-medium">Business category</span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <span className="nc-text-xs mb-1.5 block font-medium">Business category</span>
+                    <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                       {BUSINESS_TYPES.map((bt) => (
                         <button
                           key={bt}
                           type="button"
                           onClick={() => setReg({ ...reg, businessType: bt })}
-                          className={`min-h-11 rounded-lg border px-3 text-left text-[12.5px] font-medium ${
+                          className={`nc-text-xs min-h-11 rounded-lg border px-3 text-left font-medium ${
                             reg.businessType === bt ? "border-[#F59626] bg-[#FFF3E3] text-[#1E1B1C]" : "border-[#D9D5D0] bg-white text-[#55514F]"
                           }`}
                         >
@@ -341,8 +341,8 @@ export function AuthGate({
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="r-stage" className="mb-1.5 block text-[13px] font-medium">Current stage</label>
-                    <select id="r-stage" value={reg.stage} onChange={(e) => setReg({ ...reg, stage: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3">
+                    <label htmlFor="r-stage" className="nc-text-xs mb-1.5 block font-medium">Current stage</label>
+                    <select id="r-stage" value={reg.stage} onChange={(e) => setReg({ ...reg, stage: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-lg px-3">
                       <option>Planning to start</option>
                       <option>Already selling</option>
                       <option>Growing an existing business</option>
@@ -350,17 +350,17 @@ export function AuthGate({
                     </select>
                   </div>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => setRegStep(1)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4 font-medium">
+                    <button type="button" onClick={() => setRegStep(1)} className="nc-neu-btn min-h-11 rounded-lg px-4 font-medium">
                       Back
                     </button>
-                    <button type="submit" disabled={busy} className="min-h-11 flex-1 rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+                    <button type="submit" disabled={busy} className="nc-neu-accent min-h-11 flex-1 rounded-lg font-semibold text-[#1E1B1C]">
                       {busy ? "Creating..." : "Create workspace"}
                     </button>
                   </div>
                 </>
               )}
-              <div className="flex items-center gap-2 text-[12px] text-[#6B6C6E]">
-                <Lock className="h-3.5 w-3.5" /> Stored with scrypt password hashing &amp; HttpOnly session cookies.
+              <div className="nc-text-xs flex items-center gap-2 text-[#6B6C6E]">
+                <Lock className="h-3.5 w-3.5 shrink-0" /> Stored with scrypt password hashing &amp; HttpOnly session cookies.
               </div>
             </form>
           )}

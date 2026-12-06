@@ -565,7 +565,7 @@ export function FloatingGuideWidget({
           ? "inset-x-0 top-0 flex h-[100dvh] items-center justify-center p-0 sm:p-4 lg:p-6"
           : effectivePos
             ? ""
-            : "bottom-20 right-4 md:bottom-5 md:right-5"
+            : "bottom-20 right-3.5 md:bottom-5 md:right-5"
       }`}
       style={open && expanded ? undefined : effectivePos ? { left: effectivePos.x, top: effectivePos.y } : undefined}
     >
@@ -920,14 +920,14 @@ export function FloatingGuideWidget({
           onPointerCancel={endDrag}
           aria-label="Open NineCube Guide assistant"
           title="Click to open · drag the grip to move"
-          className="nc-glass-dark nc-transition nc-btn-press flex min-h-12 items-center gap-2.5 rounded-xl px-4 text-[13.5px] font-medium text-[#F3EFEA] hover:border-[#F59626]"
+          className="nc-glass-dark nc-transition nc-btn-press nc-text-sm flex min-h-12 items-center gap-2 rounded-xl px-3.5 font-medium text-[#F3EFEA] hover:border-[#F59626] sm:gap-2.5 sm:px-4"
         >
           <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59626] text-[#141112]">
             <MessageSquare className="h-4 w-4" strokeWidth={2} />
             <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#4CC38A] ring-2 ring-[#141112]" />
           </span>
           <span className="flex flex-col items-start leading-none">
-            <span className="text-[13.5px] font-semibold">Ask Guide</span>
+            <span className="nc-text-sm font-semibold">Ask Guide</span>
             <span className="mt-1 hidden text-[10px] font-normal text-[#8E8780] sm:block">
               {user
                 ? user.role === "Customer"

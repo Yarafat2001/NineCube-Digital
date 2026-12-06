@@ -127,15 +127,15 @@ export function StoreAdminPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">My Online Shop &amp; Stock Ledger</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">Manage SKUs, atomic inventory locks, orders, and 1-click Steadfast parcel booking.</p>
+          <h1 className="nc-page-title">My Online Shop &amp; Stock Ledger</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">Manage SKUs, atomic inventory locks, orders, and 1-click Steadfast parcel booking.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`/shop/${user.slug}`} target="_blank" rel="noreferrer" className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13.5px] font-medium">
+          <a href={`/shop/${user.slug}`} target="_blank" rel="noreferrer" className="nc-neu-btn nc-transition nc-text-xs inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 font-medium">
             Visit SSR shop <ArrowUpRight className="h-4 w-4" />
           </a>
           {["Owner", "Staff", "Inventory"].includes(user.role) && (
-            <button type="button" onClick={() => setAddModal(true)} className="nc-neu-accent nc-btn-press min-h-11 rounded-xl px-4 text-[13.5px] font-semibold text-[#1E1B1C]">
+            <button type="button" onClick={() => setAddModal(true)} className="nc-neu-accent nc-btn-press nc-text-xs min-h-11 rounded-xl px-4 font-semibold text-[#1E1B1C]">
               <PackagePlus className="mr-1.5 inline h-4 w-4" /> Add product
             </button>
           )}
@@ -149,11 +149,11 @@ export function StoreAdminPage({
         />
       )}
 
-      <div className="nc-neu-inset flex gap-1.5 rounded-xl p-1.5 w-fit">
-        <button type="button" onClick={() => setTab("ops")} className={`min-h-10 rounded-lg px-4 text-[13.5px] font-medium ${tab === "ops" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+      <div className="nc-neu-inset flex w-full flex-wrap gap-1.5 rounded-xl p-1.5 sm:w-fit">
+        <button type="button" onClick={() => setTab("ops")} className={`nc-text-xs min-h-10 flex-1 rounded-lg px-4 font-medium sm:flex-initial ${tab === "ops" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
           Products &amp; orders
         </button>
-        <button type="button" onClick={() => setTab("ledger")} className={`min-h-10 rounded-lg px-4 text-[13.5px] font-medium ${tab === "ledger" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+        <button type="button" onClick={() => setTab("ledger")} className={`nc-text-xs min-h-10 flex-1 rounded-lg px-4 font-medium sm:flex-initial ${tab === "ledger" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
           Inventory ledger ({ledger.length})
         </button>
       </div>
@@ -161,20 +161,20 @@ export function StoreAdminPage({
       {loading ? (
         <KpiCardsSkeleton count={3} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Active SKUs</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{products.length}</div></div>
-          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Total orders</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{orders.length}</div></div>
-          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Order GMV</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{formatMoney(totalOrderGMV, currency)}</div></div>
+        <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">
+          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Active SKUs</div><div className="nc-kpi-value mt-1">{products.length}</div></div>
+          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Total orders</div><div className="nc-kpi-value mt-1">{orders.length}</div></div>
+          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Order GMV</div><div className="nc-kpi-value mt-1">{formatMoney(totalOrderGMV, currency)}</div></div>
         </div>
       )}
 
       {tab === "ops" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Products table */}
-          <div className="nc-neu-card rounded-2xl p-5 lg:col-span-6">
-            <h2 className="text-[16px] font-semibold">Products</h2>
+          <div className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-6">
+            <h2 className="nc-card-title">Products</h2>
             <div className="nc-neu-table-wrap mt-3">
-              <table className="nc-neu-table text-[13.5px]">
+              <table className="nc-neu-table nc-text-sm">
                 <thead>
                   <tr>
                     <th>Product</th>
@@ -201,7 +201,7 @@ export function StoreAdminPage({
                     return (
                       <tr key={p.id}>
                         <td className="font-medium">{p.name}</td>
-                        <td className="font-mono-num whitespace-nowrap text-[12px] text-[#55514F]">{p.sku}</td>
+                        <td className="font-mono-num nc-text-xs whitespace-nowrap text-[#55514F]">{p.sku}</td>
                         <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(p.price_minor, currency)}</td>
                         <td>
                           <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 font-mono-num text-[12px] font-medium ${low ? "bg-[#FFF3E3] text-[#A85F00]" : "bg-[#EFECE7] text-[#1E1B1C]"}`}>
@@ -210,7 +210,7 @@ export function StoreAdminPage({
                         </td>
                         <td className="text-right">
                           {["Owner", "Inventory"].includes(user.role) && (
-                            <button type="button" onClick={() => setAdjustProd(p)} className="nc-neu-btn min-h-9 rounded-lg px-2.5 text-[12px] font-medium">
+                            <button type="button" onClick={() => setAdjustProd(p)} className="nc-neu-btn nc-text-xs min-h-9 rounded-lg px-2.5 font-medium">
                               Adjust
                             </button>
                           )}
@@ -224,10 +224,10 @@ export function StoreAdminPage({
           </div>
 
           {/* Orders & Steadfast courier booking */}
-          <div className="nc-neu-card rounded-2xl p-5 lg:col-span-6">
-            <h2 className="text-[16px] font-semibold">Latest orders &amp; dispatch</h2>
+          <div className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-6">
+            <h2 className="nc-card-title">Latest orders &amp; dispatch</h2>
             <div className="nc-neu-table-wrap mt-3">
-              <table className="nc-neu-table text-[13.5px]">
+              <table className="nc-neu-table nc-text-sm">
                 <thead>
                   <tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th><th></th></tr>
                 </thead>
@@ -280,29 +280,29 @@ export function StoreAdminPage({
 
           {/* Persisted Shop Details */}
           {["Owner", "Staff"].includes(user.role) && (
-            <form onSubmit={saveShopDetails} className="nc-neu-card rounded-2xl p-5 lg:col-span-12">
+            <form onSubmit={saveShopDetails} className="nc-neu-card nc-card-pad rounded-2xl xl:col-span-12">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
-                    <label htmlFor="st-name" className="mb-1 block text-[13px] font-medium">Shop display name</label>
-                    <input id="st-name" value={shopSettings.businessName} onChange={(e) => setShopSettings({ ...shopSettings, businessName: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" />
+                    <label htmlFor="st-name" className="nc-text-xs mb-1 block font-medium">Shop display name</label>
+                    <input id="st-name" value={shopSettings.businessName} onChange={(e) => setShopSettings({ ...shopSettings, businessName: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3" />
                   </div>
                   <div>
-                    <label htmlFor="st-stat" className="mb-1 block text-[13px] font-medium">Storefront status</label>
-                    <select id="st-stat" value={shopSettings.storeStatus} onChange={(e) => setShopSettings({ ...shopSettings, storeStatus: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3">
+                    <label htmlFor="st-stat" className="nc-text-xs mb-1 block font-medium">Storefront status</label>
+                    <select id="st-stat" value={shopSettings.storeStatus} onChange={(e) => setShopSettings({ ...shopSettings, storeStatus: e.target.value })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3">
                       <option value="Draft">Draft</option>
                       <option value="Ready for review">Ready for review</option>
                       <option value="Live">Live</option>
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="st-cur" className="mb-1 block text-[13px] font-medium">Default currency</label>
-                    <select id="st-cur" value={shopSettings.defaultCurrency} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="nc-neu-input min-h-11 w-full rounded-xl px-3">
+                    <label htmlFor="st-cur" className="nc-text-xs mb-1 block font-medium">Default currency</label>
+                    <select id="st-cur" value={shopSettings.defaultCurrency} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3">
                       <option value="BDT">BDT</option><option value="USD">USD</option><option value="AED">AED</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="SGD">SGD</option>
                     </select>
                   </div>
                 </div>
-                <button type="submit" className="min-h-11 rounded-xl bg-[#1E1B1C] px-5 text-[13.5px] font-medium text-white hover:bg-[#322D2E]">
+                <button type="submit" className="nc-text-sm min-h-11 w-full rounded-xl bg-[#1E1B1C] px-5 font-medium text-white hover:bg-[#322D2E] sm:w-auto">
                   Save shop settings
                 </button>
               </div>
@@ -310,10 +310,10 @@ export function StoreAdminPage({
           )}
         </div>
       ) : (
-        <div className="nc-neu-card rounded-2xl p-5">
-          <h2 className="text-[16px] font-semibold">Append-only inventory ledger</h2>
+        <div className="nc-neu-card nc-card-pad rounded-2xl">
+          <h2 className="nc-card-title">Append-only inventory ledger</h2>
           <div className="nc-neu-table-wrap mt-3">
-            <table className="nc-neu-table text-[13px]">
+            <table className="nc-neu-table nc-text-sm">
               <thead>
                 <tr><th>SKU</th><th>Product</th><th>Reason</th><th className="text-right">Delta</th><th className="text-right">Balance after</th><th className="text-right">Timestamp</th></tr>
               </thead>
@@ -389,10 +389,10 @@ export function StoreAdminPage({
 
       <ModalDialog open={Boolean(viewOrder)} onOpenChange={(o) => !o && setViewOrder(null)} title={viewOrder ? `Order ${viewOrder.order_number} — Record Timeline` : ""}>
         {viewOrder && (
-          <div className="space-y-4 text-[13.5px]">
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#F7F5F2] p-4">
-              <div><div className="text-[12px] text-[#6B6C6E]">Customer</div><strong>{viewOrder.customer_name}</strong></div>
-              <div><div className="text-[12px] text-[#6B6C6E]">Channel &amp; Gateway</div><strong>{viewOrder.channel} · {viewOrder.payment_gateway}</strong></div>
+          <div className="nc-text-sm space-y-4">
+            <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#F7F5F2] p-4 sm:grid-cols-2">
+              <div><div className="nc-text-xs text-[#6B6C6E]">Customer</div><strong>{viewOrder.customer_name}</strong></div>
+              <div><div className="nc-text-xs text-[#6B6C6E]">Channel &amp; Gateway</div><strong>{viewOrder.channel} · {viewOrder.payment_gateway}</strong></div>
             </div>
             <div>
               <h3 className="mb-2 text-[14px] font-semibold">Line items</h3>
@@ -571,8 +571,8 @@ export function BillingInvoicesPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Billing &amp; Invoices</h1>
-          <p className="mt-1 text-[14px] text-[#55514F]">Issue multi-currency invoices, share hosted pay links, and reconcile settlements.</p>
+          <h1 className="nc-page-title">Billing &amp; Invoices</h1>
+          <p className="nc-text-sm mt-1 text-[#55514F]">Issue multi-currency invoices, share hosted pay links, and reconcile settlements.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {["Owner", "Staff"].includes(user.role) && (
@@ -580,11 +580,11 @@ export function BillingInvoicesPage({
               <button
                 type="button"
                 onClick={handleExportInvoices}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+                className="nc-neu-btn nc-text-xs inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 font-medium"
               >
                 <Download className="h-4 w-4" /> Export CSV
               </button>
-              <button type="button" onClick={() => setCreateOpen(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+              <button type="button" onClick={() => setCreateOpen(true)} className="nc-neu-accent nc-btn-press nc-text-xs min-h-11 rounded-xl px-4 font-semibold text-[#1E1B1C]">
                 + New invoice
               </button>
             </>
@@ -599,16 +599,16 @@ export function BillingInvoicesPage({
         />
       )}
 
-      <div className="nc-neu-inset flex flex-wrap gap-1.5 rounded-xl p-1.5 w-fit">
-        <button type="button" onClick={() => setTab("invoices")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "invoices" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+      <div className="nc-neu-inset flex w-full flex-wrap gap-1.5 rounded-xl p-1.5 sm:w-fit">
+        <button type="button" onClick={() => setTab("invoices")} className={`nc-text-xs min-h-11 flex-1 rounded-lg px-4 font-medium sm:flex-initial ${tab === "invoices" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
           Invoices ({invoices.length})
         </button>
         {["Owner", "Staff"].includes(user.role) && (
           <>
-            <button type="button" onClick={() => setTab("subs")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "subs" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+            <button type="button" onClick={() => setTab("subs")} className={`nc-text-xs min-h-11 flex-1 rounded-lg px-4 font-medium sm:flex-initial ${tab === "subs" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
               My subscription ({subscriptions.length})
             </button>
-            <button type="button" onClick={() => setTab("settings")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "settings" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+            <button type="button" onClick={() => setTab("settings")} className={`nc-text-xs min-h-11 flex-1 rounded-lg px-4 font-medium sm:flex-initial ${tab === "settings" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
               Billing settings
             </button>
           </>
@@ -620,15 +620,15 @@ export function BillingInvoicesPage({
           {loading ? (
             <KpiCardsSkeleton count={4} compact />
           ) : (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Outstanding</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(outstanding, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Overdue</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#B83A3A]">{formatMoney(overdue, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Collected</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#197A50]">{formatMoney(collected, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">In draft</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(inDraft, currency)}</div></div>
+            <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 xl:grid-cols-4">
+              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Outstanding</div><div className="nc-kpi-value mt-1">{formatMoney(outstanding, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Overdue</div><div className="nc-kpi-value mt-1 text-[#B83A3A]">{formatMoney(overdue, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Collected</div><div className="nc-kpi-value mt-1 text-[#197A50]">{formatMoney(collected, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">In draft</div><div className="nc-kpi-value mt-1">{formatMoney(inDraft, currency)}</div></div>
             </div>
           )}
 
-          <div className="nc-neu-card rounded-2xl p-5">
+          <div className="nc-neu-card nc-card-pad rounded-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5">
                 {["All", "Draft", "Sent", "Overdue", "Paid", "Void"].map((st) => (
@@ -636,17 +636,17 @@ export function BillingInvoicesPage({
                     key={st}
                     type="button"
                     onClick={() => setFilter(st)}
-                    className={`min-h-11 rounded-lg border px-3 text-[13px] font-medium ${filter === st ? "border-[#1E1B1C] bg-[#1E1B1C] text-white" : "border-[#E3E0DB] bg-white text-[#55514F]"}`}
+                    className={`nc-text-xs min-h-10 rounded-lg border px-3 font-medium ${filter === st ? "border-[#1E1B1C] bg-[#1E1B1C] text-white" : "border-[#E3E0DB] bg-white text-[#55514F]"}`}
                   >
                     {st}
                   </button>
                 ))}
               </div>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoice or customer" aria-label="Search invoices" className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 sm:w-64" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoice or customer" aria-label="Search invoices" className="nc-neu-input nc-text-sm min-h-11 w-full rounded-xl px-3.5 sm:w-64" />
             </div>
 
             <div className="nc-neu-table-wrap mt-4">
-              <table className="nc-neu-table text-[13.5px]">
+              <table className="nc-neu-table nc-text-sm">
                 <thead>
                   <tr><th>Invoice</th><th>Customer</th><th>Due</th><th>Status</th><th className="text-right">Amount</th><th>Actions</th></tr>
                 </thead>
@@ -698,8 +698,8 @@ export function BillingInvoicesPage({
           </div>
         </>
       ) : tab === "subs" ? (
-        <div className="nc-neu-card rounded-2xl p-5">
-          <h2 className="text-[16px] font-semibold">Selected NineCube SaaS &amp; bundle choices</h2>
+        <div className="nc-neu-card nc-card-pad rounded-2xl">
+          <h2 className="nc-card-title">Selected NineCube SaaS &amp; bundle choices</h2>
           {loading ? (
             <div className="mt-3">
               <ListRowsSkeleton rows={3} withSub />
@@ -707,25 +707,25 @@ export function BillingInvoicesPage({
           ) : subscriptions.length ? (
             <div className="mt-3 divide-y divide-[#E3E0DB]">
               {subscriptions.map((s) => (
-                <div key={s.id} className="flex items-center justify-between py-3 text-[13.5px]">
-                  <div><strong>{s.solution_name}</strong> · {s.plan_name}<div className="text-[12px] text-[#6B6C6E]">Preferred: {s.preferred_method}</div></div>
+                <div key={s.id} className="nc-text-sm flex flex-wrap items-center justify-between gap-2 py-3">
+                  <div><strong>{s.solution_name}</strong> · {s.plan_name}<div className="nc-text-xs text-[#6B6C6E]">Preferred: {s.preferred_method}</div></div>
                   <div className="font-mono-num font-medium">{formatMoney(s.price_minor, currency)}/mo</div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-[13.5px] text-[#6B6C6E]">No modules added yet. Browse Find Tools &amp; Services to save a plan.</p>
+            <p className="nc-text-sm mt-2 text-[#6B6C6E]">No modules added yet. Browse Find Tools &amp; Services to save a plan.</p>
           )}
         </div>
       ) : (
-        <form onSubmit={saveBillingSettings} className="nc-neu-card max-w-[760px] space-y-4 rounded-2xl p-6">
+        <form onSubmit={saveBillingSettings} className="nc-neu-card nc-card-pad max-w-[760px] space-y-4 rounded-2xl">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E0DB] pb-3">
             <div>
-              <h2 className="text-[16px] font-semibold">Invoice &amp; tax defaults</h2>
-              <p className="text-[13px] text-[#55514F]">Applied automatically to new invoice numbers, tax IDs, and hosted payment links.</p>
+              <h2 className="nc-card-title">Invoice &amp; tax defaults</h2>
+              <p className="nc-text-xs text-[#55514F]">Applied automatically to new invoice numbers, tax IDs, and hosted payment links.</p>
             </div>
             {user.role !== "Owner" && (
-              <span className="text-[12px] font-medium text-[#706B68]">Read-only for Staff (Owner editable)</span>
+              <span className="nc-text-xs font-medium text-[#706B68]">Read-only for Staff (Owner editable)</span>
             )}
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -809,11 +809,11 @@ export function BillingInvoicesPage({
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-[#E3E0DB] pt-4">
-            <div className="font-mono-num text-[16px] font-semibold">Subtotal: {formatMoney(subtotalPreview, "BDT")}</div>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => submitInvoice("Draft")} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4 font-medium">Save draft</button>
-              <button type="button" onClick={() => submitInvoice("Sent")} className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Create &amp; send</button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E0DB] pt-4">
+            <div className="font-mono-num nc-card-title">Subtotal: {formatMoney(subtotalPreview, "BDT")}</div>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button type="button" onClick={() => submitInvoice("Draft")} className="nc-text-xs min-h-11 flex-1 rounded-lg border border-[#D9D5D0] px-4 font-medium sm:flex-initial">Save draft</button>
+              <button type="button" onClick={() => submitInvoice("Sent")} className="nc-text-xs min-h-11 flex-1 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C] sm:flex-initial">Create &amp; send</button>
             </div>
           </div>
         </div>
@@ -823,24 +823,24 @@ export function BillingInvoicesPage({
       <ModalDialog open={Boolean(viewInv)} onOpenChange={(o) => !o && setViewInv(null)} title={viewInv ? `${viewInv.invoice_number} — ${viewInv.customer_name}` : ""} wide>
         {viewInv && (
           <div className="space-y-4">
-            <div className="print-only-sheet rounded-xl border border-[#E3E0DB] bg-white p-6">
+            <div className="print-only-sheet nc-card-pad rounded-xl border border-[#E3E0DB] bg-white">
               {/* Formal Corporate Invoice Letterhead */}
               <div className="print-letterhead print-avoid-break flex flex-wrap items-start justify-between gap-4 border-b border-[#E3E0DB] pb-4">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B6C6E]">
+                  <div className="nc-eyebrow text-[#6B6C6E]">
                     Tax Invoice &amp; Settlement Statement
                   </div>
-                  <strong className="mt-1 block text-[20px] font-semibold tracking-[-0.02em] text-[#141213]">
+                  <strong className="nc-card-title mt-1 block text-[#141213]">
                     {settingsForm.legalName || user.businessName}
                   </strong>
                   {settingsForm.taxId && (
-                    <div className="font-mono-num mt-0.5 text-[12px] text-[#55514F]">
+                    <div className="font-mono-num nc-text-xs mt-0.5 text-[#55514F]">
                       Tax / BIN: {settingsForm.taxId}
                     </div>
                   )}
                 </div>
-                <div className="text-right">
-                  <div className="font-mono-num text-[19px] font-semibold text-[#141213]">
+                <div className="sm:text-right">
+                  <div className="font-mono-num nc-card-title text-[#141213]">
                     {viewInv.invoice_number}
                   </div>
                   <div className="mt-1">
@@ -852,9 +852,9 @@ export function BillingInvoicesPage({
               </div>
 
               {/* Billing Counterparty & Dates */}
-              <div className="print-avoid-break mt-4 grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+              <div className="print-avoid-break nc-text-sm mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6C6E]">Bill To</div>
+                  <div className="nc-eyebrow text-[#6B6C6E]">Bill To</div>
                   <div className="mt-1 font-semibold text-[#141213]">{viewInv.customer_name}</div>
                   {viewInv.customer_email && <div className="text-[#55514F]">{viewInv.customer_email}</div>}
                   {viewInv.customer_address && (
@@ -862,7 +862,7 @@ export function BillingInvoicesPage({
                   )}
                 </div>
                 <div className="sm:text-right">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6C6E]">Invoice Dates</div>
+                  <div className="nc-eyebrow text-[#6B6C6E]">Invoice Dates</div>
                   <div className="mt-1 text-[#55514F]">
                     Issued: <span className="font-mono-num font-medium text-[#141213]">{formatDate(viewInv.created_at)}</span>
                   </div>
@@ -876,8 +876,8 @@ export function BillingInvoicesPage({
               </div>
 
               {/* Itemized Line Items Table */}
-              <div className="mt-5">
-                <table className="w-full text-left text-[13px]">
+              <div className="mt-5 overflow-x-auto">
+                <table className="nc-text-sm min-w-[440px] w-full text-left">
                   <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
                     <tr>
                       <th className="py-2 pr-3">Description</th>
@@ -890,11 +890,11 @@ export function BillingInvoicesPage({
                     {viewInv.lineItems.map((li: any, idx: number) => (
                       <tr key={idx}>
                         <td className="print-wrap py-2.5 pr-3 text-[#141213]">{li.desc}</td>
-                        <td className="font-mono-num py-2.5 px-2 text-right text-[#55514F]">{li.qty}</td>
-                        <td className="font-mono-num py-2.5 px-2 text-right text-[#55514F]">
+                        <td className="font-mono-num whitespace-nowrap py-2.5 px-2 text-right text-[#55514F]">{li.qty}</td>
+                        <td className="font-mono-num whitespace-nowrap py-2.5 px-2 text-right text-[#55514F]">
                           {formatMoney(li.unitMinor, currency)}
                         </td>
-                        <td className="font-mono-num py-2.5 pl-2 text-right font-medium text-[#141213]">
+                        <td className="font-mono-num whitespace-nowrap py-2.5 pl-2 text-right font-medium text-[#141213]">
                           {formatMoney(li.qty * li.unitMinor, currency)}
                         </td>
                       </tr>

@@ -91,7 +91,7 @@ export function GovernancePolicySection({
 }) {
   return (
     <section id="governance" className="border-t border-[#CFC9BE] nc-section">
-      <div className="nc-container px-6 lg:px-10">
+      <div className="nc-container nc-gutter">
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-[54ch]">
             <p className="nc-eyebrow text-[#9E5700]">Governance &amp; Trust</p>
@@ -102,36 +102,38 @@ export function GovernancePolicySection({
           <button
             type="button"
             onClick={() => onOpenPolicy("rbac")}
-            className="nc-neu-btn nc-transition inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[13.5px] font-medium text-[#141213]"
+            className="nc-neu-btn nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-medium text-[#141213]"
           >
             <ShieldCheck className="h-4 w-4 text-[#1E8A5C]" />
             <span>Read full policy brief</span>
           </button>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {POLICY_PILLARS.map((item) => (
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          {POLICY_PILLARS.map((item, idx) => (
             <article
               key={item.key}
-              className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-6"
+              className={`nc-neu-card nc-neu-card-hover nc-card-pad flex flex-col justify-between rounded-2xl ${
+                idx === 2 ? "md:col-span-2 lg:col-span-1" : ""
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="nc-neu-inset font-mono-num inline-flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-semibold text-[#9E5700]">
+                  <span className="nc-neu-inset font-mono-num nc-text-xs inline-flex h-8 w-8 items-center justify-center rounded-lg font-semibold text-[#9E5700]">
                     {item.num}
                   </span>
-                  <span className="text-[12px] font-medium text-[#6E6966]">Platform Standard</span>
+                  <span className="nc-text-xs font-medium text-[#6E6966]">Platform Standard</span>
                 </div>
-                <h3 className="font-display mt-4 text-[16.5px] font-semibold tracking-[-0.015em] text-[#141213]">
+                <h3 className="font-display nc-card-title mt-4 text-[#141213]">
                   {item.title}
                 </h3>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-[#504C4A]">{item.desc}</p>
+                <p className="nc-text-sm mt-2 leading-relaxed text-[#504C4A]">{item.desc}</p>
               </div>
               <div className="mt-5 border-t border-[#E0DCD4] pt-3.5">
                 <button
                   type="button"
                   onClick={() => onOpenPolicy(item.key)}
-                  className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#9E5700] hover:underline"
+                  className="nc-text-xs inline-flex items-center gap-1 font-semibold text-[#9E5700] hover:underline"
                 >
                   <span>View policy details</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -159,22 +161,22 @@ export function PolicyBriefModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141112]/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141112]/60 p-3 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="policy-modal-title"
       onClick={onClose}
     >
       <div
-        className="nc-neu-card max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6 sm:p-8"
+        className="nc-neu-card nc-card-pad max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#DFDBD3] pb-4">
-          <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#9E5700]">
+          <div className="min-w-0">
+            <div className="nc-eyebrow text-[#9E5700]">
               {doc.subtitle}
             </div>
-            <h3 id="policy-modal-title" className="font-display mt-1 text-[20px] font-semibold text-[#141213]">
+            <h3 id="policy-modal-title" className="font-display nc-card-title mt-1 text-[#141213]">
               {doc.title}
             </h3>
           </div>
@@ -188,7 +190,7 @@ export function PolicyBriefModal({
           </button>
         </div>
 
-        <div className="nc-neu-inset mt-4 inline-flex flex-wrap gap-1 rounded-xl p-1">
+        <div className="nc-neu-inset mt-4 flex w-full flex-wrap gap-1 rounded-xl p-1 sm:inline-flex sm:w-auto">
           {(
             [
               ["rbac", "Access & Roles"],
@@ -200,7 +202,7 @@ export function PolicyBriefModal({
               key={key}
               type="button"
               onClick={() => onSwitchDoc(key)}
-              className={`min-h-9 whitespace-nowrap rounded-lg px-3 text-[12.5px] font-medium transition-all ${
+              className={`nc-text-xs min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 font-medium transition-all sm:flex-initial ${
                 activeDoc === key ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
               }`}
             >
@@ -212,8 +214,8 @@ export function PolicyBriefModal({
         <div className="mt-6 space-y-5">
           {doc.clauses.map((clause) => (
             <div key={clause.heading}>
-              <h4 className="font-display text-[15px] font-semibold text-[#141213]">{clause.heading}</h4>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#504C4A]">{clause.body}</p>
+              <h4 className="font-display nc-text-sm font-semibold text-[#141213]">{clause.heading}</h4>
+              <p className="nc-text-sm mt-1.5 leading-relaxed text-[#504C4A]">{clause.body}</p>
             </div>
           ))}
         </div>
@@ -222,7 +224,7 @@ export function PolicyBriefModal({
           <button
             type="button"
             onClick={onClose}
-            className="nc-neu-accent min-h-10 rounded-xl px-5 text-[13px] font-semibold text-[#141213]"
+            className="nc-neu-accent nc-text-sm min-h-10 rounded-xl px-5 font-semibold text-[#141213]"
           >
             Done
           </button>

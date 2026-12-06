@@ -141,10 +141,10 @@ export function CorporateShowcaseReel({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Main 16:9 Cinema Frame with Smooth Crossfade */}
-      <div className="nc-glass-dark overflow-hidden rounded-2xl p-2.5 sm:p-3.5">
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#141112]">
+    <div className="space-y-4 sm:space-y-5">
+      {/* Main Responsive Cinema Frame with Smooth Crossfade */}
+      <div className="nc-glass-dark overflow-hidden rounded-2xl p-2 sm:p-3.5">
+        <div className="relative aspect-[4/3] min-h-[268px] w-full overflow-hidden rounded-xl bg-[#141112] sm:aspect-[16/10] lg:aspect-video">
           {REEL_CHAPTERS.map((ch, idx) => {
             const isActive = idx === activeIdx;
             return (
@@ -170,8 +170,8 @@ export function CorporateShowcaseReel({
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#241F21] via-[#171314] to-[#2B2016] p-8 text-center text-[#F3EFEA]">
                     <div className="max-w-md space-y-2">
-                      <div className="font-mono-num text-[12px] text-[#F59626]">{ch.stageTag}</div>
-                      <div className="font-display text-[20px] font-semibold">{ch.label}</div>
+                      <div className="font-mono-num nc-text-xs text-[#F59626]">{ch.stageTag}</div>
+                      <div className="font-display nc-card-title">{ch.label}</div>
                     </div>
                   </div>
                 )}
@@ -180,19 +180,19 @@ export function CorporateShowcaseReel({
           })}
 
           {/* Measured Contrast Scrim */}
-          <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#100D0E]/92 via-[#100D0E]/34 to-[#100D0E]/18" />
+          <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#100D0E]/95 via-[#100D0E]/40 to-[#100D0E]/20" />
 
           {/* Clean Unboxed Top Metadata Strip */}
-          <div className="absolute inset-x-4 top-4 z-30 flex items-center justify-between gap-4 text-[12.5px] text-[#F3EFEA] sm:inset-x-6 sm:top-5">
-            <div className="flex items-center gap-2 drop-shadow-sm">
-              <span className="font-mono-num font-semibold text-[#F59626]">
+          <div className="nc-text-xs absolute inset-x-3.5 top-3 z-30 flex items-center justify-between gap-3 text-[#F3EFEA] sm:inset-x-6 sm:top-5">
+            <div className="flex min-w-0 items-center gap-2 drop-shadow-sm">
+              <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">
                 {chapter.num} / 0{REEL_CHAPTERS.length}
               </span>
               <span className="text-white/40" aria-hidden="true">·</span>
-              <span className="font-medium">{chapter.label}</span>
+              <span className="truncate font-medium">{chapter.label}</span>
             </div>
 
-            <div className="hidden items-center gap-2 text-[#E6E0D8] drop-shadow-sm sm:flex">
+            <div className="hidden shrink-0 items-center gap-2 text-[#E6E0D8] drop-shadow-sm sm:flex">
               <span className="text-[#C7C0B8]">Outcome</span>
               <span className="text-white/35" aria-hidden="true">/</span>
               <span className="font-mono-num font-medium text-[#F59626]">{chapter.outcome}</span>
@@ -200,23 +200,23 @@ export function CorporateShowcaseReel({
           </div>
 
           {/* Bottom Narrative Overlay + Transport Controls */}
-          <div className="absolute inset-x-4 bottom-4 z-30 sm:inset-x-6 sm:bottom-5">
-            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="absolute inset-x-3.5 bottom-3 z-30 sm:inset-x-6 sm:bottom-5">
+            <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end md:gap-4">
               <div className="max-w-[60ch]">
-                <h3 className="font-display text-[19px] font-semibold leading-snug tracking-[-0.02em] text-[#F8F5F0] sm:text-[24px]">
+                <h3 className="font-display text-[clamp(1.05rem,0.92rem+0.8vw,1.5rem)] font-semibold leading-snug tracking-[-0.02em] text-[#F8F5F0]">
                   {chapter.title}
                 </h3>
-                <p className="mt-1.5 hidden text-[13.5px] leading-relaxed text-[#D8D2CA] sm:block">
+                <p className="nc-text-sm mt-1.5 hidden leading-relaxed text-[#D8D2CA] sm:block">
                   {chapter.caption}
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => stepChapter(-1)}
                   aria-label="Previous stage"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#F3EFEA] backdrop-blur-md transition-colors hover:border-[#F59626] hover:text-[#F59626]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#F3EFEA] backdrop-blur-md transition-colors hover:border-[#F59626] hover:text-[#F59626] sm:h-10 sm:w-10"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -224,7 +224,7 @@ export function CorporateShowcaseReel({
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
                   aria-label={playing ? "Pause sequence" : "Play sequence"}
-                  className="nc-neu-accent inline-flex h-10 items-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold text-[#141213]"
+                  className="nc-neu-accent nc-text-xs inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 font-semibold text-[#141213] sm:h-10 sm:px-4"
                 >
                   {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                   <span>{playing ? "Pause" : "Play"}</span>
@@ -233,7 +233,7 @@ export function CorporateShowcaseReel({
                   type="button"
                   onClick={() => stepChapter(1)}
                   aria-label="Next stage"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#F3EFEA] backdrop-blur-md transition-colors hover:border-[#F59626] hover:text-[#F59626]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#F3EFEA] backdrop-blur-md transition-colors hover:border-[#F59626] hover:text-[#F59626] sm:h-10 sm:w-10"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -244,7 +244,7 @@ export function CorporateShowcaseReel({
                     setPlaying(true);
                   }}
                   aria-label="Restart sequence"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#B5AEA7] backdrop-blur-md transition-colors hover:border-white/35 hover:text-white"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#141112]/80 text-[#B5AEA7] backdrop-blur-md transition-colors hover:border-white/35 hover:text-white sm:h-10 sm:w-10"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -252,8 +252,8 @@ export function CorporateShowcaseReel({
             </div>
 
             {/* 5-Segment Scrubber Bar */}
-            <div className="mt-4 flex items-center gap-3">
-              <div className="grid flex-1 grid-cols-5 gap-2">
+            <div className="mt-3 flex items-center gap-3 sm:mt-4">
+              <div className="grid flex-1 grid-cols-5 gap-1.5 sm:gap-2">
                 {REEL_CHAPTERS.map((ch, idx) => {
                   const pct = idx < activeIdx ? 100 : idx === activeIdx ? progress : 0;
                   return (
@@ -274,7 +274,7 @@ export function CorporateShowcaseReel({
                   );
                 })}
               </div>
-              <span className="font-mono-num shrink-0 text-[11.5px] text-[#D8D2CA]">
+              <span className="font-mono-num shrink-0 text-[11px] text-[#D8D2CA] sm:text-[12px]">
                 {formatTimecode(elapsedDisplaySec)} / {formatTimecode(totalSec)}
               </span>
             </div>
@@ -282,8 +282,8 @@ export function CorporateShowcaseReel({
         </div>
       </div>
 
-      {/* 5 Aligned Neumorphic Stage Selector Cards */}
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+      {/* 5 Aligned Neumorphic Stage Selector Cards — Horizontal Snap Track on Phone/Tablet, 5-Col Grid on Desktop */}
+      <div className="nc-no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-5 lg:gap-3.5 lg:overflow-visible lg:pb-0">
         {REEL_CHAPTERS.map((ch, idx) => {
           const isCurrent = idx === activeIdx;
           return (
@@ -291,21 +291,21 @@ export function CorporateShowcaseReel({
               key={ch.id}
               type="button"
               onClick={() => selectChapter(idx)}
-              className={`nc-transition flex flex-col justify-between rounded-2xl p-4 text-left ${
+              className={`nc-transition nc-card-pad-sm flex min-w-[205px] shrink-0 snap-start flex-col justify-between rounded-2xl text-left lg:min-w-0 ${
                 isCurrent ? "nc-neu-card-featured nc-neu-card-hover" : "nc-neu-card nc-neu-card-hover"
               }`}
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <div className="nc-text-xs flex items-center justify-between gap-2">
                   <span className={`font-mono-num font-semibold ${isCurrent ? "text-[#9E5700]" : "text-[#6E6966]"}`}>
                     {ch.stageTag}
                   </span>
                   <span className="font-mono-num text-[#6E6966]">00:{String(ch.durationSec).padStart(2, "0")}</span>
                 </div>
-                <div className="font-display mt-1.5 text-[14px] font-semibold text-[#141213]">
+                <div className="font-display nc-text-sm mt-1.5 font-semibold text-[#141213]">
                   {ch.label}
                 </div>
-                <div className="mt-1 truncate text-[12px] text-[#504C4A]">
+                <div className="nc-text-xs mt-1 truncate text-[#504C4A]">
                   {ch.outcome}
                 </div>
               </div>
