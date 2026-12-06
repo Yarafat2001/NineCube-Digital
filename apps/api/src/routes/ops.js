@@ -69,6 +69,14 @@ const execOrderSchema = z.object({
   dueDate: z.string().max(20).default("")
 });
 
+const billingSettingsSchema = z.object({
+  legalName: z.string().trim().min(2).max(160),
+  taxId: z.string().trim().max(80).default(""),
+  invoicePrefix: z.string().trim().min(1).max(12).regex(/^[A-Za-z0-9-]+$/, "Prefix must use letters, numbers, or dashes"),
+  defaultDueDays: z.number().int().min(0).max(180).default(14),
+  footerNote: z.string().trim().max(400).default("")
+});
+
 export async function computeDepartments(db, tenantId) {
   return Promise.all(DEPARTMENTS_BASE.map(async (d) => {
     const expRow = (await db.prepare(`
@@ -309,7 +317,17 @@ export function registerOpsRoutes(app, db) {
         await tx.prepare("SELECT id FROM tenants WHERE id = ? FOR UPDATE").get(req.auth.tenantId);
       }
       const count = (await tx.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(req.auth.tenantId)).c;
-      const invoiceNumber = `INV-${1001 + count}`;
+      const tState = await tx.prepare("SELECT billing_settings_json FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+      let prefix = "INV";
+      if (tState?.billing_settings_json) {
+        try {
+          const parsedSettings = JSON.parse(tState.billing_settings_json);
+          if (parsedSettings?.invoicePrefix) prefix = String(parsedSettings.invoicePrefix).trim().toUpperCase();
+        } catch {
+          // keep default prefix
+        }
+      }
+      const invoiceNumber = `${prefix}-${1001 + count}`;
 
       await tx.prepare(`
         INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at)
@@ -425,6 +443,26 @@ export function registerOpsRoutes(app, db) {
       ...rows.map((r) => [r.invoice_number, r.customer_name, r.issue_date, r.due_date, r.status, r.currency_code, r.total_minor])
     ]);
     return reply.header("Content-Type", "text/csv; charset=utf-8").header("Content-Disposition", 'attachment; filename="ninecube-invoices.csv"').send(csv);
+  });
+
+  app.patch("/api/billing/settings", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = billingSettingsSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid billing settings", issues: parsed.error.flatten() });
+    const next = { ...parsed.data, invoicePrefix: parsed.data.invoicePrefix.toUpperCase() };
+    const tState = await db.prepare("SELECT billing_settings_json FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const before = tState?.billing_settings_json ? JSON.parse(tState.billing_settings_json) : {};
+    await db.prepare("UPDATE tenant_state SET billing_settings_json = ? WHERE tenant_id = ?").run(JSON.stringify(next), req.auth.tenantId);
+    await writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "billing.settings_updated",
+      entityType: "tenant_state",
+      entityId: req.auth.tenantId,
+      before,
+      after: next
+    });
+    return { ok: true, billingSettings: next };
   });
 
   // ---------- TEAMS & BUDGETS ----------

@@ -236,7 +236,31 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   assert.equal(sbxProds.statusCode, 200);
   assert.equal(sbxProds.json().products.some((p) => p.sku === "RACE-01"), false, "Sandbox tenant must not see Dhaka Thread tenant SKUs");
 
-  // 9. Audit logs recorded every action
+  // 9. CMP overview alerts array (regression check for async buildAttentionAlerts)
+  const cmpRes = await app.inject({ method: "GET", url: "/api/cmp/overview", headers: { authorization: `Bearer ${ownerToken}` } });
+  assert.equal(cmpRes.statusCode, 200);
+  assert.ok(Array.isArray(cmpRes.json().alerts), "CMP overview must return alerts as an array");
+  assert.ok(cmpRes.json().alerts.length > 0, "Seeded tenant should produce active CMP attention alerts");
+
+  // 10. Billing settings RBAC & invoice prefix persistence
+  const staffBillingPatch = await app.inject({
+    method: "PATCH",
+    url: "/api/billing/settings",
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { legalName: "Unauthorized Edit", taxId: "BIN-0", invoicePrefix: "STF", defaultDueDays: 7, footerNote: "" }
+  });
+  assert.equal(staffBillingPatch.statusCode, 403);
+
+  const ownerBillingPatch = await app.inject({
+    method: "PATCH",
+    url: "/api/billing/settings",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { legalName: "Dhaka Thread & Co. Ltd", taxId: "BIN-00481920-0102", invoicePrefix: "NCD", defaultDueDays: 21, footerNote: "Net 21 days." }
+  });
+  assert.equal(ownerBillingPatch.statusCode, 200);
+  assert.equal(ownerBillingPatch.json().billingSettings.invoicePrefix, "NCD");
+
+  // 11. Audit logs recorded every action
   const auditRes = await app.inject({ method: "GET", url: "/api/audit-logs", headers: { authorization: `Bearer ${ownerToken}` } });
   assert.equal(auditRes.statusCode, 200);
   assert.ok(auditRes.json().logs.length >= 6);

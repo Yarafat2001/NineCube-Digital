@@ -8,9 +8,11 @@
     "apps/web"
   ],
   "scripts": {
+    "dev": "npm --workspace=apps/web run build && npm --workspace=apps/api run start",
     "dev:api": "npm --workspace=apps/api run dev",
     "dev:web": "npm --workspace=apps/web run dev",
     "build": "npm --workspace=apps/web run build && npm --workspace=apps/api run build",
+    "lint": "npm --workspace=apps/web run lint && node --check apps/api/src/server.js",
     "start": "npm --workspace=apps/api run start",
     "test": "npm --workspace=apps/api test"
   }

@@ -10,9 +10,66 @@
   <meta property="og:site_name" content="NineCube Digital" />
   <meta property="og:title" content="NineCube Digital — Business Enablement, CMP &amp; B2B Merchant Club" />
   <meta property="og:description" content="Storefront, stock ledger, invoices, seven departments and an executive CMP cockpit on one recordable platform — connected to a verified cross-border merchant network." />
+
+  <!-- Warm font origins before any stylesheets or scripts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+
+  <!-- Prioritize above-the-fold hero LCP image -->
+  <link rel="preload" as="image" href="/images/enabler-omnichannel-studio.jpg" fetchpriority="high" />
+
+  <!-- Non-render-blocking preload for smooth corporate fonts (Plus Jakarta Sans + DM Sans) -->
+  <link
+    id="nc-critical-fonts"
+    rel="preload"
+    as="style"
+    fetchpriority="high"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'"
+  />
+  <noscript>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    />
+  </noscript>
+
+  <!-- Inline metric-adjusted fallback font faces to minimize CLS during font swap -->
+  <style>
+    @font-face {
+      font-family: "Plus Jakarta Sans Fallback";
+      src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+      size-adjust: 101.4%;
+      ascent-override: 96%;
+      descent-override: 25%;
+      line-gap-override: 0%;
+    }
+    @font-face {
+      font-family: "DM Sans Fallback";
+      src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+      size-adjust: 100.8%;
+      ascent-override: 93%;
+      descent-override: 24%;
+      line-gap-override: 0%;
+    }
+    @font-face {
+      font-family: "JetBrains Mono Fallback";
+      src: local("Menlo"), local("Consolas"), local("Courier New");
+      size-adjust: 98.5%;
+      ascent-override: 96%;
+      descent-override: 24%;
+      line-gap-override: 0%;
+    }
+  </style>
+  <script>
+    try {
+      if (sessionStorage.getItem("nc_fonts_ready") === "1") {
+        document.documentElement.classList.add("nc-fonts-ready");
+      }
+    } catch (_) {}
+  </script>
 </head>
 <body>
   <div id="root"></div>

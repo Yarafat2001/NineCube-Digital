@@ -36,13 +36,13 @@ export function ModalDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-[#141112]/45 backdrop-blur-[4px]" />
+        <Dialog.Overlay className="nc-print-overlay no-print fixed inset-0 z-50 bg-[#141112]/45 backdrop-blur-[4px]" />
         <Dialog.Content
           className={`nc-glass-light fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl p-6 focus:outline-none ${
             wide ? "max-w-[860px]" : "max-w-[620px]"
           }`}
         >
-          <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="nc-modal-chrome mb-4 flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="text-[18px] font-semibold tracking-[-0.02em] text-[#1E1B1C]">
                 {title}
@@ -104,9 +104,9 @@ export function PlainWordsCallout({
   onDismiss: () => void;
 }) {
   return (
-    <div className="nc-neu-card mb-5 flex items-start justify-between gap-3 rounded-xl border-l-4 border-l-[#F59626] px-4 py-3 text-[13.5px] text-[#4B4846]">
+    <div className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-[#F0DFC8] bg-[#FFFDF9] px-4 py-3 text-[13.5px] text-[#4B4846]">
       <p className="m-0">
-        <strong className="font-semibold text-[#1E1B1C]">In plain words: </strong>
+        <strong className="font-semibold text-[#141213]">In plain words: </strong>
         {text}
       </p>
       <button

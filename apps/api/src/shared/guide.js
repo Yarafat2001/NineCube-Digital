@@ -21,7 +21,7 @@ const ROUTE_ROLES = {
   connectors: ["Owner"],
   club: ["Owner", "Staff"],
   audit: ["Owner"],
-  activation: ["Owner"],
+  activation: ["Owner", "Staff", "Inventory"],
   account: ["Owner", "Staff", "Inventory", "Customer"]
 };
 

@@ -1,251 +1,246 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
-  BookOpen,
-  Building2,
-  Calculator,
-  Camera,
   Check,
-  ChevronDown,
-  ChevronRight,
-  ClipboardList,
-  Code,
-  Compass,
-  CreditCard,
   Globe2,
-  GraduationCap,
-  LifeBuoy,
-  Megaphone,
-  Menu,
-  Package,
-  Palette,
-  Plug,
-  Search,
-  ShoppingBag,
-  Sparkles,
-  Store,
-  User,
-  Users,
-  X
+  Layers,
+  Lock,
+  Play,
+  ShieldCheck
 } from "lucide-react";
 import { api, CURRENCIES, CurrencyCode, formatMoney } from "../lib/api";
 import { CubeMark } from "./CubeMark";
+import { CorporateShowcaseReel } from "./CorporateShowcaseReel";
+import { CorporateNavbar, NavSectionId } from "./CorporateNavbar";
+import {
+  GovernancePolicySection,
+  PolicyBriefModal,
+  PolicyDocKey
+} from "./GovernancePolicySection";
 
-const PUBLIC_NAV_ITEMS = [
-  { id: "solutions", label: "Solutions" },
-  { id: "platform", label: "Platform" },
-  { id: "demo", label: "Live demo" },
-  { id: "club", label: "Merchant Club" },
-  { id: "plans", label: "Plans" }
-] as const;
+type LayerKey = "l1" | "l2" | "l3" | "l4";
 
-const LAYER_CONTENT = {
-  ops: {
-    label: "Layer 1 · Operations",
-    title: "Run the day-to-day",
-    description: "Storefront, atomic stock ledger, orders, invoices, seven department budgets and the help desk — one recordable operating core.",
-    points: ["Atomic stock locks", "Hosted invoice links", "7 department budgets", "5-role RBAC"]
-  },
-  connectors: {
-    label: "Layer 3 · Connectors",
-    title: "Connect what you already run",
-    description: "Connect WooCommerce, Stripe, SSLCommerz and Steadfast with signed webhooks and 15-minute syncs — without a risky migration.",
-    points: ["Signed webhook ingestion", "15-minute scheduled sync", "AES-256-GCM token vault", "Idempotent dedup"]
-  },
-  cmp: {
-    label: "Layer 4 · Executive CMP",
-    title: "See and audit the whole business",
-    description: "Consolidate revenue, orders, AOV, channel share, the 12-week trend, net margin and reconciliation alerts.",
-    points: ["12-week revenue trend", "3-way settlement check", "Needs Attention alerts", "Immutable audit log"]
-  }
-} as const;
+interface CatalogModule {
+  id: string;
+  cat: string;
+  name: string;
+  type?: string;
+  model?: string;
+  priceBDT?: number;
+  price?: string;
+  desc: string;
+}
 
-const PILLARS = [
-  {
-    icon: Store,
-    metric: "8 modules",
-    title: "Ready-made SaaS",
-    description: "Storefront, website, stock, CRM, orders, teams, help desk and the owner’s dashboard — live on day one."
-  },
-  {
-    icon: Palette,
-    metric: "14 offerings",
-    title: "Done-for-you services",
-    description: "Branding, photography, ads, SEO, payments, couriers, custom builds, ERP integration, training and accounting."
-  },
-  {
-    icon: Calculator,
-    metric: "4 layers",
-    title: "Unified workspace + CMP",
-    description: "Operations, connectors and the executive cockpit reconcile every number, with a recordable ledger underneath."
-  },
-  {
-    icon: Globe2,
-    metric: "Merchant Club",
-    title: "A verified B2B network",
-    description: "A directory of manufacturers, suppliers, distributors and service providers across six regions."
-  }
-] as const;
+interface BundledTier {
+  id: string;
+  name: string;
+  tagline: string;
+  monthlyMinorBDT: number;
+  limits: string;
+  includes: string[];
+}
 
-const BUSINESS_TYPES = [
-  "Retail / E-commerce",
-  "Fashion / Lifestyle",
-  "Wholesale / Distribution",
-  "Food / Restaurant",
-  "Healthcare",
-  "Professional Services",
-  "Manufacturing",
-  "Startup / Other"
+const OBSERVED_SECTIONS: NavSectionId[] = [
+  "how-it-works",
+  "platform",
+  "solutions",
+  "club",
+  "plans",
+  "governance",
+  "contact"
 ];
 
-const SAAS_MODULES = [
+const HERO_SCENES = [
   {
-    name: "Online Shop",
-    category: "Selling",
-    icon: ShoppingBag,
-    description: "Your own multi-currency storefront. Customers browse, order and pay, and you manage everything from one ledger.",
-    features: ["Multi-currency SSR storefront", "Atomic stock-locked checkout", "Customer order history"]
+    id: "studio",
+    num: "01",
+    label: "Operations",
+    caption: "Unified Operations & Multi-Department Teams",
+    sub: "Storefronts, orders, billing & team budgets",
+    image: "/images/enabler-omnichannel-studio.jpg",
+    alt: "Enterprise commerce operations team reviewing channel performance"
   },
   {
-    name: "Business Website",
-    category: "Website",
-    icon: Globe2,
-    description: "A fast, credible website that explains your offer, builds trust and captures qualified enquiries.",
-    features: ["Managed fast hosting", "Mobile-first layout", "CRM-routed enquiries"]
+    id: "fulfillment",
+    num: "02",
+    label: "Fulfillment",
+    caption: "Warehouse Stock Control & Delivery Tracking",
+    sub: "Live inventory locks & courier handoff",
+    image: "/images/enabler-fulfillment-hub.jpg",
+    alt: "Modern enterprise e-commerce fulfillment center with parcel sorting conveyor"
   },
   {
-    name: "Stock Tracker",
-    category: "Stock",
-    icon: Package,
-    description: "An append-only stock ledger that locks inventory on checkout and flags SKUs before they run out.",
-    features: ["SKU & reorder thresholds", "Append-only movement ledger", "Low-stock alerts"]
-  },
-  {
-    name: "Customer List & Follow-ups",
-    category: "Customers",
-    icon: Users,
-    description: "Keep every buyer, repeat order and follow-up reminder in one searchable directory.",
-    features: ["Customer profiles", "Enquiry history", "Cohort retention view"]
-  },
-  {
-    name: "Sales & Orders Tracker",
-    category: "Selling",
-    icon: ClipboardList,
-    description: "Track every order from checkout to packing slip, courier booking and final settlement.",
-    features: ["Order status pipeline", "Order-to-invoice links", "Courier booking"]
-  },
-  {
-    name: "Team & Task Manager",
-    category: "Team",
-    icon: Building2,
-    description: "Run seven departments with clear budgets, projects, KPI targets and executive instructions.",
-    features: ["7 department workspaces", "Task ownership", "KPI tracking"]
-  },
-  {
-    name: "Customer Help Desk",
-    category: "Customers",
-    icon: LifeBuoy,
-    description: "Keep every customer question, return request and complaint tracked until it is resolved.",
-    features: ["Ticket queue & status", "Customer history", "Return tracking"]
-  },
-  {
-    name: "Owner’s Dashboard (CMP)",
-    category: "Reports",
-    icon: Calculator,
-    description: "Layer 4 executive intelligence: consolidated revenue, channel share, trends and Needs Attention alerts.",
-    features: ["Multi-currency KPI overview", "3-way reconciliation", "Immutable audit logs"]
+    id: "brand",
+    num: "03",
+    label: "Demo Shop",
+    caption: "Dhaka Thread & Co. — Live Demo Storefront",
+    sub: "Interactive reference storefront · 6 currencies",
+    image: "/images/story-boutique.jpg",
+    alt: "Brand merchandiser organizing leather bags on boutique shelving"
   }
-] as const;
+];
 
-const SERVICE_OFFERINGS = [
-  { name: "Business Growth Plan", category: "Strategy", icon: Compass, description: "A tailored operational and digital commerce roadmap, with a clear path from diagnosis to rollout.", features: ["Operational diagnostic", "Market & channel sizing", "90-day rollout plan"] },
-  { name: "Brand & Logo Design", category: "Brand", icon: Palette, description: "A cohesive visual identity, logo mark, typography and packaging direction built to travel internationally.", features: ["Brand positioning", "Vector logo & palette", "Brand guidelines"] },
-  { name: "Product Photos & Descriptions", category: "Content", icon: Camera, description: "Studio photography, SKU taxonomy and conversion-focused descriptions ready for checkout.", features: ["SKU structure", "Copywriting", "Storefront upload"] },
-  { name: "Online Ads & Campaigns", category: "Growth", icon: Megaphone, description: "Targeted Meta, Google and TikTok campaigns measured against real return on ad spend.", features: ["Campaign architecture", "Creative production", "Monthly ROAS review"] },
-  { name: "Social Media Handling", category: "Growth", icon: Users, description: "A consistent editorial calendar, design and publishing rhythm that builds brand authority.", features: ["Content calendar", "Post & reel design", "Engagement reporting"] },
-  { name: "SEO & Google Visibility", category: "Growth", icon: Search, description: "Technical SEO, structured product data and local or international search visibility.", features: ["Technical audit", "On-page optimization", "Ranking telemetry"] },
-  { name: "Online Marketplace Setup", category: "Selling", icon: Store, description: "Launch and synchronize catalogues across regional and global marketplaces.", features: ["Readiness check", "Catalogue onboarding", "Order routing"] },
-  { name: "Payments & Delivery Integration", category: "Integrations", icon: CreditCard, description: "Connect payment gateways, courier providers and existing WooCommerce stores.", features: ["Gateway onboarding", "Signed webhooks", "Courier automation"] },
-  { name: "Custom Software & Automation", category: "Automation", icon: Code, description: "Bespoke automation and internal tools engineered around your operational rules.", features: ["Workflow mapping", "Full-stack build", "QA & handover"] },
-  { name: "ERP & System Integration", category: "Integrations", icon: Plug, description: "Unify warehouse, POS, accounting and storefront data through verified pipelines.", features: ["Process mapping", "Schema translation", "Monitoring & SLA"] },
-  { name: "Staff Training", category: "Team", icon: GraduationCap, description: "Role-specific hands-on training so sales, warehouse and finance teams adopt the system cleanly.", features: ["Role-based sessions", "SOP playbooks", "Post-launch check-in"] },
-  { name: "Business Process Consulting", category: "Strategy", icon: BookOpen, description: "Identify operational bottlenecks, return leakage and margin drags with practical fixes.", features: ["Process audit", "SOP redesign", "Prioritised action plan"] },
-  { name: "Custom-Built Website or Shop", category: "Selling", icon: ShoppingBag, description: "A tailored storefront or brand flagship beyond standard templates, built around your brief.", features: ["Discovery & brief", "Custom UI/UX build", "Production cutover"] },
-  { name: "Full Accounting (Advanced)", category: "Money", icon: Calculator, description: "Advanced accounting with chart of accounts, tax schedules, bank reconciliation and statements.", features: ["Journals & ledgers", "AP/AR controls", "Financial statements"] }
-] as const;
-
-const LAYER_PREVIEWS = {
-  ops: {
-    layer: "layer 1",
-    status: "Recordable",
-    rows: [
-      { title: "Order NC-1023 · Amina Chowdhury", detail: "Steadfast Parcel #SF-882495 · Chattogram route", badge: "Shipped", tone: "orange" },
-      { title: "INV-1002 · Dhaka Fashion Hub", detail: "Hosted payment link · Stripe / SSLCommerz / bank", amount: 70000 },
-      { title: "DT-103 · Crossbody Messenger", detail: "7 units left · reorder point 10 · replenishment flagged", badge: "Low stock", tone: "orange" }
-    ],
-    notice: "Stock lock released after checkout; every movement written to the append-only inventory ledger.",
-    audit: "Every transition writes an immutable record to audit_logs"
-  },
-  connectors: {
-    layer: "layer 3",
-    status: "Connected",
-    rows: [
-      { title: "WooCommerce · Order sync", detail: "Scheduled sync completed · 15-minute window", badge: "Synced", tone: "green" },
-      { title: "Stripe · Payment event", detail: "Signed webhook accepted · duplicate event ignored", badge: "Verified", tone: "green" },
-      { title: "Steadfast · Shipment update", detail: "Tracking event matched to order NC-1023", badge: "Current", tone: "orange" }
-    ],
-    notice: "Signed events and scheduled syncs keep connected systems aligned without duplicate records.",
-    audit: "Connector runs retain their source, status and sync history"
-  },
-  cmp: {
-    layer: "layer 4",
-    status: "Recordable",
-    rows: [
-      { title: "Revenue · 30 days", detail: "12-week trend · all connected channels", amount: 4812400 },
-      { title: "Settlement check", detail: "Gateway, invoice and bank records", badge: "Matched", tone: "green" },
-      { title: "Crossbody Messenger", detail: "7 units left · reorder point 10", badge: "Review", tone: "orange" }
-    ],
-    notice: "Revenue, settlement and stock signals come together for executive review.",
-    audit: "Each view links to source records and the immutable audit log"
-  }
-} as const;
-
-const PLANS = [
+const PLATFORM_LAYERS: {
+  id: LayerKey;
+  code: string;
+  name: string;
+  headline: string;
+  summary: string;
+  points: string[];
+  image: string;
+  imageAlt: string;
+  rows: { capability: string; scope: string; access: string }[];
+  isDark?: boolean;
+}[] = [
   {
+    id: "l1",
+    code: "Layer 01",
+    name: "Storefront & Teams",
+    headline: "Sell across currencies and coordinate seven departments.",
+    summary: "Run your customer storefront, order processing, help desk, and departmental budgets in one organized workspace.",
+    points: [
+      "Multi-currency customer storefront (6 currencies)",
+      "Department budgets, projects, and team KPIs",
+      "Separated access permissions for staff and leadership"
+    ],
+    image: "/images/enabler-omnichannel-studio.jpg",
+    imageAlt: "Commerce operations team coordinating departments",
+    rows: [
+      { capability: "Online Storefront", scope: "Catalog, cart & multi-currency checkout", access: "Public & Staff" },
+      { capability: "Orders & Support", scope: "Order pipeline & customer help desk", access: "Operations Staff" },
+      { capability: "Teams & Budgets", scope: "7 department workspaces & spend limits", access: "Department Leads" },
+      { capability: "Role Permissions", scope: "Separated duties across 5 user roles", access: "Owner Managed" }
+    ]
+  },
+  {
+    id: "l2",
+    code: "Layer 02",
+    name: "Inventory & Billing",
+    headline: "Keep stock counts and customer invoices accurate.",
+    summary: "Prevent overselling with automatic checkout stock locks and collect payments through shareable invoice links.",
+    points: [
+      "Chronological stock movement history with reorder alerts",
+      "Shareable online invoice payment links and PDF receipts",
+      "Exact currency accounting across every transaction"
+    ],
+    image: "/images/enabler-fulfillment-hub.jpg",
+    imageAlt: "Enterprise fulfillment center scanning outbound parcels",
+    rows: [
+      { capability: "Stock Control", scope: "Automatic checkout reservation & restocks", access: "Warehouse & Owner" },
+      { capability: "Reorder Thresholds", scope: "Low-stock warnings before stockout", access: "Warehouse & Owner" },
+      { capability: "Billing & Invoices", scope: "Hosted payment links & printable PDFs", access: "Staff & Finance" },
+      { capability: "Audit History", scope: "Timestamped record of every critical edit", access: "Owner Review" }
+    ]
+  },
+  {
+    id: "l3",
+    code: "Layer 03",
+    name: "Channel Connectors",
+    headline: "Connect existing tools without migrating.",
+    summary: "Keep your current online shop, payment gateways, and couriers while synchronizing activity into NineCube.",
+    points: [
+      "Connect WooCommerce and Shopify storefronts",
+      "Sync SSLCommerz, bKash, and Stripe payment settlements",
+      "Book Steadfast courier dispatches and track deliveries"
+    ],
+    image: "/images/corp-layer-connectors.jpg",
+    imageAlt: "Payment terminal, delivery tablet, and operations desk",
+    rows: [
+      { capability: "Storefront Sync", scope: "WooCommerce & Shopify order ingestion", access: "Owner Configured" },
+      { capability: "Payment Gateways", scope: "SSLCommerz, bKash & Stripe settlements", access: "Finance & Owner" },
+      { capability: "Courier Dispatch", scope: "Steadfast parcel booking & status updates", access: "Ops & Warehouse" },
+      { capability: "Zero Lock-In", scope: "One-click disconnect & clean data exports", access: "Owner Control" }
+    ]
+  },
+  {
+    id: "l4",
+    code: "Layer 04",
+    name: "Executive Dashboard",
+    headline: "Owner-only visibility over margins, settlements, and alerts.",
+    summary: "A dedicated dark executive surface uniting revenue trends, order-to-payout checks, and priority alerts.",
+    points: [
+      "Cross-check orders, courier scans, and payment payouts",
+      "Live alerts for low stock, overdue bills, and budget variance",
+      "Send tracked executive instructions directly to teams"
+    ],
+    image: "/images/corp-cmp-executive.jpg",
+    imageAlt: "Executive boardroom displaying revenue growth trends",
+    rows: [
+      { capability: "Consolidated Overview", scope: "Multi-currency revenue, orders & net margin", access: "Owner Only" },
+      { capability: "3-Way Settlement Check", scope: "Matches orders, couriers & payment payouts", access: "Owner Only" },
+      { capability: "Attention Queue", scope: "Flags stockouts, overdue bills & COD delays", access: "Owner Only" },
+      { capability: "Executive Directives", scope: "Assigns tracked actions to department leads", access: "Owner Only" }
+    ],
+    isDark: true
+  }
+];
+
+const FALLBACK_SAAS: CatalogModule[] = [
+  { id: "store", cat: "sell", name: "Online Shop", type: "Storefront", priceBDT: 5000, desc: "Multi-currency storefront with stock-locked checkout and order tracking." },
+  { id: "inventory", cat: "stock", name: "Stock Tracker", type: "Inventory", priceBDT: 3000, desc: "Chronological SKU stock log with reorder alerts and warehouse controls." },
+  { id: "businesscore", cat: "team", name: "Team & Task Manager", type: "Operations", priceBDT: 4500, desc: "Seven department workspaces with budgets, tasks, and role permissions." },
+  { id: "reports", cat: "money", name: "Owner's Dashboard (CMP)", type: "Executive", priceBDT: 2500, desc: "Owner-only margin overview, settlement checks, and priority alerts." }
+];
+
+const FALLBACK_CUSTOM: CatalogModule[] = [
+  { id: "strategy", cat: "grow", name: "Business Growth Plan", model: "Advisory", price: "Scoped quote", desc: "Operational diagnostic and 90-day commerce rollout plan aligned to margins." },
+  { id: "brand", cat: "grow", name: "Brand & Logo Design", model: "Identity", price: "From ৳20,000", desc: "Cohesive brand identity, guidelines, and packaging direction for global trade." },
+  { id: "integration", cat: "sell", name: "Payments & Delivery Setup", model: "Integration", price: "Scoped quote", desc: "End-to-end onboarding for Stripe, SSLCommerz, Steadfast, and WooCommerce." },
+  { id: "erp", cat: "team", name: "ERP & System Integration", model: "Engineering", price: "Scoped quote", desc: "Connect existing warehouse, POS, and accounting tools into one unified system." }
+];
+
+const FALLBACK_BUNDLES: BundledTier[] = [
+  {
+    id: "Starter",
     name: "Starter",
-    price: 5000,
-    limits: "1 storefront · 100 SKUs · 3 staff seats · BDT/USD checkout",
-    tagline: "Single-storefront launch + core recordable ledger",
-    includes: ["Online Shop", "Stock Tracker", "Sales & Orders Tracker", "Billing & Invoices"]
+    tagline: "For early-stage merchants",
+    monthlyMinorBDT: 5000,
+    limits: "1 storefront · 100 SKUs · 3 seats",
+    includes: ["Online Shop & Stock Tracker", "Sales & Orders pipeline", "Hosted Billing & Invoices", "BDT & USD checkout"]
   },
   {
+    id: "Growth",
     name: "Growth",
-    price: 12500,
-    limits: "2 storefronts · 1,000 SKUs · 10 staff seats · Steadfast + WooCommerce",
-    tagline: "Multi-channel ops + 7-department budgets + courier sync",
-    includes: ["Everything in Starter", "Teams & Budgets (7 depts)", "Customer Help Desk", "Layer 3 Connectors (2)"]
+    tagline: "For multi-channel teams",
+    monthlyMinorBDT: 12500,
+    limits: "2 storefronts · 1,000 SKUs · 10 seats",
+    includes: ["Everything in Starter", "7-Department Teams & Budgets", "Customer Help Desk", "WooCommerce + Steadfast sync"]
   },
   {
+    id: "Professional",
     name: "Professional",
-    price: 24000,
-    limits: "5 storefronts · 10,000 SKUs · Unlimited staff · 6 currencies",
-    tagline: "Full Layer 4 CMP Executive Cockpit + multi-currency",
-    includes: ["Everything in Growth", "Layer 4 Dark CMP Cockpit", "3-Way Settlement Reconciliation", "Merchant Club included"]
+    tagline: "For scaling enterprises",
+    monthlyMinorBDT: 24000,
+    limits: "5 storefronts · 10,000 SKUs · Unlimited seats",
+    includes: ["Everything in Growth", "Executive CMP Dashboard", "3-Way Settlement Checks", "Merchant Club included"]
   },
   {
+    id: "Enterprise",
     name: "Enterprise",
-    price: 48000,
-    limits: "Unlimited entities · Dedicated SLA · Custom APIs & training",
-    tagline: "Custom ERP/POS integrations + dedicated enablement",
-    includes: ["Everything in Professional", "Custom ERP & Automation", "Full Accounting Books", "Dedicated Enablement Lead"]
+    tagline: "For multi-entity groups",
+    monthlyMinorBDT: 48000,
+    limits: "Unlimited entities · Dedicated SLA",
+    includes: ["Everything in Professional", "Custom ERP & API workflows", "Full Accounting Books", "Dedicated enablement lead"]
   }
 ];
 
-/* ------------------------------------------------------------------ */
-/* PublicLanding component                                              */
-/* ------------------------------------------------------------------ */
+const PLAN_SUMMARY = [
+  { capability: "Storefronts & SKUs", starter: "1 / 100 SKUs", growth: "2 / 1,000 SKUs", pro: "5 / 10,000 SKUs", enterprise: "Unlimited" },
+  { capability: "Team & Departments", starter: "3 seats", growth: "10 seats · 7 depts", pro: "Unlimited · 5 roles", enterprise: "Multi-entity" },
+  { capability: "Channel Integrations", starter: "Invoice links", growth: "Woo + Steadfast", pro: "Full gateway & courier", enterprise: "Custom ERP" },
+  { capability: "Executive CMP & Club", starter: "Summary", growth: "Dept view", pro: "Full CMP + Club", enterprise: "Group + Priority" }
+];
+
+const TRADE_CORRIDORS = [
+  { region: "Bangladesh & South Asia", categories: "Manufacturers & Apparel Exporters", access: "Verified Portal" },
+  { region: "UAE & Middle East (GCC)", categories: "Wholesalers & Packaging Suppliers", access: "Verified Portal" },
+  { region: "Europe & United Kingdom", categories: "Distributors & Retail Importers", access: "Verified Portal" },
+  { region: "North America & ASEAN", categories: "Cross-Border Buyers & Trade Advisors", access: "Verified Portal" }
+];
+
+const SAMPLE_SAAS_IDS = ["store", "inventory", "businesscore", "reports"];
+const SAMPLE_CUSTOM_IDS = ["strategy", "brand", "integration", "erp"];
 
 export function PublicLanding({
   onGoLogin,
@@ -253,760 +248,1217 @@ export function PublicLanding({
   onToast
 }: {
   onGoLogin: () => void;
-  onTrySandbox: () => Promise<void>;
+  onTrySandbox: () => void;
   onToast: (msg: string) => void;
 }) {
   const [currency, setCurrency] = useState<CurrencyCode>("BDT");
-  const [activeLayer, setActiveLayer] = useState<"ops" | "connectors" | "cmp">("ops");
-  const [capTab, setCapTab] = useState<"saas" | "services">("saas");
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [contactDone, setContactDone] = useState<string | null>(null);
-  const [form, setForm] = useState({
+  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
+  const [activeLayer, setActiveLayer] = useState<LayerKey>("l1");
+  const [catalogTab, setCatalogTab] = useState<"saas" | "custom">("saas");
+  const [activeSection, setActiveSection] = useState<NavSectionId | null>(null);
+  const [policyDoc, setPolicyDoc] = useState<PolicyDocKey>(null);
+  const [reelPlaySignal, setReelPlaySignal] = useState(0);
+  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+
+  const [saasAll, setSaasAll] = useState<CatalogModule[]>(FALLBACK_SAAS);
+  const [customAll, setCustomAll] = useState<CatalogModule[]>(FALLBACK_CUSTOM);
+  const [bundles, setBundles] = useState<BundledTier[]>(FALLBACK_BUNDLES);
+
+  const [lead, setLead] = useState({
     name: "",
     email: "",
     phone: "",
     businessName: "",
-    planTier: "Growth",
+    planTier: "Professional",
     notes: ""
   });
-  const [activeNav, setActiveNav] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [briefEmail, setBriefEmail] = useState("");
 
   useEffect(() => {
-    const sections = PUBLIC_NAV_ITEMS
-      .map((item) => document.getElementById(item.id))
-      .filter((section): section is HTMLElement => section !== null);
-    let frame = 0;
-    const syncActiveSection = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const headerBottom = document.querySelector(".nc-landing header")?.getBoundingClientRect().bottom ?? 0;
-        const activationLine = Math.max(120, headerBottom + 12);
-        let activeSection: HTMLElement | null = null;
-        let activeTop = Number.NEGATIVE_INFINITY;
-
-        for (const section of sections) {
-          const top = section.getBoundingClientRect().top;
-          if (top <= activationLine && top > activeTop) {
-            activeSection = section;
-            activeTop = top;
-          }
-        }
-
-        setActiveNav(activeSection?.id ?? "");
-      });
-    };
-    const initialTarget = sections.find((section) => section.id === window.location.hash.slice(1));
-    const scrollFrame = initialTarget
-      ? requestAnimationFrame(() => initialTarget.scrollIntoView({ block: "start" }))
-      : 0;
-
-    syncActiveSection();
-    window.addEventListener("scroll", syncActiveSection, { passive: true });
-    window.addEventListener("resize", syncActiveSection);
-    window.addEventListener("hashchange", syncActiveSection);
-    return () => {
-      if (scrollFrame) cancelAnimationFrame(scrollFrame);
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", syncActiveSection);
-      window.removeEventListener("resize", syncActiveSection);
-      window.removeEventListener("hashchange", syncActiveSection);
-    };
+    api<{ saas?: CatalogModule[]; custom?: CatalogModule[]; bundles?: BundledTier[] }>("/api/solutions")
+      .then((res) => {
+        if (Array.isArray(res.saas) && res.saas.length) setSaasAll(res.saas);
+        if (Array.isArray(res.custom) && res.custom.length) setCustomAll(res.custom);
+        if (Array.isArray(res.bundles) && res.bundles.length) setBundles(res.bundles);
+      })
+      .catch(() => {});
   }, []);
 
-  async function submitContact(e: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroSceneIdx((i) => (i + 1) % HERO_SCENES.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveSection(visible[0].target.id as NavSectionId);
+        }
+      },
+      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] }
+    );
+    OBSERVED_SECTIONS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const sampleItems = useMemo(() => {
+    if (catalogTab === "saas") {
+      const picked = saasAll.filter((m) => SAMPLE_SAAS_IDS.includes(m.id));
+      return picked.length === 4 ? picked : saasAll.slice(0, 4);
+    }
+    const picked = customAll.filter((m) => SAMPLE_CUSTOM_IDS.includes(m.id));
+    return picked.length === 4 ? picked : customAll.slice(0, 4);
+  }, [catalogTab, saasAll, customAll]);
+
+  const currentHero = HERO_SCENES[heroSceneIdx];
+  const currentLayer = PLATFORM_LAYERS.find((l) => l.id === activeLayer) || PLATFORM_LAYERS[0];
+  const saasTotalCount = Math.max(saasAll.length, 8);
+  const customTotalCount = Math.max(customAll.length, 14);
+
+  function markFailed(src: string) {
+    setFailedImgs((prev) => ({ ...prev, [src]: true }));
+  }
+
+  function jumpToContact(planTier?: string, notePrefix?: string) {
+    if (planTier) setLead((prev) => ({ ...prev, planTier }));
+    if (notePrefix) {
+      setLead((prev) => ({ ...prev, notes: prev.notes ? prev.notes : notePrefix }));
+    }
+    setSubmitted(false);
+    const el = document.getElementById("contact");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function jumpToShowcase() {
+    setReelPlaySignal((n) => n + 1);
+    const el = document.getElementById("how-it-works");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function submitLead(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const result = await api<{ referenceId: string; message: string }>("/api/contact", {
+      await api("/api/contact", {
         method: "POST",
-        body: JSON.stringify(form)
+        body: JSON.stringify(lead)
       });
-      setContactDone(result.referenceId);
-      onToast(result.message);
-      setForm({ name: "", email: "", phone: "", businessName: "", planTier: "Growth", notes: "" });
-    } catch (error) {
-      onToast(error instanceof Error ? error.message : "Could not submit the walkthrough request.");
+      setSubmitted(true);
+      onToast("Walkthrough request received. Our advisory desk will follow up shortly.");
+    } catch (err: any) {
+      onToast(err.message || "Could not submit your request.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  const selectedLayer = LAYER_CONTENT[activeLayer];
+  function handleFooterBrief(e: React.FormEvent) {
+    e.preventDefault();
+    if (!briefEmail.trim()) return;
+    setLead((prev) => ({ ...prev, email: briefEmail.trim() }));
+    setBriefEmail("");
+    jumpToContact("Professional", "Requesting executive overview brief and platform walkthrough. ");
+    onToast("Email prefilled in the consultation form below.");
+  }
 
   return (
-    <div className="nc-landing min-h-screen bg-[#F3F0EA] text-[#1E1B1C]">
-      <div className="bg-[#141112] text-[#EFE9DE]">
-        <div className="mx-auto flex nc-container items-center justify-between gap-4 px-5 py-2 nc-text-xs tracking-[0.01em] lg:px-8">
-          <p className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#F59626]" strokeWidth={1.6} />
-            Now onboarding founding brands — book a 45-minute walkthrough
-          </p>
-          <div className="hidden items-center gap-5 text-[#B5AEA7] sm:flex">
-            <span>24-hour sandbox</span>
-            <span className="h-3 w-px bg-white/15" />
-            <span>6 currencies</span>
-            <span className="h-3 w-px bg-white/15" />
-            <span>5-role RBAC</span>
-          </div>
-        </div>
-      </div>
+    <div className="nc-landing min-h-screen bg-[#E7E3DC] text-[#141213]">
+      {/* Business & Policy Aligned Corporate Navigation */}
+      <CorporateNavbar
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        activeSection={activeSection}
+        onSelectSolutionTab={setCatalogTab}
+        onSelectPlatformLayer={setActiveLayer}
+        onGoLogin={onGoLogin}
+        onTrySandbox={onTrySandbox}
+        onBookWalkthrough={jumpToContact}
+      />
 
-      <header className="nc-glass-light sticky top-0 z-40 rounded-none border-x-0 border-t-0">
-        <div className="mx-auto flex nc-header-row nc-container items-center justify-between gap-4 px-5 lg:px-8">
-          <a href="#top" className="flex items-center gap-2 text-[#1E1B1C] no-underline">
-            <CubeMark size={28} />
-            <span className="flex flex-col leading-none">
-              <span className="nc-brand font-semibold tracking-[-0.02em]">NineCube Digital</span>
-              <span className="mt-0.5 nc-brand-sub font-medium uppercase tracking-[0.16em] text-[#8E8780]">
-                Enablement · CMP · Club
-              </span>
-            </span>
-          </a>
+      <main id="top">
+        {/* Executive Hero */}
+        <section className="nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
+              <div className="flex flex-col justify-center lg:col-span-6">
+                <p className="nc-eyebrow text-[#9E5700]">
+                  Business Enablement · Commerce Management · B2B Trade
+                </p>
+                <h1 className="font-display nc-h1 mt-3.5 text-[#141213]">
+                  Enable, manage, and scale your commerce from one platform.
+                </h1>
+                <p className="nc-lead mt-4 max-w-[50ch] text-[#504C4A]">
+                  NineCube brings together ready-made commerce software, scoped services, channel integrations, and executive visibility — built for growing brands.
+                </p>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-6 nc-nav text-[#55514F] xl:flex">
-            {PUBLIC_NAV_ITEMS.map((item) => {
-              const active = activeNav === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={`#${item.id}`}
-                  aria-current={active ? "location" : undefined}
-                  onClick={() => setActiveNav(item.id)}
-                  className={active ? "nc-transition nc-nav-active" : "nc-transition hover:text-[#1E1B1C]"}
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-
-          <div className="hidden items-center gap-2 xl:flex">
-            <CurrencyPicker id="nav-currency" value={currency} onChange={setCurrency} />
-            <button type="button" onClick={onGoLogin} aria-label="Sign in or switch roles" className="nc-transition nc-icon-btn flex items-center justify-center rounded-lg text-[#55514F] hover:bg-[#EAE5DC]/70 hover:text-[#1E1B1C]">
-              <User className="h-4 w-4" strokeWidth={1.6} />
-            </button>
-            <button type="button" onClick={onGoLogin} className="nc-transition nc-nav-control rounded-lg px-3 nc-btn-label font-medium text-[#55514F] hover:bg-[#EAE5DC]/70 hover:text-[#1E1B1C]">
-              Sign in
-            </button>
-            <a href="#contact" className="nc-neu-accent nc-transition inline-flex nc-nav-control items-center whitespace-nowrap rounded-lg px-4 nc-btn-label font-semibold text-[#1E1B1C]">
-              Book a walkthrough
-            </a>
-          </div>
-
-          <button type="button" aria-label="Toggle menu" aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E3E0DB] bg-white xl:hidden">
-            {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-
-        {mobileMenu && (
-          <div className="border-t border-[#E3E0DB] bg-white px-5 py-4 xl:hidden">
-            <div className="flex flex-col gap-1">
-              {PUBLIC_NAV_ITEMS.map((item) => {
-                const active = activeNav === item.id;
-                return (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    aria-current={active ? "location" : undefined}
-                    onClick={() => {
-                      setActiveNav(item.id);
-                      setMobileMenu(false);
-                    }}
-                    className={`flex nc-control-h items-center rounded-lg px-3 nc-body ${
-                      active ? "nc-nav-active bg-[#FFF3E3]" : "text-[#55514F] hover:bg-[#F7F5F2]"
-                    }`}
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => jumpToContact()}
+                    className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-[14px] font-semibold text-[#141213]"
                   >
-                    {item.label}
-                  </a>
-                );
-              })}
-              <a href="/shop/dhaka-thread" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Open demo storefront</a>
-              <div className="my-2 flex items-center gap-2 rounded-lg border border-[#E3E0DB] p-1">
-                <span className="pl-2 nc-text-xs text-[#8E8780]">Currency</span>
-                <CurrencyPicker id="mobile-currency" value={currency} onChange={setCurrency} />
-              </div>
-              <button type="button" onClick={onGoLogin} className="mt-1 nc-control-h rounded-lg border border-[#E3E0DB] bg-[#F7F5F2] font-medium">
-                Sign in &amp; switch roles
-              </button>
-              <a href="#contact" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center justify-center rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">
-                Book a walkthrough
-              </a>
-            </div>
-          </div>
-        )}
-      </header>
-
-      <section id="top" className="mx-auto nc-container scroll-mt-24 px-5 pb-14 pt-10 lg:px-8 lg:pt-14">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-6 xl:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E3E0DB] bg-white/80 px-3 py-1.5 nc-text-xs font-semibold uppercase tracking-[0.14em] text-[#55514F]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F59626]" />
-              International business enablement · CMP · B2B
-            </div>
-
-            <h1 className="font-display nc-h1 mt-5 text-[#1E1B1C]">
-              Run the whole business.
-              <br />
-              <span className="italic text-[#8A5A3B]">Record every number.</span>
-            </h1>
-
-            <p className="nc-lead mt-5 max-w-[48ch] text-[#55514F]">
-              NineCube unites your storefront, stock ledger, invoices, seven departments and executive cockpit — then connects you to a verified cross-border merchant network. Every sale, settlement and stock movement lands in one auditable ledger.
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href="#contact" className="nc-neu-accent nc-transition nc-btn-press inline-flex nc-control-h-lg items-center justify-center gap-2 rounded-xl px-5 nc-btn-label font-semibold text-[#1E1B1C]">
-                Book a walkthrough <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
-              </a>
-              <button type="button" onClick={onTrySandbox} className="nc-neu-btn nc-transition nc-btn-press inline-flex nc-control-h-lg items-center justify-center rounded-xl px-5 nc-btn-label font-medium text-[#1E1B1C]">
-                Launch 24-hour sandbox
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 nc-body-sm text-[#55514F]">
-              <a href="/shop/dhaka-thread" className="inline-flex items-center gap-1 font-medium text-[#A85F00] hover:underline">
-                Explore a live storefront <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-              </a>
-              <span className="hidden h-3 w-px bg-[#D9D5D0] sm:block" />
-              <span className="flex items-center gap-1.5">
-                <BadgeCheck className="h-4 w-4 text-[#1E8A5C]" strokeWidth={1.6} /> 5 roles · 6 currencies · zero oversells
-              </span>
-            </div>
-
-            <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-[#E3E0DB] pt-6 nc-body-sm sm:grid-cols-4">
-              {[
-                { k: "8", v: "SaaS modules" },
-                { k: "14", v: "Services" },
-                { k: "7", v: "Departments" },
-                { k: "6", v: "Currencies" }
-              ].map((s) => (
-                <div key={s.v}>
-                  <dt className="font-display nc-stat leading-none text-[#1E1B1C]">{s.k}</dt>
-                  <dd className="mt-1 nc-text-xs uppercase tracking-[0.12em] text-[#8E8780]">{s.v}</dd>
+                    Talk to NineCube
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onTrySandbox}
+                    className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-12 items-center whitespace-nowrap rounded-xl px-5 text-[14px] font-medium text-[#141213]"
+                  >
+                    Explore 24h sandbox
+                  </button>
+                  <button
+                    type="button"
+                    onClick={jumpToShowcase}
+                    className="nc-transition inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-2 text-[13.5px] font-medium text-[#504C4A] hover:text-[#141213]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current text-[#9E5700]" />
+                    <span>See how it works</span>
+                  </button>
                 </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="lg:col-span-6 xl:col-span-7">
-            <div className="relative overflow-hidden rounded-[26px] bg-[#EAE5DC] shadow-[0_30px_70px_-30px_rgba(30,27,28,0.35)]">
-              <img src="/images/hero-lifestyle.jpg" alt="A merchant operating a NineCube-powered storefront in Dhaka" className="aspect-[5/6] w-full object-cover object-center sm:aspect-[6/5] lg:aspect-[6/5] lg:max-h-[640px] xl:max-h-[700px]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#141112]/75 via-[#141112]/10 to-transparent" />
-
-              <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
-                <span className="flex items-center gap-2 rounded-full bg-white/92 px-3 py-1.5 nc-text-xs font-semibold text-[#1E1B1C] shadow-sm backdrop-blur">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1E8A5C] opacity-60" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1E8A5C]" />
-                  </span>
-                  Live demo tenant · Dhaka Thread &amp; Co.
-                </span>
-                <span className="rounded-full bg-[#141112]/75 px-3 py-1.5 nc-text-xs font-medium text-[#F3EFEA] backdrop-blur">
-                  Verified NineCube storefront
-                </span>
               </div>
 
-              <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-[#141112]/88 nc-card-sm text-[#F3EFEA] shadow-lg backdrop-blur">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="nc-eyebrow text-[#F59626]">CMP preview · owner's overview</span>
-                  <span className="font-mono-num nc-text-xs text-[#4CC38A]">● Live SQL</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  {[
-                    { label: "Revenue · 30d", value: formatMoney(4812400, currency) },
-                    { label: "Orders", value: "3,146" },
-                    { label: "Avg order value", value: formatMoney(1529, currency) },
-                    { label: "Net margin", value: "26.4%" }
-                  ].map((k) => (
-                    <div key={k.label} className="nc-neu-dark-card rounded-lg p-2.5">
-                      <div className="nc-text-xs text-[#8E8780]">{k.label}</div>
-                      <div className="font-mono-num mt-1 nc-body font-medium text-[#F3EFEA]">{k.value}</div>
+              {/* Dynamic 3-Scene Corporate Visual Frame */}
+              <div className="lg:col-span-6">
+                <figure className="nc-neu-card flex h-full flex-col overflow-hidden rounded-2xl p-3">
+                  <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden rounded-xl bg-[#1C1819]">
+                    {HERO_SCENES.map((scene, idx) => {
+                      const active = idx === heroSceneIdx;
+                      return (
+                        <div
+                          key={scene.id}
+                          aria-hidden={!active}
+                          className={`absolute inset-0 transition-opacity duration-700 ease-out ${
+                            active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+                          }`}
+                        >
+                          {!failedImgs[scene.image] ? (
+                            <img
+                              src={scene.image}
+                              alt={scene.alt}
+                              width={1408}
+                              height={768}
+                              referrerPolicy="no-referrer"
+                              fetchPriority={idx === 0 ? "high" : "auto"}
+                              loading={idx === 0 ? "eager" : "lazy"}
+                              decoding="async"
+                              onError={() => markFailed(scene.image)}
+                              className={`h-full w-full object-cover object-center ${active ? "nc-kb-zoom-in" : ""}`}
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#211D1E] to-[#3B2E22] p-6 text-[#F3EFEA]">
+                              <span className="font-display text-[18px] font-semibold">{scene.label}</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/80 via-[#120F10]/15 to-transparent" />
+
+                    <div className="absolute inset-x-4 bottom-4 z-30 flex flex-wrap items-end justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={jumpToShowcase}
+                        aria-label="Play 5-stage NineCube platform tour"
+                        className="nc-transition inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/25 bg-[#141112]/80 px-3.5 text-[13px] font-medium text-[#F8F5F0] backdrop-blur-md hover:border-[#F59626] hover:text-[#F59626]"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current text-[#F59626]" />
+                        <span>Watch 5-stage tour</span>
+                      </button>
+
+                      <div
+                        className="flex items-center gap-1 rounded-lg border border-white/15 bg-[#141112]/75 p-1 backdrop-blur-md"
+                        role="tablist"
+                        aria-label="Hero scenes"
+                      >
+                        {HERO_SCENES.map((scene, idx) => (
+                          <button
+                            key={scene.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={idx === heroSceneIdx}
+                            onClick={() => setHeroSceneIdx(idx)}
+                            className={`font-mono-num whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                              idx === heroSceneIdx
+                                ? "bg-[#F59626] text-[#141213]"
+                                : "text-[#D8D2CA] hover:text-white"
+                            }`}
+                          >
+                            {scene.num} {scene.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2">
-                  <span className="nc-text-xs text-[#B5AEA7]">12-week revenue trend</span>
-                  <svg viewBox="0 0 220 36" className="h-8 w-[52%]" role="img" aria-label="Twelve week revenue trend">
-                    <polyline fill="none" stroke="#F59626" strokeWidth="2" strokeLinejoin="round" points="4,30 24,27 44,26 64,22 84,24 104,18 124,15 144,16 164,10 184,7 204,5 216,2" />
-                    <circle cx="216" cy="2" r="2.6" fill="#F59626" />
-                  </svg>
-                </div>
+                  </div>
+
+                  <figcaption className="flex items-center justify-between gap-4 px-2 pt-3.5 pb-1">
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-medium text-[#6E6966]">{currentHero.sub}</div>
+                      <div className="mt-0.5 truncate text-[14.5px] font-semibold text-[#141213]">
+                        {currentHero.caption}
+                      </div>
+                    </div>
+                    <a
+                      href="/shop/dhaka-thread"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="nc-neu-btn nc-transition inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-medium text-[#141213]"
+                    >
+                      Demo shop
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </figcaption>
+                </figure>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section className="border-y border-[#E3E0DB] bg-white/55">
-        <div className="mx-auto flex nc-container flex-col items-center gap-4 px-5 py-5 xl:flex-row xl:justify-between lg:px-8">
-          <span className="nc-eyebrow text-[#8E8780]">Payments &amp; logistics partners</span>
-          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 nc-body-sm font-semibold tracking-[0.06em] text-[#55514F]">
-            <span>SSLCOMMERZ</span> <span>STRIPE</span> <span>bKash</span> <span>STEADFAST</span> <span>WOOCOMMERCE</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="solutions" className="mx-auto nc-container nc-section scroll-mt-24 lg:px-8">
-          <div className="mx-auto max-w-[780px] text-center">
-            <div className="nc-eyebrow text-[#A85F00]">One platform, four pillars</div>
-            <h2 className="font-display nc-h2 mt-3">Software, services, intelligence and trade.</h2>
-            <p className="mx-auto mt-4 max-w-[70ch] nc-lead text-[#55514F]">
-              NineCube is not a storefront-only tool or a collection of disconnected agencies. The four pillars share one recordable ledger, so a sale in the shop becomes a stock movement, an invoice, a department result and an executive metric without re-keying.
-            </p>
-        </div>
-          <div className="mt-9 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <article key={pillar.title} className="nc-neu-card rounded-2xl p-5 transition duration-200 hover:-translate-y-0.5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E3] text-[#A85F00]">
-                      <Icon className="h-5 w-5" strokeWidth={1.7} />
+            {/* 4-Column High-Level Capability Summary */}
+            <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {(
+                [
+                  {
+                    label: "Commerce Software",
+                    val: "8 Modules",
+                    sub: "Storefront, stock & billing",
+                    onClick: () => {
+                      setCatalogTab("saas");
+                      document.getElementById("solutions")?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  },
+                  {
+                    label: "Enablement Services",
+                    val: "14 Offerings",
+                    sub: "Advisory, brand & setup",
+                    onClick: () => {
+                      setCatalogTab("custom");
+                      document.getElementById("solutions")?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  },
+                  {
+                    label: "Unified Platform",
+                    val: "4 Layers",
+                    sub: "Operations to executive view",
+                    onClick: () => {
+                      document.getElementById("platform")?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  },
+                  {
+                    label: "Multi-Currency",
+                    val: "6 Currencies",
+                    sub: "BDT · USD · AED · GBP · EUR · SGD",
+                    onClick: () => {
+                      document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  }
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className="nc-neu-card nc-neu-card-hover nc-btn-press group flex flex-col justify-between rounded-2xl p-5 text-left"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-[#66605C] transition-colors group-hover:text-[#9A5200]">
+                      {item.label}
                     </span>
-                    <span className="font-mono-num nc-text-xs font-semibold text-[#A85F00]">{pillar.metric}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8A837D] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#9A5200]" />
                   </div>
-                  <h3 className="font-display nc-card-title mt-4 text-[#1E1B1C]">{pillar.title}</h3>
-                  <p className="mt-2 nc-body-sm text-[#55514F]">{pillar.description}</p>
-                </article>
-              );
-            })}
+                  <div className="font-mono-num mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-[#141213]">
+                    {item.val}
+                  </div>
+                  <div className="mt-1 text-[12px] text-[#4B4644]">{item.sub}</div>
+                </button>
+              ))}
+            </div>
           </div>
-        <div data-guide-avoid className="mt-8 flex flex-wrap items-center justify-center gap-2">
-          <span className="mr-1 nc-eyebrow text-[#8E8780]">Built for</span>
-          {BUSINESS_TYPES.map((type) => (
-            <span key={type} className="rounded-full border border-[#E3E0DB] bg-white/75 px-3 py-1.5 nc-text-xs font-medium text-[#55514F]">{type}</span>
-          ))}
-        </div>
-      </section>
+        </section>
 
-      <section id="platform" className="mx-auto nc-container nc-section scroll-mt-24 lg:px-8">
-        <div>
-          <div className="mb-7 max-w-[740px]">
-            <div className="nc-eyebrow text-[#A85F00]">Platform · one connected record</div>
-            <h2 className="font-display nc-h2 mt-2">A storefront is only the beginning.</h2>
-            <p className="mt-3 nc-lead text-[#55514F]">Choose a layer to see how an order moves from checkout to settlement to the executive cockpit — with one source of truth at every stage.</p>
+        {/* Quiet Connected Ecosystem Bar */}
+        <section className="border-y border-[#CFC9BE] bg-[#DFDAD1]">
+          <div className="nc-container flex flex-col items-start justify-between gap-4 px-6 py-4 md:flex-row md:items-center lg:px-10">
+            <span className="nc-eyebrow text-[#5C5652]">Built to connect with</span>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-[12.5px] font-semibold tracking-[0.08em] text-[#4B4644]">
+              <span>SSLCOMMERZ</span>
+              <span>STRIPE</span>
+              <span>bKash</span>
+              <span>STEADFAST</span>
+              <span>WOOCOMMERCE</span>
+              <span>SHOPIFY</span>
+            </div>
           </div>
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)]">
-            <div role="group" aria-label="Commerce layers" className="grid content-start gap-3">
-              {(["ops", "connectors", "cmp"] as const).map((id) => {
-                const layer = LAYER_CONTENT[id];
-                const active = activeLayer === id;
-                const ExpandIcon = active ? ChevronDown : ChevronRight;
+        </section>
+
+        {/* Section 1: Unified 5-Stage Enablement Sequence (How It Works) */}
+        <section id="how-it-works" className="nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-[56ch]">
+                <p className="nc-eyebrow text-[#9E5700]">How It Works</p>
+                <h2 className="font-display nc-h2 mt-2 text-[#141213]">
+                  Five connected stages from product craft to executive clarity.
+                </h2>
+                <p className="mt-2 text-[14.5px] text-[#504C4A]">
+                  A single visual walkthrough showing how NineCube connects your catalog, storefront, channels, fulfillment, and leadership reporting.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onTrySandbox}
+                className="nc-neu-btn nc-transition inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[13.5px] font-medium text-[#141213]"
+              >
+                Try interactive sandbox
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-8">
+              <CorporateShowcaseReel autoPlaySignal={reelPlaySignal} />
+            </div>
+          </div>
+        </section>
+
+        {/* Section 2: 4-Layer Platform Architecture (Structured Capability Scope — No Mock Metrics) */}
+        <section id="platform" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-[54ch]">
+                <p className="nc-eyebrow text-[#9E5700]">Commerce Management Platform</p>
+                <h2 className="font-display nc-h2 mt-2 text-[#141213]">
+                  Four layers built to work as one system.
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onGoLogin}
+                className="nc-neu-btn nc-transition inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-[13.5px] font-medium text-[#141213]"
+              >
+                Sign in to workspace
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4" role="tablist" aria-label="Platform layers">
+              {PLATFORM_LAYERS.map((layer) => {
+                const selected = layer.id === activeLayer;
                 return (
                   <button
-                    key={id}
+                    key={layer.id}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => setActiveLayer(id)}
-                    className={`rounded-2xl border p-5 text-left transition duration-200 ${
-                      active
-                        ? "nc-neu-card border-white/90"
-                        : "border-[#E3E0DB] bg-white/45 hover:bg-white/75"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveLayer(layer.id)}
+                    className={`nc-transition flex min-h-[76px] flex-col justify-center rounded-2xl px-4 py-3.5 text-left ${
+                      selected
+                        ? layer.isDark
+                          ? "nc-glass-dark text-[#F3EFEA]"
+                          : "nc-neu-card-featured nc-neu-card-hover text-[#141213]"
+                        : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="nc-eyebrow text-[#A85F00]">{layer.label}</span>
-                      <ExpandIcon className="h-4 w-4 shrink-0 text-[#A85F00]" />
-                    </div>
-                    <h3 className="mt-2 text-[17px] font-semibold text-[#1E1B1C]">{layer.title}</h3>
-                    <p className="mt-1 nc-body-sm text-[#55514F]">{layer.description}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {layer.points.map((point) => (
-                        <span key={point} className="rounded-md bg-[#EAE5DC] px-2 py-1 text-[11px] font-medium text-[#55514F]">
-                          {point}
-                        </span>
-                      ))}
-                    </div>
+                    <span className={`font-mono-num text-[11.5px] font-semibold ${selected ? "text-[#F59626]" : "text-[#6E6966]"}`}>
+                      {layer.code}
+                    </span>
+                    <span className="mt-0.5 text-[14px] font-semibold leading-snug">{layer.name}</span>
                   </button>
                 );
               })}
             </div>
 
-            {(() => {
-              const preview = LAYER_PREVIEWS[activeLayer];
-              return (
-                <div aria-live="polite" className="nc-neu-card flex flex-col rounded-2xl p-5 sm:p-7">
-                  <div className="flex items-center justify-between gap-3 border-b border-[#E3E0DB] pb-4">
-                    <span className="font-mono-num nc-text-xs text-[#55514F]">app.ninecubedigital.online · {preview.layer}</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F5ED] px-2.5 py-1 nc-text-xs font-semibold text-[#1E8A5C]">
-                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#1E8A5C]" />
-                      {preview.status}
-                    </span>
+            <div
+              className={`mt-5 grid grid-cols-1 items-center gap-8 rounded-2xl p-6 lg:grid-cols-12 lg:p-8 ${
+                currentLayer.isDark ? "nc-glass-dark text-[#F3EFEA]" : "nc-neu-card text-[#141213]"
+              }`}
+            >
+              <div className="lg:col-span-5">
+                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#F59626]">
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>{currentLayer.code} · {currentLayer.name}</span>
+                </div>
+                <h3 className="font-display mt-3 text-[21px] font-semibold leading-snug tracking-[-0.02em]">
+                  {currentLayer.headline}
+                </h3>
+                <p className={`mt-2.5 text-[14px] leading-relaxed ${currentLayer.isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"}`}>
+                  {currentLayer.summary}
+                </p>
+
+                <ul className="mt-5 space-y-2.5 text-[13.5px]">
+                  {currentLayer.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2.5">
+                      <Check
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${currentLayer.isDark ? "text-[#F59626]" : "text-[#1E8A5C]"}`}
+                        strokeWidth={2}
+                      />
+                      <span className={currentLayer.isDark ? "text-[#E6E0D8]" : "text-[#2A2627]"}>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-6 overflow-hidden rounded-xl border border-black/10">
+                  {!failedImgs[currentLayer.image] ? (
+                    <img
+                      key={currentLayer.image}
+                      src={currentLayer.image}
+                      alt={currentLayer.imageAlt}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => markFailed(currentLayer.image)}
+                      className="nc-stage-fade aspect-[16/9] w-full object-cover object-center"
+                    />
+                  ) : (
+                    <div className="flex aspect-[16/9] w-full items-center justify-center bg-[#231F20] text-[#F3EFEA]">
+                      {currentLayer.name}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Honest Capability Scope Table — Zero Fictional Financial Claims */}
+              <div className="lg:col-span-7">
+                <div className="mb-3 flex items-center justify-between gap-2 text-[12.5px]">
+                  <span className={`font-semibold ${currentLayer.isDark ? "text-[#F3EFEA]" : "text-[#141213]"}`}>
+                    Layer capabilities &amp; access scope
+                  </span>
+                  <span className={currentLayer.isDark ? "text-[#9E9790]" : "text-[#6E6966]"}>
+                    Live dashboards inside portal
+                  </span>
+                </div>
+
+                <div className={currentLayer.isDark ? "nc-neu-table-dark-wrap" : "nc-neu-table-wrap"}>
+                  <table className={currentLayer.isDark ? "nc-neu-table-dark text-[13px]" : "nc-neu-table text-[13px]"}>
+                    <thead>
+                      <tr>
+                        <th>Capability</th>
+                        <th>What It Covers</th>
+                        <th className="text-right">Access Scope</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentLayer.rows.map((row) => (
+                        <tr key={row.capability}>
+                          <td className={`font-medium ${currentLayer.isDark ? "text-[#F3EFEA]" : "text-[#141213]"}`}>
+                            {row.capability}
+                          </td>
+                          <td className={currentLayer.isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"}>
+                            {row.scope}
+                          </td>
+                          <td className={`font-mono-num text-right text-[12px] font-medium ${currentLayer.isDark ? "text-[#F59626]" : "text-[#9E5700]"}`}>
+                            {row.access}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <p className={`flex items-center gap-1.5 text-[12px] ${currentLayer.isDark ? "text-[#9E9790]" : "text-[#6E6966]"}`}>
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                    <span>Explore real interactive dashboards by signing in or launching the 24-hour sandbox.</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onTrySandbox}
+                    className={`nc-transition inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[12.5px] font-semibold ${
+                      currentLayer.isDark
+                        ? "bg-[#F59626] text-[#141213] hover:bg-[#DF7F0E]"
+                        : "nc-neu-btn text-[#141213]"
+                    }`}
+                  >
+                    <span>Test in sandbox</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Curated Solutions Sample (Sample-First Disclosure) */}
+        <section id="solutions" className="border-t border-[#CFC9BE] nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-[54ch]">
+                <p className="nc-eyebrow text-[#9E5700]">Selected Capabilities</p>
+                <h2 className="font-display nc-h2 mt-2 text-[#141213]">
+                  Modular software and scoped services.
+                </h2>
+                <p className="mt-2 text-[14.5px] text-[#504C4A]">
+                  A brief sample below. Registered clients access all {saasTotalCount} modules and {customTotalCount} services inside the portal.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="nc-neu-inset inline-flex rounded-xl p-1" role="tablist" aria-label="Sample solutions">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={catalogTab === "saas"}
+                    onClick={() => setCatalogTab("saas")}
+                    className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-all ${
+                      catalogTab === "saas" ? "nc-neu-card text-[#141213]" : "text-[#504C4A]"
+                    }`}
+                  >
+                    Software (4 of {saasTotalCount})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={catalogTab === "custom"}
+                    onClick={() => setCatalogTab("custom")}
+                    className={`min-h-9 whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-all ${
+                      catalogTab === "custom" ? "nc-neu-card text-[#141213]" : "text-[#504C4A]"
+                    }`}
+                  >
+                    Services (4 of {customTotalCount})
+                  </button>
+                </div>
+
+                <label className="sr-only" htmlFor="sol-currency">Display currency</label>
+                <select
+                  id="sol-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                  className="nc-neu-input font-mono-num min-h-10 rounded-xl px-3 text-[13px] font-medium text-[#141213]"
+                >
+                  {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {sampleItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-6"
+                >
+                  <div>
+                    <div className="text-[12px] font-medium text-[#6E6966]">{item.type || item.model}</div>
+                    <h3 className="font-display mt-2 text-[16px] font-semibold tracking-[-0.015em] text-[#141213]">
+                      {item.name}
+                    </h3>
+                    <p className="mt-2 text-[13.5px] leading-relaxed text-[#504C4A]">
+                      {item.desc}
+                    </p>
                   </div>
-                  <div className="mt-4 grid gap-3">
-                    {preview.rows.map((row) => (
-                      <div key={row.title} className="flex items-center justify-between gap-4 rounded-xl border border-[#E3E0DB] bg-[#FAF8F5] p-4">
-                        <div className="min-w-0">
-                          <h3 className="font-mono-num nc-body-sm font-semibold text-[#1E1B1C]">{row.title}</h3>
-                          <p className="mt-1 nc-body-sm text-[#55514F]">{row.detail}</p>
-                        </div>
-                        {"amount" in row ? (
-                          <span className="shrink-0 font-mono-num font-semibold text-[#1E8A5C]">{formatMoney(row.amount, currency)}</span>
-                        ) : (
-                          <span className={`shrink-0 rounded-md px-2.5 py-1 nc-text-xs font-medium ${
-                            row.tone === "green" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#FFF3E3] text-[#A85F00]"
-                          }`}>{row.badge}</span>
-                        )}
+                  <div className="mt-5 flex items-center justify-between border-t border-[#E0DCD4] pt-4">
+                    <span className="font-mono-num text-[13.5px] font-semibold text-[#141213]">
+                      {item.priceBDT ? `${formatMoney(item.priceBDT, currency)}/mo` : item.price}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => jumpToContact(undefined, `Interested in: ${item.name}. `)}
+                      className="text-[12.5px] font-semibold text-[#9E5700] hover:underline"
+                    >
+                      Inquire
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="nc-neu-card mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl px-6 py-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3 text-[13.5px] text-[#504C4A]">
+                <Lock className="h-4 w-4 shrink-0 text-[#9E5700]" />
+                <span>
+                  Full module specifications, service deliverables, and workspace configuration are reserved for registered clients.
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onGoLogin}
+                  className="nc-neu-btn nc-transition min-h-10 whitespace-nowrap rounded-xl px-4 text-[13px] font-medium text-[#141213]"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={onTrySandbox}
+                  className="nc-neu-accent nc-transition min-h-10 whitespace-nowrap rounded-xl px-4 text-[13px] font-semibold text-[#141213]"
+                >
+                  Open sandbox
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: Verified B2B Merchant Club & Live Reference Storefront */}
+        <section id="club" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
+              <div className="flex flex-col justify-between lg:col-span-5">
+                <div>
+                  <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#9E5700]">
+                    <Globe2 className="h-3.5 w-3.5" />
+                    <span>NineCube Merchant Club</span>
+                  </div>
+                  <h2 className="font-display nc-h2 mt-2.5 text-[#141213]">
+                    Verified cross-border B2B network.
+                  </h2>
+                  <p className="mt-3 text-[14.5px] leading-relaxed text-[#504C4A]">
+                    A members-only trade network connecting verified manufacturers, wholesalers, distributors, exporters, and advisors. Directory contacts stay private until business verification is complete.
+                  </p>
+
+                  <div className="nc-neu-card mt-5 overflow-hidden rounded-2xl p-2.5">
+                    {!failedImgs["/images/enabler-crossborder-logistics.jpg"] ? (
+                      <img
+                        src="/images/enabler-crossborder-logistics.jpg"
+                        alt="Cross-border express freight logistics hub at golden hour"
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => markFailed("/images/enabler-crossborder-logistics.jpg")}
+                        className="aspect-[16/10] w-full rounded-xl object-cover object-center"
+                      />
+                    ) : (
+                      <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-[#EAE6DF] text-[#504C4A]">
+                        Cross-Border Logistics Gateway
                       </div>
-                    ))}
+                    )}
                   </div>
-                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#BFE8D1] bg-[#E6F5ED] px-3.5 py-3 nc-body-sm text-[#1E8A5C]">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{preview.notice}</span>
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E0DB] pt-4">
-                    <span className="flex items-center gap-2 nc-body-sm text-[#55514F]">
-                      <Check className="h-4 w-4 shrink-0 text-[#A85F00]" />
-                      {preview.audit}
+                </div>
+
+                <div className="mt-5">
+                  <div className="flex items-baseline justify-between border-t border-[#DFDBD3] pt-4 text-[13.5px]">
+                    <span className="text-[#504C4A]">Membership fee</span>
+                    <span className="font-mono-num font-semibold text-[#141213]">
+                      {formatMoney(2500, currency)}/mo* <span className="font-sans text-[12px] font-normal text-[#6E6966]">(included in Pro)</span>
                     </span>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={onTrySandbox} className="nc-neu-btn nc-transition min-h-10 rounded-lg px-3 nc-btn-label font-medium text-[#1E1B1C]">
-                        Launch 24h sandbox
-                      </button>
-                      <a href="#contact" className="nc-neu-accent nc-transition inline-flex min-h-10 items-center gap-2 rounded-lg px-3 nc-btn-label font-semibold text-[#1E1B1C]">
-                        Book a walkthrough <ArrowRight className="h-4 w-4" />
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => jumpToContact("Professional", "Applying for Merchant Club business verification. ")}
+                      className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-4 text-[13.5px] font-semibold text-[#141213]"
+                    >
+                      Apply for verification
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onGoLogin}
+                      className="nc-neu-btn nc-transition inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-4 text-[13.5px] font-medium text-[#141213]"
+                    >
+                      Member login
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between gap-5 lg:col-span-7">
+                {/* Honest Trade Corridors Overview — Zero Fictional Company Listings */}
+                <div className="nc-neu-card rounded-2xl p-6">
+                  <div className="flex items-center justify-between gap-2 pb-4">
+                    <div>
+                      <h3 className="font-display text-[17px] font-semibold text-[#141213]">
+                        Active Trade Corridors &amp; Member Categories
+                      </h3>
+                      <p className="text-[12.5px] text-[#6E6966]">
+                        Individual member contacts are protected and accessible only inside the verified portal
+                      </p>
+                    </div>
+                    <span className="font-mono-num shrink-0 text-[12px] font-medium text-[#1E8A5C]">Manual KYC</span>
+                  </div>
+
+                  <div className="nc-neu-table-wrap">
+                    <table className="nc-neu-table text-[13px]">
+                      <thead>
+                        <tr>
+                          <th>Trade Corridor</th>
+                          <th>Eligible Member Types</th>
+                          <th className="text-right">Directory Access</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {TRADE_CORRIDORS.map((row) => (
+                          <tr key={row.region}>
+                            <td className="font-medium text-[#141213]">{row.region}</td>
+                            <td className="text-[#504C4A]">{row.categories}</td>
+                            <td className="font-mono-num text-right text-[12px] text-[#1E8A5C]">
+                              <span className="inline-flex items-center gap-1">
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                {row.access}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Live Interactive Reference Storefront Card */}
+                <div className="nc-neu-card nc-neu-card-hover flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center">
+                  <div className="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-xl bg-[#201C1D] sm:w-48">
+                    {!failedImgs["/images/collection-shelf.jpg"] ? (
+                      <img
+                        src="/images/collection-shelf.jpg"
+                        alt="Dhaka Thread & Co. reference demo storefront catalog"
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => markFailed("/images/collection-shelf.jpg")}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-[12px] text-[#F3EFEA]">
+                        Reference Storefront
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between gap-3">
+                    <div>
+                      <div className="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-[#9E5700]">
+                        Interactive Demo Storefront
+                      </div>
+                      <h3 className="font-display mt-1 text-[16px] font-semibold text-[#141213]">
+                        Dhaka Thread &amp; Co.
+                      </h3>
+                      <p className="mt-1 text-[13px] leading-relaxed text-[#504C4A]">
+                        Test a live multi-currency storefront running on NineCube — browse SKUs, switch currencies, and experience stock-locked checkout firsthand.
+                      </p>
+                    </div>
+                    <div>
+                      <a
+                        href="/shop/dhaka-thread"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="nc-neu-btn nc-transition inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[12.5px] font-semibold text-[#141213]"
+                      >
+                        <span>Open live demo shop</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     </div>
                   </div>
                 </div>
-              );
-            })()}
-          </div>
-        </div>
-      </section>
-
-      <section id="demo" className="mx-auto nc-container nc-section scroll-mt-24 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="max-w-[740px]">
-            <div className="nc-eyebrow text-[#A85F00]">Solutions catalogue</div>
-            <h2 className="font-display nc-h2 mt-2">Eight modules. Fourteen services.</h2>
-            <p className="mt-3 nc-lead text-[#55514F]">
-              Start with ready-made modules, bring in NineCube’s team for a done-for-you build, or combine both. Everything lives inside the same workspace and is recorded in the same ledger.
-            </p>
-          </div>
-          <a href="/shop/dhaka-thread" className="nc-neu-btn nc-transition inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg px-4 nc-btn-label font-semibold text-[#1E1B1C] lg:self-auto">
-            Open live storefront <ArrowUpRight className="h-4 w-4" />
-          </a>
-        </div>
-
-        <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div role="group" aria-label="Solutions catalogue" className="nc-neu-inset inline-flex w-fit gap-1 rounded-xl p-1.5">
-            {([
-              ["saas", "SaaS modules", "8"],
-              ["services", "Done-for-you services", "14"]
-            ] as const).map(([id, label, count]) => {
-              const active = capTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setCapTab(id)}
-                  className={`min-h-10 rounded-lg px-4 text-[13px] transition-colors ${
-                    active ? "nc-neu-card font-semibold text-[#A85F00]" : "font-medium text-[#55514F] hover:text-[#1E1B1C]"
-                  }`}
-                >
-                  {label} <span className="ml-1 font-mono-num text-[11px]">{count}</span>
-                </button>
-              );
-            })}
-          </div>
-          <span className="nc-text-xs text-[#8E8780]">One workspace · one auditable record</span>
-        </div>
-
-        <div aria-live="polite" className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {(capTab === "saas" ? SAAS_MODULES : SERVICE_OFFERINGS).map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.name} className="nc-neu-card flex flex-col rounded-2xl p-5 transition duration-200 hover:-translate-y-0.5">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E3] text-[#A85F00]">
-                    <Icon className="h-5 w-5" strokeWidth={1.7} />
-                  </span>
-                  <span className="nc-eyebrow text-[#8E8780]">{item.category}</span>
-                </div>
-                <h3 className="font-display nc-card-title mt-4 text-[#1E1B1C]">{item.name}</h3>
-                <p className="mt-2 flex-1 nc-body-sm text-[#55514F]">{item.description}</p>
-                <ul className="mt-4 grid gap-2 border-t border-[#E3E0DB] pt-4 nc-text-xs text-[#55514F]">
-                  {item.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E8A5C]" strokeWidth={2} />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      <section id="club" className="scroll-mt-24 bg-[#141112] text-[#F3EFEA]">
-        <div className="mx-auto nc-container nc-section px-5 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-6">
-            <div className="nc-eyebrow text-[#F59626]">Pillar 4 · Merchant Club</div>
-            <h2 className="font-display nc-h2 mt-2">Trade beyond your own four walls.</h2>
-            <p className="nc-lead mt-4 text-[#B5AEA7]">A members-only B2B network connecting verified manufacturers, suppliers, distributors, importers/exporters and service providers — with market intelligence briefs and cross-border sourcing introductions.</p>
-            <div className="mt-6 flex flex-wrap items-end gap-6">
-              <div>
-                <div className="font-mono-num nc-price font-semibold text-[#F3EFEA]">
-                  {formatMoney(2500, currency)}
-                </div>
-                <div className="mt-2 text-[13px] text-[#B5AEA7]">Verified B2B introductions and market intelligence.</div>
               </div>
-              <a href="#contact" className="nc-neu-accent nc-transition inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold text-[#1E1B1C]">
-                Apply to the Club <ArrowRight className="h-4 w-4" />
-              </a>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6">
-            {[
-              ["Verified network", "Connect with manufacturers, suppliers and distributors."],
-              ["Cross-border reach", "Explore trade opportunities across six regions."],
-              ["Market intelligence", "Get practical briefs for sourcing and selling."],
-              ["Trusted introductions", "Build relationships with verified businesses."]
-            ].map(([title, detail]) => (
-              <div key={title} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <Globe2 className="h-4 w-4 text-[#F59626]" />
-                <h3 className="mt-2 font-semibold text-[#F3EFEA]">{title}</h3>
-                <p className="mt-1 text-[13px] text-[#B5AEA7]">{detail}</p>
-              </div>
-            ))}
-          </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="plans" className="mx-auto nc-container nc-section scroll-mt-24 lg:px-8">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-[720px]">
-            <div className="nc-eyebrow text-[#A85F00]">Plans &amp; pricing</div>
-            <h2 className="font-display nc-h2 mt-2">The right operating layer for your next stage.</h2>
-            <p className="mt-3 nc-lead text-[#55514F]">Start with the plan that fits today. Add modules and services as your operation grows.</p>
+        {/* Section 5: Bundled Plans */}
+        <section id="plans" className="border-t border-[#CFC9BE] nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-[54ch]">
+                <p className="nc-eyebrow text-[#9E5700]">Bundled Plans</p>
+                <h2 className="font-display nc-h2 mt-2 text-[#141213]">
+                  Transparent monthly tiers.
+                </h2>
+                <p className="mt-2 text-[14.5px] text-[#504C4A]">
+                  Indicative starting tiers across six currencies. Final enablement scopes are confirmed during your walkthrough.
+                </p>
+              </div>
+
+              <div className="nc-neu-inset inline-flex flex-wrap gap-1 rounded-xl p-1" role="group" aria-label="Plan currency">
+                {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setCurrency(code)}
+                    className={`font-mono-num min-h-9 rounded-lg px-2.5 text-[12.5px] font-medium transition-all ${
+                      currency === code ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+              {bundles.map((tier) => {
+                const featured = tier.id === "Professional";
+                return (
+                  <article
+                    key={tier.id}
+                    className={`flex flex-col justify-between rounded-2xl p-6 ${
+                      featured ? "nc-neu-card-featured nc-neu-card-hover" : "nc-neu-card nc-neu-card-hover"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-[17px] font-semibold text-[#141213]">{tier.name}</h3>
+                        {featured && (
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9E5700]">
+                            Recommended
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[13px] text-[#6E6966]">{tier.tagline}</p>
+
+                      <div className="mt-5 flex items-baseline gap-1">
+                        <span className="font-mono-num text-[26px] font-semibold tracking-[-0.02em] text-[#141213]">
+                          {formatMoney(tier.monthlyMinorBDT, currency)}
+                        </span>
+                        <span className="text-[12.5px] text-[#6E6966]">/month</span>
+                      </div>
+                      <p className="mt-2 min-h-[36px] border-b border-[#E0DCD4] pb-3.5 text-[12.5px] text-[#504C4A]">
+                        {tier.limits}
+                      </p>
+
+                      <ul className="mt-4 space-y-2.5 text-[13px] text-[#2A2627]">
+                        {tier.includes.map((inc) => (
+                          <li key={inc} className="flex items-start gap-2">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" strokeWidth={2} />
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => jumpToContact(tier.name)}
+                      className={`nc-transition nc-btn-press mt-6 min-h-11 w-full rounded-xl text-[13.5px] font-semibold ${
+                        featured ? "nc-neu-accent text-[#141213]" : "nc-neu-btn text-[#141213]"
+                      }`}
+                    >
+                      Discuss {tier.name}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Concise 4-Row Plan Comparison Table */}
+            <div className="nc-neu-card mt-8 rounded-2xl p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-[16px] font-semibold text-[#141213]">
+                  Tier Comparison Summary
+                </h3>
+                <span className="text-[12.5px] text-[#6E6966]">All tiers include SSL, automated backups, and audit history</span>
+              </div>
+              <div className="nc-neu-table-wrap">
+                <table className="nc-neu-table text-[13px]">
+                  <thead>
+                    <tr>
+                      <th>Scope</th>
+                      <th>Starter</th>
+                      <th>Growth</th>
+                      <th>Professional</th>
+                      <th>Enterprise</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PLAN_SUMMARY.map((row) => (
+                      <tr key={row.capability}>
+                        <td className="font-medium text-[#141213]">{row.capability}</td>
+                        <td className="font-mono-num text-[12.5px] text-[#504C4A]">{row.starter}</td>
+                        <td className="font-mono-num text-[12.5px] text-[#504C4A]">{row.growth}</td>
+                        <td className="font-mono-num text-[12.5px] font-semibold text-[#9E5700]">{row.pro}</td>
+                        <td className="font-mono-num text-[12.5px] text-[#141213]">{row.enterprise}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-3 self-start rounded-xl border border-[#E3E0DB] bg-white/70 px-3 py-2 md:self-auto">
-            <span className="nc-text-xs font-medium text-[#55514F]">Show prices in</span>
-            <CurrencyPicker id="plans-currency" value={currency} onChange={setCurrency} />
-          </div>
-        </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((plan) => (
-            <article
-              key={plan.name}
-              className={`flex flex-col rounded-2xl border p-5 ${
-                plan.name === "Professional"
-                  ? "border-[#2D2829] bg-[#1C1819] text-[#F3EFEA] shadow-[0_18px_40px_-24px_rgba(20,17,18,0.65)]"
-                  : "border-[#E3E0DB] bg-white/80 text-[#1E1B1C]"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-[20px] font-semibold">{plan.name}</h3>
-                {plan.name === "Professional" && (
-                  <span className="rounded-full bg-[#F59626] px-2.5 py-1 nc-text-xs font-semibold text-[#1E1B1C]">Recommended</span>
+        </section>
+
+        {/* Section 6: Concise Governance & Trust Band */}
+        <GovernancePolicySection onOpenPolicy={(doc) => setPolicyDoc(doc)} />
+
+        {/* Section 7: Advisory Desk Walkthrough Form */}
+        <section id="contact" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
+          <div className="nc-container px-6 lg:px-10">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="nc-eyebrow text-[#9E5700]">Advisory Desk</p>
+                <h2 className="font-display nc-h2 mt-2 text-[#141213]">
+                  Schedule an executive walkthrough.
+                </h2>
+                <p className="mt-3 text-[14.5px] leading-relaxed text-[#504C4A]">
+                  Review your current sales channels, operations workflow, and rollout goals in a focused 45-minute working session.
+                </p>
+
+                <ul className="mt-6 space-y-2.5 border-t border-[#DFDBD3] pt-5 text-[13.5px] text-[#2A2627]">
+                  <li className="flex items-center gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
+                    <span>Tailored software and enablement scope</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
+                    <span>Live review of storefront, payment, and courier connectors</span>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
+                    <span>Immediate access to an isolated 24-hour trial sandbox</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="lg:col-span-7">
+                {submitted ? (
+                  <div className="nc-neu-card rounded-2xl p-8">
+                    <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1E8A5C]">Request confirmed</div>
+                    <h3 className="font-display mt-2 text-[20px] font-semibold text-[#141213]">
+                      Thank you, {lead.name}. Your walkthrough request is logged.
+                    </h3>
+                    <p className="mt-2 text-[14px] text-[#504C4A]">
+                      Our advisory team will follow up at <strong className="text-[#141213]">{lead.email}</strong> regarding the <strong className="text-[#141213]">{lead.planTier}</strong> tier.
+                    </p>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <button type="button" onClick={onTrySandbox} className="nc-neu-accent min-h-11 rounded-xl px-4 text-[13.5px] font-semibold text-[#141213]">
+                        Explore 24h sandbox
+                      </button>
+                      <button type="button" onClick={() => setSubmitted(false)} className="nc-neu-btn min-h-11 rounded-xl px-4 text-[13.5px] font-medium text-[#141213]">
+                        Submit another request
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={submitLead} className="nc-neu-card space-y-4 rounded-2xl p-6 lg:p-8">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="c-name" className="mb-1.5 block text-[13px] font-medium text-[#141213]">Full name *</label>
+                        <input
+                          id="c-name"
+                          required
+                          value={lead.name}
+                          onChange={(e) => setLead({ ...lead, name: e.target.value })}
+                          placeholder="Tariqul Islam"
+                          className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 text-[14px]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="c-email" className="mb-1.5 block text-[13px] font-medium text-[#141213]">Work email *</label>
+                        <input
+                          id="c-email"
+                          type="email"
+                          required
+                          value={lead.email}
+                          onChange={(e) => setLead({ ...lead, email: e.target.value })}
+                          placeholder="founder@company.com"
+                          className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 text-[14px]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div>
+                        <label htmlFor="c-phone" className="mb-1.5 block text-[13px] font-medium text-[#141213]">Phone / WhatsApp *</label>
+                        <input
+                          id="c-phone"
+                          required
+                          value={lead.phone}
+                          onChange={(e) => setLead({ ...lead, phone: e.target.value })}
+                          placeholder="+880 17XX XXXXXX"
+                          className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 text-[14px]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="c-biz" className="mb-1.5 block text-[13px] font-medium text-[#141213]">Organization *</label>
+                        <input
+                          id="c-biz"
+                          required
+                          minLength={2}
+                          value={lead.businessName}
+                          onChange={(e) => setLead({ ...lead, businessName: e.target.value })}
+                          placeholder="Company name"
+                          className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 text-[14px]"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="c-tier" className="mb-1.5 block text-[13px] font-medium text-[#141213]">Primary interest</label>
+                        <select
+                          id="c-tier"
+                          value={lead.planTier}
+                          onChange={(e) => setLead({ ...lead, planTier: e.target.value })}
+                          className="nc-neu-input min-h-11 w-full rounded-xl px-3 text-[14px]"
+                        >
+                          <option value="Starter">Starter</option>
+                          <option value="Growth">Growth</option>
+                          <option value="Professional">Professional</option>
+                          <option value="Enterprise">Enterprise</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="c-notes" className="mb-1.5 block text-[13px] font-medium text-[#141213]">
+                        Brief notes
+                      </label>
+                      <textarea
+                        id="c-notes"
+                        rows={3}
+                        required
+                        value={lead.notes}
+                        onChange={(e) => setLead({ ...lead, notes: e.target.value })}
+                        placeholder="Share your target markets, sales channels, or enablement goals..."
+                        className="nc-neu-input w-full rounded-xl p-3.5 text-[14px]"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <span className="text-[12.5px] text-[#6E6966]">Direct advisory response · No spam.</span>
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 rounded-xl px-6 text-[14px] font-semibold text-[#141213] disabled:opacity-60"
+                      >
+                        {submitting ? "Submitting..." : "Request walkthrough"}
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
-              <div className={`mt-4 font-mono-num text-[25px] font-semibold ${plan.name === "Professional" ? "text-[#F59626]" : "text-[#A85F00]"}`}>
-                {formatMoney(plan.price, currency)}
-                <span className={`ml-1 text-[12px] font-medium ${plan.name === "Professional" ? "text-[#B5AEA7]" : "text-[#6B6C6E]"}`}>/mo</span>
-              </div>
-              <p className={`mt-1 nc-text-xs ${plan.name === "Professional" ? "text-[#B5AEA7]" : "text-[#8E8780]"}`}>Billed monthly · cancel anytime</p>
-              <p className={`mt-4 min-h-[3.5rem] nc-body-sm ${plan.name === "Professional" ? "text-[#D4CEC8]" : "text-[#55514F]"}`}>{plan.limits}</p>
-              <p className={`mt-3 border-t pt-3 nc-text-xs ${plan.name === "Professional" ? "border-white/10 text-[#D4CEC8]" : "border-[#E3E0DB] text-[#6B6C6E]"}`}>{plan.tagline}</p>
-              <ul className={`mt-4 grid flex-1 content-start gap-2.5 border-t pt-4 nc-body-sm ${plan.name === "Professional" ? "border-white/10 text-[#E8E1DB]" : "border-[#E3E0DB] text-[#55514F]"}`}>
-                {plan.includes.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${plan.name === "Professional" ? "text-[#F59626]" : "text-[#1E8A5C]"}`} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <a
-                href="#contact"
-                onClick={() => setForm((current) => ({ ...current, planTier: plan.name }))}
-                className={`nc-transition mt-5 inline-flex min-h-11 items-center justify-center rounded-lg px-3 nc-btn-label font-semibold ${
-                  plan.name === "Professional"
-                    ? "bg-[#F59626] text-[#1E1B1C] hover:bg-[#FFAA43]"
-                    : "nc-neu-btn text-[#1E1B1C]"
-                }`}
-              >
-                Request this plan <ArrowRight className="ml-2 h-4 w-4" />
-              </a>
-            </article>
-          ))}
-        </div>
-        <p className="mt-5 nc-text-xs text-[#8E8780]">
-          All prices are in BDT per month and converted for display. Merchant Club membership is ৳2,500/month or regional equivalent; included with Professional.
-        </p>
-      </section>
-
-      <section id="contact" className="scroll-mt-24 bg-[#FAF8F5] text-[#1E1B1C]">
-        <div className="mx-auto grid nc-container gap-10 px-5 py-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14 lg:px-8 lg:py-16">
-          <div>
-            <div className="nc-eyebrow text-[#A85F00]">Talk to a NineCube advisor</div>
-            <h2 className="font-display nc-h2 mt-2">Let’s map your commerce stack.</h2>
-            <p className="mt-4 max-w-[54ch] nc-lead text-[#55514F]">
-              Tell us what you want to connect, launch or fix. We’ll shape a practical next step with a clear scope and honest pricing.
-            </p>
-            <ul className="mt-6 grid gap-3 nc-body-sm text-[#55514F]">
-              <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" /> 45-minute live architecture and pricing walkthrough</li>
-              <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" /> Connects WooCommerce, SSLCommerz, Stripe and Steadfast</li>
-              <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" /> Every submission recorded in service_requests and audit_logs</li>
-              <li className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" /> 24-hour sandbox available before you commit</li>
-            </ul>
-            <div className="mt-7 rounded-xl border border-[#E3E0DB] bg-white/80 p-4">
-              <div className="nc-eyebrow text-[#8E8780]">Prefer to talk now?</div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 nc-body-sm font-medium text-[#1E1B1C]">
-                <a className="hover:text-[#A85F00]" href="mailto:hello@ninecubedigital.com">hello@ninecubedigital.com</a>
-                <a className="font-mono-num hover:text-[#A85F00]" href="tel:+8809610000000">+880 9610 000 000</a>
-              </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-[#E3E0DB] bg-white p-5 shadow-[0_18px_42px_-30px_rgba(30,27,28,0.35)] sm:p-7">
-            {contactDone ? (
-              <div role="status" aria-live="polite">
-                <h3 className="text-[20px] font-semibold">Request received.</h3>
-                <p className="mt-2 text-[14px] text-[#55514F]">
-                  Reference: <span className="font-mono-num text-[#A85F00]">{contactDone}</span>
-                </p>
-                <button type="button" onClick={() => setContactDone(null)} className="nc-neu-accent nc-transition mt-5 min-h-11 rounded-lg px-4 font-semibold text-[#1E1B1C]">
-                  Send another request
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={submitContact} className="grid gap-3 sm:grid-cols-2">
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F]">
-                  Your name
-                  <input required minLength={2} autoComplete="name" placeholder="Amina Chowdhury" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="nc-field rounded-lg border border-[#D9D5D0] bg-white text-[#1E1B1C] placeholder:text-[#8E8780]" />
-                </label>
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F]">
-                  Business name
-                  <input required minLength={2} autoComplete="organization" placeholder="Your business" value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="nc-field rounded-lg border border-[#D9D5D0] bg-white text-[#1E1B1C] placeholder:text-[#8E8780]" />
-                </label>
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F]">
-                  Email
-                  <input required type="email" autoComplete="email" placeholder="you@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="nc-field rounded-lg border border-[#D9D5D0] bg-white text-[#1E1B1C] placeholder:text-[#8E8780]" />
-                </label>
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F]">
-                  Phone / WhatsApp
-                  <input required minLength={5} autoComplete="tel" placeholder="+880 1711 000000" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="nc-field rounded-lg border border-[#D9D5D0] bg-white text-[#1E1B1C] placeholder:text-[#8E8780]" />
-                </label>
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F]">
-                  Interested tier
-                  <select value={form.planTier} onChange={(e) => setForm({ ...form, planTier: e.target.value })} className="nc-field rounded-lg border border-[#D9D5D0] bg-white text-[#1E1B1C]">
-                    {PLANS.map((plan) => <option key={plan.name}>{plan.name}</option>)}
-                  </select>
-                  <span className="nc-text-xs text-[#8E8780]">Merchant Club applications: choose Professional and note “Merchant Club” below.</span>
-                </label>
-                <label className="grid gap-1 text-[12px] font-medium text-[#55514F] sm:col-span-2">
-                  What do you want to connect, launch or fix?
-                  <textarea required minLength={4} rows={4} placeholder="e.g. Connect WooCommerce and Steadfast, add the Layer 4 cockpit, and set up Merchant Club sourcing." value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="rounded-lg border border-[#D9D5D0] bg-white px-3 py-2 text-[14px] text-[#1E1B1C] placeholder:text-[#8E8780]" />
-                </label>
-                <div className="flex flex-col-reverse items-start justify-between gap-3 pt-1 sm:col-span-2 sm:flex-row sm:items-center">
-                  <span className="nc-body-sm text-[#55514F]">Zero obligation. Response within one business day.</span>
-                  <button type="submit" disabled={submitting} className="nc-neu-accent nc-transition min-h-11 w-full rounded-lg px-4 font-semibold text-[#1E1B1C] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-                    {submitting ? "Sending request..." : "Submit walkthrough request"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
+
+      {/* Multi-Column Corporate Footer */}
       <footer className="border-t border-white/10 bg-[#141112] text-[#F3EFEA]">
-        <div className="mx-auto grid nc-container gap-9 px-5 py-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr] lg:gap-8 lg:px-8 lg:py-10">
-          <div>
-            <a href="#top" className="inline-flex items-center gap-2 text-[#F3EFEA] no-underline">
-              <CubeMark size={30} />
-              <span className="flex flex-col leading-none">
-                <span className="nc-brand font-semibold tracking-[-0.02em]">NineCube Digital</span>
-                <span className="mt-1 nc-brand-sub font-medium uppercase tracking-[0.16em] text-[#B5AEA7]">Enablement · CMP · Club</span>
-              </span>
-            </a>
-            <p className="mt-3 max-w-[42ch] nc-body-sm text-[#B5AEA7]">
-              International business enablement, a 4-layer Commerce Management Platform, and a verified B2B Merchant Club across six regions.
-            </p>
-            <form action="mailto:hello@ninecubedigital.com" method="post" encType="text/plain" className="mt-4 flex max-w-[340px] gap-1.5">
-              <label htmlFor="operator-brief-email" className="sr-only">Email for operator briefs</label>
-              <input id="operator-brief-email" name="Email" type="email" required placeholder="Email for operator briefs" className="nc-field-sm min-w-0 flex-1 rounded-lg border border-white/10 bg-[#211C1D] text-[#F3EFEA] placeholder:text-[#8E8780]" />
-              <button type="submit" aria-label="Request operator briefs by email" className="nc-neu-accent nc-transition inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#1E1B1C]">
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </form>
+        <div className="nc-container px-6 py-14 lg:px-10">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
+            {/* Column 1: Brand & Executive Brief */}
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-2.5">
+                <CubeMark size={26} darkPanel />
+                <div>
+                  <div className="font-display text-[15.5px] font-semibold tracking-[-0.02em] text-[#F3EFEA]">
+                    NineCube Digital
+                  </div>
+                  <div className="text-[11.5px] text-[#8E8780]">
+                    Business Enablement · CMP · Merchant Club
+                  </div>
+                </div>
+              </div>
+              <p className="mt-4 max-w-[36ch] text-[13.5px] leading-relaxed text-[#B5AEA7]">
+                Unified commerce software, scoped enablement services, and verified cross-border B2B trade for growing businesses.
+              </p>
+
+              <form onSubmit={handleFooterBrief} className="mt-5 flex max-w-[340px] gap-2">
+                <label htmlFor="footer-brief-email" className="sr-only">Work email for executive brief</label>
+                <input
+                  id="footer-brief-email"
+                  type="email"
+                  required
+                  value={briefEmail}
+                  onChange={(e) => setBriefEmail(e.target.value)}
+                  placeholder="Work email for brief"
+                  className="nc-neu-dark-inset min-h-10 flex-1 rounded-xl px-3 text-[13px] text-[#F3EFEA] placeholder:text-[#8E8780]"
+                />
+                <button
+                  type="submit"
+                  className="nc-neu-accent nc-transition min-h-10 shrink-0 rounded-xl px-3.5 text-[13px] font-semibold text-[#141112]"
+                >
+                  Request
+                </button>
+              </form>
+            </div>
+
+            {/* Column 2: Platform */}
+            <div className="lg:col-span-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#8E8780]">Platform</h3>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#B5AEA7]">
+                <li><a href="#how-it-works" className="nc-transition hover:text-[#F3EFEA]">How It Works</a></li>
+                <li><a href="#platform" className="nc-transition hover:text-[#F3EFEA]">4-Layer Platform</a></li>
+                <li><a href="#governance" className="nc-transition hover:text-[#F3EFEA]">Governance &amp; Trust</a></li>
+                <li>
+                  <a href="/shop/dhaka-thread" target="_blank" rel="noreferrer" className="nc-transition hover:text-[#F3EFEA]">
+                    Live Demo Shop
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Solutions */}
+            <div className="lg:col-span-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#8E8780]">Solutions</h3>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#B5AEA7]">
+                <li><a href="#solutions" className="nc-transition hover:text-[#F3EFEA]">8 Software Modules</a></li>
+                <li><a href="#solutions" className="nc-transition hover:text-[#F3EFEA]">14 Enablement Services</a></li>
+                <li><a href="#club" className="nc-transition hover:text-[#F3EFEA]">Merchant Club</a></li>
+                <li><a href="#plans" className="nc-transition hover:text-[#F3EFEA]">Bundled Plans</a></li>
+              </ul>
+            </div>
+
+            {/* Column 4: Client Access */}
+            <div className="lg:col-span-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#8E8780]">Client Access</h3>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] text-[#B5AEA7]">
+                <li>
+                  <button type="button" onClick={onGoLogin} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Workspace Login
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={onTrySandbox} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    24-Hour Sandbox
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => jumpToContact()} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Talk to NineCube
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => jumpToContact("Professional", "Applying for Merchant Club verification. ")} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Apply to Club
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 5: Policy & Trust */}
+            <div className="lg:col-span-2">
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#8E8780]">Policy &amp; Trust</h3>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-[#B5AEA7]">
+                <li>
+                  <button type="button" onClick={() => setPolicyDoc("rbac")} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Access &amp; Roles Policy
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setPolicyDoc("ledger")} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Records &amp; Currency
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => setPolicyDoc("privacy")} className="nc-transition text-left hover:text-[#F3EFEA]">
+                    Data &amp; Trade Policy
+                  </button>
+                </li>
+                <li><a href="#governance" className="nc-transition hover:text-[#F3EFEA]">Trust Overview</a></li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <h2 className="nc-eyebrow text-[#F59626]">Solutions</h2>
-            <nav aria-label="Solutions footer navigation" className="mt-3 grid gap-2 nc-body-sm text-[#D4CEC8]">
-              <a className="hover:text-[#F59626]" href="#demo">8 SaaS modules</a>
-              <a className="hover:text-[#F59626]" href="#demo">14 done-for-you services</a>
-              <a className="hover:text-[#F59626]" href="#platform">4-layer CMP</a>
-              <a className="hover:text-[#F59626]" href="#plans">Bundled plans</a>
-            </nav>
-          </div>
-          <div>
-            <h2 className="nc-eyebrow text-[#F59626]">Platform</h2>
-            <nav aria-label="Platform footer navigation" className="mt-3 grid gap-2 nc-body-sm text-[#D4CEC8]">
-              <a className="hover:text-[#F59626]" href="#platform">Commerce flow</a>
-              <a className="hover:text-[#F59626]" href="#platform">Layer 3 connectors</a>
-              <a className="hover:text-[#F59626]" href="#platform">5-role RBAC gate</a>
-              <a className="hover:text-[#F59626]" href="#platform">24-hour sandbox</a>
-            </nav>
-          </div>
-          <div>
-            <h2 className="nc-eyebrow text-[#F59626]">Network</h2>
-            <nav aria-label="Network footer navigation" className="mt-3 grid gap-2 nc-body-sm text-[#D4CEC8]">
-              <a className="hover:text-[#F59626]" href="#club">Merchant Club</a>
-              <a className="hover:text-[#F59626]" href="/shop/dhaka-thread">Live demo storefront</a>
-              <a className="hover:text-[#F59626]" href="/shop/dhaka-thread">Open the shop</a>
-              <a className="hover:text-[#F59626]" href="#contact">Book a walkthrough</a>
-            </nav>
-          </div>
-          <div>
-            <h2 className="nc-eyebrow text-[#F59626]">Markets</h2>
-            <p className="mt-3 nc-body-sm text-[#D4CEC8]">Bangladesh · UAE / GCC · South Asia · Europe · North America · Singapore</p>
-            <p className="mt-2 font-mono-num nc-text-xs font-semibold tracking-[0.03em] text-[#F59626]">BDT · USD · AED · GBP · EUR · SGD</p>
-          </div>
-        </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex nc-container flex-col gap-3 px-5 py-4 nc-text-xs text-[#8E8780] sm:flex-row sm:items-center sm:justify-between lg:px-8">
-            <span>© {new Date().getFullYear()} NineCube Digital. All rights reserved.</span>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>Privacy</span>
-              <span>Terms</span>
-              <span>Shipping &amp; returns</span>
-              <span className="inline-flex items-center gap-1 text-[#4CC38A]"><Check className="h-3.5 w-3.5" /> Secure checkout</span>
+
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[12.5px] text-[#8E8780] sm:flex-row sm:items-center">
+            <div>© {new Date().getFullYear()} NineCube Digital. South Asia · GCC · Europe · North America · ASEAN.</div>
+            <div className="font-mono-num text-[12px] text-[#B5AEA7]">
+              BDT · USD · AED · GBP · EUR · SGD
             </div>
           </div>
         </div>
       </footer>
-    </div>
-  );
-}
 
-function CurrencyPicker({
-  id,
-  value,
-  onChange
-}: {
-  id: string;
-  value: CurrencyCode;
-  onChange: (currency: CurrencyCode) => void;
-}) {
-  return (
-    <>
-      <label htmlFor={id} className="sr-only">Display currency</label>
-      <select
-        id={id}
-        aria-label="Display currency"
-        value={value}
-        onChange={(e) => onChange(e.target.value as CurrencyCode)}
-        className="nc-neu-inset nc-nav-control cursor-pointer rounded-lg bg-transparent px-2.5 nc-btn-label font-semibold text-[#1E1B1C]"
-      >
-        {Object.keys(CURRENCIES).map((currency) => (
-          <option key={currency} value={currency}>{currency}</option>
-        ))}
-      </select>
-    </>
+      <PolicyBriefModal
+        activeDoc={policyDoc}
+        onClose={() => setPolicyDoc(null)}
+        onSwitchDoc={(doc) => setPolicyDoc(doc)}
+      />
+    </div>
   );
 }

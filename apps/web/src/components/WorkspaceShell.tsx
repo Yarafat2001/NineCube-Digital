@@ -228,9 +228,9 @@ export function WorkspaceShell({
   );
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden text-[#1E1B1C]">
+    <div className="nc-print-shell flex h-dvh flex-col overflow-hidden text-[#1E1B1C]">
       {/* Static 64px Smoked Glass Topbar */}
-      <header className="nc-glass-dark z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-b-[#F59626] px-4 text-[#F3EFEA] lg:px-6">
+      <header className="no-print nc-glass-dark z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b-2 border-b-[#F59626] px-4 text-[#F3EFEA] lg:px-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -300,9 +300,9 @@ export function WorkspaceShell({
       </header>
 
       {/* Static Sidebar + Dynamic Scrolling Page Container */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="nc-print-body flex min-h-0 flex-1 overflow-hidden">
         <aside
-          className={`nc-glass-light nc-thin-scroll hidden h-full shrink-0 flex-col justify-between overflow-y-auto rounded-none border-y-0 border-l-0 transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
+          className={`no-print nc-glass-light nc-thin-scroll hidden h-full shrink-0 flex-col justify-between overflow-y-auto rounded-none border-y-0 border-l-0 transition-[width] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
             collapsed ? "w-16 px-2 py-3.5" : "w-60 p-4"
           }`}
         >
@@ -371,7 +371,7 @@ export function WorkspaceShell({
           )}
         </aside>
 
-        <main ref={mainRef} className="nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-16 pt-6 sm:px-7">
+        <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-16 pt-6 sm:px-7">
           <div className="mx-auto w-full max-w-[1440px]">
             {children}
           </div>
@@ -393,7 +393,7 @@ export function WorkspaceShell({
       {/* Static Mobile Bottom Frosted Glass Dock (>=44px tap targets, all role-permitted items reachable) */}
       <nav
         aria-label="Mobile workspace navigation"
-        className="nc-glass-light z-30 flex shrink-0 items-center gap-1 overflow-x-auto rounded-none border-x-0 border-b-0 px-2 py-1.5 md:hidden"
+        className="no-print nc-glass-light z-30 flex shrink-0 items-center gap-1 overflow-x-auto rounded-none border-x-0 border-b-0 px-2 py-1.5 md:hidden"
       >
         {visibleItems.map((item) => {
           const active = page === item.id;

@@ -1,0 +1,242 @@
+/* ==========================================================================
+   NineCube Digital — Dedicated Printer-Friendly Stylesheet
+   Formats Invoices & Immutable Audit Reports cleanly for physical output
+   using the .no-print and .print-only-sheet classes.
+   ========================================================================== */
+
+/* Elements visible only on physical print / Save-to-PDF */
+.print-only-meta {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 16mm 14mm;
+}
+
+@media print {
+  /* 1. Reset document & viewport locks so multi-page reports never clip */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 10pt !important;
+    line-height: 1.45 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Unlock flex/scroll workspace containers */
+  .nc-print-shell,
+  .nc-print-body,
+  .nc-print-main {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* 2. Suppress all non-printable UI chrome */
+  .no-print,
+  button.no-print,
+  nav.no-print,
+  aside.no-print,
+  header.no-print,
+  footer.no-print,
+  [role="tooltip"],
+  .nc-print-overlay {
+    display: none !important;
+  }
+
+  /* 3. Modal Isolation: When an invoice or report modal contains .print-only-sheet,
+        hide the background #root app and render the dialog as a clean full-page sheet */
+  body:has([role="dialog"] .print-only-sheet) #root {
+    display: none !important;
+  }
+
+  [role="dialog"]:has(.print-only-sheet) {
+    position: static !important;
+    inset: auto !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Hide the interactive modal title/close header inside printable dialogs */
+  [role="dialog"]:has(.print-only-sheet) .nc-modal-chrome {
+    display: none !important;
+  }
+
+  /* 4. Reveal print-only letterheads & certification footers */
+  .print-only-meta {
+    display: block !important;
+  }
+
+  /* 5. Core .print-only-sheet surface formatting */
+  .print-only-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .print-only-sheet h1,
+  .print-only-sheet h2,
+  .print-only-sheet h3 {
+    color: #111111 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-only-sheet p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* 6. Professional physical table formatting (Invoices & Audit Reports) */
+  .print-only-sheet .nc-neu-table-wrap,
+  .print-only-sheet .overflow-x-auto {
+    overflow: visible !important;
+    border: 1px solid #d4d4d4 !important;
+    border-radius: 4px !important;
+    background: #ffffff !important;
+  }
+
+  .print-only-sheet table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 9pt !important;
+    color: #111111 !important;
+  }
+
+  .print-only-sheet thead {
+    display: table-header-group;
+  }
+
+  .print-only-sheet tfoot {
+    display: table-footer-group;
+  }
+
+  .print-only-sheet tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-only-sheet thead th {
+    background: #f4f4f4 !important;
+    color: #222222 !important;
+    font-weight: 600 !important;
+    font-size: 8.5pt !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 7px 8px !important;
+    border-bottom: 1.5px solid #222222 !important;
+    white-space: nowrap;
+  }
+
+  .print-only-sheet tbody td {
+    padding: 7px 8px !important;
+    border-bottom: 1px solid #e2e2e2 !important;
+    color: #111111 !important;
+    vertical-align: top !important;
+  }
+
+  .print-only-sheet tbody tr:nth-child(even) td {
+    background: #fafafa !important;
+  }
+
+  /* Ensure audit JSON diffs & long descriptions wrap instead of truncating on paper */
+  .print-only-sheet .print-wrap {
+    max-width: none !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  /* Keep summary totals, invoice headers & certification footers intact */
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Crisp corporate letterhead border & status pill on paper */
+  .print-letterhead {
+    border-bottom: 2px solid #141213 !important;
+    padding-bottom: 10pt !important;
+    margin-bottom: 14pt !important;
+  }
+
+  .print-status-badge {
+    display: inline-block !important;
+    border: 1px solid #222222 !important;
+    border-radius: 3px !important;
+    padding: 1.5pt 6pt !important;
+    font-size: 8.5pt !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #111111 !important;
+    background: #f4f4f4 !important;
+  }
+
+  .print-totals-box {
+    border-top: 1.5px solid #141213 !important;
+    padding-top: 10pt !important;
+    margin-top: 12pt !important;
+  }
+
+  .print-footer-note {
+    margin-top: 18pt !important;
+    padding-top: 8pt !important;
+    border-top: 1px solid #cccccc !important;
+    font-size: 8pt !important;
+    color: #555555 !important;
+  }
+
+  /* Clean link presentation on paper */
+  .print-only-sheet a {
+    color: #111111 !important;
+    text-decoration: none !important;
+  }
+}

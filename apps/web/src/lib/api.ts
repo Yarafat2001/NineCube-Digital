@@ -41,14 +41,38 @@ export function formatDate(isoOrDate?: string | null): string {
   return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+const TOKEN_STORAGE_KEY = "nc_session_token";
+
+function getStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors in restricted contexts
+  }
+}
+
 export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(path, {
     credentials: "include",
+    ...init,
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {})
-    },
-    ...init
+    }
   });
   const text = await res.text();
   let data: any = {};
@@ -57,8 +81,52 @@ export async function api<T = any>(path: string, init?: RequestInit): Promise<T>
   } catch {
     data = { raw: text };
   }
+  if (path === "/api/auth/logout") {
+    setStoredToken(null);
+  } else if (res.ok && typeof data?.token === "string") {
+    setStoredToken(data.token);
+  }
   if (!res.ok) {
+    if (res.status === 401 && path === "/api/auth/me") {
+      setStoredToken(null);
+    }
     throw new Error(data?.error || `Request failed (${res.status})`);
   }
   return data as T;
+}
+
+export interface BillingSettings {
+  legalName: string;
+  taxId: string;
+  invoicePrefix: string;
+  defaultDueDays: number;
+  footerNote: string;
+}
+
+export async function downloadCsv(path: string, filename: string): Promise<void> {
+  const token = getStoredToken();
+  const res = await fetch(path, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let message = `Export failed (${res.status})`;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.error) message = parsed.error;
+    } catch {
+      // keep fallback error
+    }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }

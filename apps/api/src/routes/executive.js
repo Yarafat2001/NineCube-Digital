@@ -204,8 +204,7 @@ export function registerExecutiveRoutes(app, db) {
   });
 
   app.post("/api/connectors/:provider/disconnect", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
-    const con = (await db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.params.provider, req.auth.tenantId));
-    const row = con || (await db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, req.params.provider));
+    const row = (await db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, req.params.provider));
     if (!row) return reply.code(404).send({ error: "Connector not found" });
     (await db.prepare("UPDATE connectors SET status = 'Disconnected' WHERE id = ?").run(row.id));
     await writeAuditLog(db, {
@@ -233,7 +232,7 @@ export function registerExecutiveRoutes(app, db) {
     `).all(tid));
     const projects = (await db.prepare("SELECT * FROM projects WHERE tenant_id = ? ORDER BY created_at DESC").all(tid));
     const executiveOrders = (await db.prepare("SELECT * FROM executive_orders WHERE tenant_id = ? ORDER BY created_at DESC").all(tid));
-    const alerts = buildAttentionAlerts(db, tid);
+    const alerts = await buildAttentionAlerts(db, tid);
     const depts = await computeDepartments(db, tid);
 
     const settledOrders = (await db.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ? AND payment_status = 'Paid'").get(tid)).c;
@@ -359,7 +358,7 @@ export function registerExecutiveRoutes(app, db) {
         WHERE tenant_id = ? AND user_id = ?
         ORDER BY created_at DESC
         LIMIT ?
-      ) ORDER BY created_at ASC
+      ) AS recent_messages ORDER BY created_at ASC
     `).all(req.auth.tenantId, req.auth.userId, limit));
 
     return {

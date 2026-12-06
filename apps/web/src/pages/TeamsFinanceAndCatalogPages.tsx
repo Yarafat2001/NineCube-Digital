@@ -11,6 +11,7 @@ import {
   Loader2,
   PackageSearch,
   Plug,
+  Printer,
   Receipt,
   Search,
   Send,
@@ -21,7 +22,7 @@ import {
   Wallet,
   type LucideIcon
 } from "lucide-react";
-import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
+import { api, AuthUser, CurrencyCode, downloadCsv, formatDate, formatMoney } from "../lib/api";
 import {
   canAccessWorkspaceRoute,
   formatGuideTime,
@@ -33,6 +34,14 @@ import {
   workspaceWelcome
 } from "../lib/guide";
 import { CubeMark, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+import {
+  DepartmentDetailSkeleton,
+  ListRowsSkeleton,
+  MoneyProfitSkeleton,
+  SkeletonBar,
+  SolutionsCardsSkeleton,
+  TableRowsSkeleton
+} from "../components/Skeletons";
 
 function kpiStatus(actual: number, target: number, lowerIsBetter: boolean) {
   const ratio = lowerIsBetter ? target / Math.max(actual, 0.0001) : actual / Math.max(target, 0.0001);
@@ -54,6 +63,7 @@ export function TeamsBudgetsPage({
   onToast: (msg: string) => void;
 }) {
   const [depts, setDepts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState("sales");
   const [expOpen, setExpOpen] = useState(false);
   const [projOpen, setProjOpen] = useState(false);
@@ -64,10 +74,14 @@ export function TeamsBudgetsPage({
   const [projForm, setProjForm] = useState({ name: "", description: "", ownerName: "", budgetMinor: 25000, dueDate: today, status: "In progress" });
   const [kpiVal, setKpiVal] = useState(0);
 
-  const load = () => {
-    api("/api/departments").then((r) => setDepts(r.departments || [])).catch((e) => onToast(e.message));
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    api("/api/departments")
+      .then((r) => setDepts(r.departments || []))
+      .catch((e) => onToast(e.message))
+      .finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
 
   const current = depts.find((d) => d.id === selectedId) || depts[0];
 
@@ -141,32 +155,43 @@ export function TeamsBudgetsPage({
         />
       )}
 
-      {/* 7-Department Matrix (replaces 7 duplicate card blocks) */}
-      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13.5px]">
-            <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-              <tr><th className="py-2.5 pr-3">Department</th><th className="py-2.5 pr-3 text-right">Budget</th><th className="py-2.5 pr-3 text-right">Spent</th><th className="py-2.5 pr-3">Utilization</th><th className="py-2.5 text-right">Projects</th></tr>
+      {/* 7-Department Matrix */}
+      <div className="nc-neu-card rounded-2xl p-5">
+        <div className="nc-neu-table-wrap">
+          <table className="nc-neu-table text-[13.5px]">
+            <thead>
+              <tr><th>Department</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th>Utilization</th><th className="text-right">Projects</th></tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E0DB]">
-              {depts.map((d) => {
+            <tbody>
+              {loading ? (
+                <TableRowsSkeleton
+                  rows={7}
+                  columns={[
+                    { width: "w-32", subWidth: "w-56" },
+                    { width: "w-24", align: "right" },
+                    { width: "w-24", align: "right" },
+                    { width: "w-28" },
+                    { width: "w-10", align: "right" }
+                  ]}
+                />
+              ) : depts.map((d) => {
                 const pct = d.budgetMinor > 0 ? Math.min(100, Math.round((d.spentMinor / d.budgetMinor) * 100)) : 0;
                 const active = current?.id === d.id;
                 return (
-                  <tr key={d.id} onClick={() => setSelectedId(d.id)} className={`cursor-pointer transition-colors ${active ? "bg-[#FFF3E3]/70" : "hover:bg-[#F7F5F2]"}`}>
-                    <td className="py-3 pr-3 font-medium">
-                      <span className={active ? "border-l-2 border-[#F59626] pl-2 font-semibold text-[#1E1B1C]" : ""}>{d.name}</span>
+                  <tr key={d.id} onClick={() => setSelectedId(d.id)} className={`cursor-pointer ${active ? "bg-[#FFF3E3]/70" : ""}`}>
+                    <td className="font-medium">
+                      <span className={active ? "font-semibold text-[#9E5700]" : ""}>{d.name}</span>
                       <div className="text-[12px] text-[#6B6C6E]">{d.summary}</div>
                     </td>
-                    <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right">{formatMoney(d.budgetMinor, currency)}</td>
-                    <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right">{formatMoney(d.spentMinor, currency)}</td>
-                    <td className="py-3 pr-3">
+                    <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(d.budgetMinor, currency)}</td>
+                    <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(d.spentMinor, currency)}</td>
+                    <td>
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-[#EFECE7]"><div className={`h-full ${pct >= 100 ? "bg-[#C24444]" : "bg-[#F59626]"}`} style={{ width: `${pct}%` }} /></div>
+                        <div className="nc-neu-inset h-2 w-24 overflow-hidden rounded-full"><div className={`h-full ${pct >= 100 ? "bg-[#C24444]" : "bg-[#F59626]"}`} style={{ width: `${pct}%` }} /></div>
                         <span className="font-mono-num text-[12px]">{pct}%</span>
                       </div>
                     </td>
-                    <td className="font-mono-num py-3 text-right">{d.projectCount}</td>
+                    <td className="font-mono-num text-right">{d.projectCount}</td>
                   </tr>
                 );
               })}
@@ -175,17 +200,19 @@ export function TeamsBudgetsPage({
         </div>
       </div>
 
-      {current && (
+      {loading ? (
+        <DepartmentDetailSkeleton />
+      ) : current && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+          <div className="nc-neu-card space-y-4 rounded-2xl p-5 lg:col-span-6">
             <div className="flex items-center justify-between">
               <h2 className="text-[17px] font-semibold">{current.name} · Budget &amp; Spending</h2>
-              <button type="button" onClick={() => setExpOpen(true)} className="min-h-10 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">+ Record expense</button>
+              <button type="button" onClick={() => setExpOpen(true)} className="nc-neu-btn min-h-10 rounded-xl px-3 text-[12.5px] font-medium">+ Record expense</button>
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Budget</div><div className="font-mono-num font-semibold">{formatMoney(current.budgetMinor, currency)}</div></div>
-              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Spent</div><div className="font-mono-num font-semibold">{formatMoney(current.spentMinor, currency)}</div></div>
-              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Remaining</div><div className="font-mono-num font-semibold">{formatMoney(current.remainingMinor, currency)}</div></div>
+              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Budget</div><div className="font-mono-num font-semibold">{formatMoney(current.budgetMinor, currency)}</div></div>
+              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Spent</div><div className="font-mono-num font-semibold">{formatMoney(current.spentMinor, currency)}</div></div>
+              <div className="nc-neu-inset rounded-xl p-3"><div className="text-[12px] text-[#6B6C6E]">Remaining</div><div className="font-mono-num font-semibold">{formatMoney(current.remainingMinor, currency)}</div></div>
             </div>
 
             <div className="divide-y divide-[#E3E0DB] text-[13px]">
@@ -198,7 +225,7 @@ export function TeamsBudgetsPage({
             </div>
           </div>
 
-          <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+          <div className="nc-neu-card space-y-4 rounded-2xl p-5 lg:col-span-6">
             <h2 className="text-[17px] font-semibold">KPIs (direction-aware)</h2>
             <div className="space-y-3">
               {current.kpis.map((k: any) => {
@@ -320,7 +347,7 @@ export function MoneyProfitPage({
   }
 
   if (err) return <div className="rounded-xl border border-[#C24444]/30 bg-[#FCEBEB] p-6 text-[#C24444]">{err}</div>;
-  if (!data) return <div className="py-12 text-center text-[#6B6C6E]">Loading SQL financial ledger...</div>;
+  if (!data) return <MoneyProfitSkeleton />;
 
   const totalDeptSpend = data.departmentSpend.reduce((s: number, d: any) => s + d.spentMinor, 0) || 1;
 
@@ -331,9 +358,13 @@ export function MoneyProfitPage({
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Money &amp; Profit</h1>
           <p className="mt-1 text-[14px] text-[#55514F]">Live SQL minor-unit ledger reconciled with settled invoices and storefront checkout.</p>
         </div>
-        <a href="/api/finance/export.csv" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]">
+        <button
+          type="button"
+          onClick={() => downloadCsv("/api/finance/export.csv", "ninecube-ledger.csv").catch((e) => onToast(e.message))}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+        >
           <Download className="h-4 w-4" /> Export CSV
-        </a>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -361,33 +392,33 @@ export function MoneyProfitPage({
           </div>
         </div>
 
-        <form onSubmit={saveTxn} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-5">
+        <form onSubmit={saveTxn} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-5">
           <h2 className="text-[16px] font-semibold">Record ledger entry</h2>
           <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="tx-t" className="mb-1 block text-[12.5px] font-medium">Type</label><select id="tx-t" value={form.entryType} onChange={(e) => setForm({ ...form, entryType: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-2.5"><option value="expense">Expense</option><option value="income">Income</option></select></div>
-            <div><label htmlFor="tx-d" className="mb-1 block text-[12.5px] font-medium">Department</label><select id="tx-d" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-2.5">{data.departmentSpend.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+            <div><label htmlFor="tx-t" className="mb-1 block text-[12.5px] font-medium">Type</label><select id="tx-t" value={form.entryType} onChange={(e) => setForm({ ...form, entryType: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-2.5"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+            <div><label htmlFor="tx-d" className="mb-1 block text-[12.5px] font-medium">Department</label><select id="tx-d" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-2.5">{data.departmentSpend.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
           </div>
-          <div><label htmlFor="tx-desc" className="mb-1 block text-[12.5px] font-medium">Description</label><input id="tx-desc" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Courier settlement / supplies" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="tx-desc" className="mb-1 block text-[12.5px] font-medium">Description</label><input id="tx-desc" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Courier settlement / supplies" className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label htmlFor="tx-a" className="mb-1 block text-[12.5px] font-medium">Amount (BDT)</label><input id="tx-a" type="number" min="1" required value={form.amountMinor} onChange={(e) => setForm({ ...form, amountMinor: Number(e.target.value) })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-            <div><label htmlFor="tx-dt" className="mb-1 block text-[12.5px] font-medium">Date</label><input id="tx-dt" type="date" required value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+            <div><label htmlFor="tx-a" className="mb-1 block text-[12.5px] font-medium">Amount (BDT)</label><input id="tx-a" type="number" min="1" required value={form.amountMinor} onChange={(e) => setForm({ ...form, amountMinor: Number(e.target.value) })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
+            <div><label htmlFor="tx-dt" className="mb-1 block text-[12.5px] font-medium">Date</label><input id="tx-dt" type="date" required value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
           </div>
-          <button type="submit" className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">Save to SQL ledger</button>
+          <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Save to SQL ledger</button>
         </form>
       </div>
 
-      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+      <div className="nc-neu-card rounded-2xl p-5">
         <h2 className="text-[16px] font-semibold">Recent ledger entries</h2>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-[13.5px]">
-            <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]"><tr><th className="py-2">Date</th><th className="py-2">Description</th><th className="py-2">Type</th><th className="py-2 text-right">Amount</th></tr></thead>
-            <tbody className="divide-y divide-[#E3E0DB]">
+        <div className="nc-neu-table-wrap mt-3">
+          <table className="nc-neu-table text-[13.5px]">
+            <thead><tr><th>Date</th><th>Description</th><th>Type</th><th className="text-right">Amount</th></tr></thead>
+            <tbody>
               {data.entries.map((e: any) => (
                 <tr key={e.id}>
-                  <td className="font-mono-num py-2.5 text-[12.5px] text-[#55514F]">{formatDate(e.entry_date)}</td>
-                  <td className="py-2.5">{e.description}</td>
-                  <td className="py-2.5"><span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${e.entry_type === "income" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>{e.entry_type}</span></td>
-                  <td className="font-mono-num py-2.5 text-right font-medium">{formatMoney(e.amount_minor, currency)}</td>
+                  <td className="font-mono-num text-[12.5px] text-[#55514F]">{formatDate(e.entry_date)}</td>
+                  <td>{e.description}</td>
+                  <td><span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${e.entry_type === "income" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>{e.entry_type}</span></td>
+                  <td className="font-mono-num text-right font-medium">{formatMoney(e.amount_minor, currency)}</td>
                 </tr>
               ))}
             </tbody>
@@ -401,6 +432,7 @@ export function MoneyProfitPage({
 // ---------- SOLUTIONS (8 SAAS + 14 CUSTOM + BUNDLES) ----------
 export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; onToast: (msg: string) => void }) {
   const [catalog, setCatalog] = useState<{ saas: any[]; custom: any[]; bundles: any[] }>({ saas: [], custom: [], bundles: [] });
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"saas" | "custom" | "bundles">("saas");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
@@ -408,7 +440,11 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
   const [quoteNotes, setQuoteNotes] = useState("");
 
   useEffect(() => {
-    api("/api/solutions").then(setCatalog).catch(() => {});
+    setLoading(true);
+    api("/api/solutions")
+      .then(setCatalog)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const items = tab === "saas" ? catalog.saas : catalog.custom;
@@ -458,44 +494,52 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
       </div>
 
       {tab === "bundles" ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {catalog.bundles.map((b) => (
-            <div key={b.id} className="flex flex-col justify-between rounded-xl border border-[#E3E0DB] bg-white p-5">
-              <div>
-                <h2 className="text-[17px] font-semibold">{b.name}</h2>
-                <div className="font-mono-num mt-2 text-[22px] font-semibold">{formatMoney(b.monthlyMinorBDT, currency)}<span className="text-[12px] font-normal text-[#6B6C6E]">/mo</span></div>
-                <p className="mt-2 text-[13px] text-[#55514F]">{b.tagline}</p>
-                <p className="mt-2 text-[12px] text-[#6B6C6E]">{b.limits}</p>
-                <ul className="mt-3 space-y-1.5 text-[13px]">{b.includes.map((x: string) => <li key={x} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-[#1E8A5C]" />{x}</li>)}</ul>
+        loading ? (
+          <SolutionsCardsSkeleton mode="bundles" />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {catalog.bundles.map((b) => (
+              <div key={b.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
+                <div>
+                  <h2 className="text-[17px] font-semibold">{b.name}</h2>
+                  <div className="font-mono-num mt-2 text-[22px] font-semibold">{formatMoney(b.monthlyMinorBDT, currency)}<span className="text-[12px] font-normal text-[#6B6C6E]">/mo</span></div>
+                  <p className="mt-2 text-[13px] text-[#55514F]">{b.tagline}</p>
+                  <p className="mt-2 text-[12px] text-[#6B6C6E]">{b.limits}</p>
+                  <ul className="mt-3 space-y-1.5 text-[13px]">{b.includes.map((x: string) => <li key={x} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-[#1E8A5C]" />{x}</li>)}</ul>
+                </div>
+                <button type="button" onClick={() => selectPlan({ id: `bundle_${b.id}`, name: `${b.name} Bundle` }, { name: b.name, price: b.monthlyMinorBDT })} className="mt-4 min-h-11 rounded-xl bg-[#1E1B1C] text-[13px] font-medium text-white">Select {b.name}</button>
               </div>
-              <button type="button" onClick={() => selectPlan({ id: `bundle_${b.id}`, name: `${b.name} Bundle` }, { name: b.name, price: b.monthlyMinorBDT })} className="mt-4 min-h-11 rounded-lg bg-[#1E1B1C] text-[13px] font-medium text-white">Select {b.name}</button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
             {[["all", "All"], ["sell", "Selling"], ["stock", "Stock"], ["customers", "Customers"], ["money", "Money"], ["team", "Team"], ["grow", "Growing"]].map(([id, label]) => (
-              <button key={id} type="button" onClick={() => setCat(id)} className={`min-h-10 rounded-lg border px-3.5 text-[13px] font-medium ${cat === id ? "border-[#1E1B1C] bg-[#1E1B1C] text-white" : "border-[#E3E0DB] bg-white text-[#55514F]"}`}>
+              <button key={id} type="button" onClick={() => setCat(id)} className={`min-h-10 rounded-xl px-3.5 text-[13px] font-medium ${cat === id ? "bg-[#1E1B1C] text-white" : "nc-neu-btn text-[#55514F]"}`}>
                 {label}
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((s) => (
-              <article key={s.id} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
-                <div>
-                  <div className="flex items-center justify-between"><span className="text-[12px] text-[#6B6C6E]">{s.type || s.model}</span></div>
-                  <h2 className="mt-1.5 text-[16px] font-semibold">{s.name}</h2>
-                  <p className="mt-1.5 text-[13.5px] text-[#55514F]">{s.desc}</p>
-                </div>
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-[#E3E0DB]">
-                  <span className="font-mono-num font-semibold">{s.priceBDT ? `${formatMoney(s.priceBDT, currency)}/mo` : s.price}</span>
-                  <button type="button" onClick={() => setSelected(s)} className="min-h-10 rounded-lg bg-[#F59626] px-3.5 text-[13px] font-semibold text-[#1E1B1C]">Details</button>
-                </div>
-              </article>
-            ))}
-          </div>
+          {loading ? (
+            <SolutionsCardsSkeleton mode="cards" />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((s) => (
+                <article key={s.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
+                  <div>
+                    <div className="flex items-center justify-between"><span className="text-[12px] text-[#6B6C6E]">{s.type || s.model}</span></div>
+                    <h2 className="mt-1.5 text-[16px] font-semibold">{s.name}</h2>
+                    <p className="mt-1.5 text-[13.5px] text-[#55514F]">{s.desc}</p>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between pt-3 border-t border-[#E3E0DB]">
+                    <span className="font-mono-num font-semibold">{s.priceBDT ? `${formatMoney(s.priceBDT, currency)}/mo` : s.price}</span>
+                    <button type="button" onClick={() => setSelected(s)} className="nc-neu-accent nc-btn-press min-h-10 rounded-xl px-3.5 text-[13px] font-semibold text-[#1E1B1C]">Details</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </>
       )}
 
@@ -527,12 +571,17 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
 export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; currency: CurrencyCode; onToast: (msg: string) => void }) {
   const [app, setApp] = useState<any>(null);
   const [directory, setDirectory] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ businessName: user.businessName, tradeRole: "Importer / Exporter", marketFocus: "South Asia & GCC", primaryInterest: "Cross-border sourcing & retail buyers", annualVolume: "$100k–$500k" });
 
-  const load = () => {
-    api("/api/club").then((r) => { setApp(r.application); setDirectory(r.directory || []); if (r.application) setForm({ businessName: r.application.business_name, tradeRole: r.application.trade_role, marketFocus: r.application.market_focus, primaryInterest: r.application.primary_interest, annualVolume: r.application.annual_volume }); }).catch(() => {});
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    api("/api/club")
+      .then((r) => { setApp(r.application); setDirectory(r.directory || []); if (r.application) setForm({ businessName: r.application.business_name, tradeRole: r.application.trade_role, marketFocus: r.application.market_focus, primaryInterest: r.application.primary_interest, annualVolume: r.application.annual_volume }); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
 
   async function apply(e: React.FormEvent) {
     e.preventDefault();
@@ -551,48 +600,63 @@ export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; 
     } catch (e: any) { onToast(e.message); }
   }
 
+  const isOwner = user.role === "Owner";
+
   return (
     <div className="space-y-6">
-      <div className="nc-glass-dark rounded-2xl p-6 text-[#F3EFEA]">
+      <div className="nc-neu-card rounded-2xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-semibold">NineCube Merchant Club</h1>
-            <p className="mt-1 max-w-[60ch] text-[14px] text-[#B5AEA7]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
+            <h1 className="text-[26px] font-semibold tracking-[-0.02em] text-[#141213]">NineCube Merchant Club</h1>
+            <p className="mt-1 max-w-[60ch] text-[14px] text-[#54504E]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
           </div>
-          <span className="rounded-lg bg-[#262223] px-3.5 py-2 text-[13px] font-medium text-[#F59626]">
-            Status: {app ? app.status : "Not applied"}
+          <span className="nc-neu-inset rounded-xl px-3.5 py-2 text-[13px] font-medium text-[#A85F00]">
+            {loading ? <SkeletonBar className="h-4 w-28" /> : `Status: ${app ? app.status : "Not applied"}`}
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <form onSubmit={apply} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-5">
-          <h2 className="text-[16px] font-semibold">Membership intake</h2>
-          <div><label htmlFor="mc-b" className="mb-1 block text-[13px] font-medium">Business name</label><input id="mc-b" required value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div><label htmlFor="mc-r" className="mb-1 block text-[13px] font-medium">Trade role</label><select id="mc-r" value={form.tradeRole} onChange={(e) => setForm({ ...form, tradeRole: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3"><option>Manufacturer</option><option>Supplier / Wholesaler</option><option>Distributor / Retailer</option><option>Importer / Exporter</option><option>Service Provider</option></select></div>
-          <div><label htmlFor="mc-m" className="mb-1 block text-[13px] font-medium">Target markets</label><input id="mc-m" required value={form.marketFocus} onChange={(e) => setForm({ ...form, marketFocus: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div><label htmlFor="mc-i" className="mb-1 block text-[13px] font-medium">Primary trade goal</label><input id="mc-i" required value={form.primaryInterest} onChange={(e) => setForm({ ...form, primaryInterest: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <button type="submit" className="min-h-11 flex-1 rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">{app ? "Update application" : "Submit application"}</button>
-            {app && app.status !== "Verified Member" && (
-              <button type="button" onClick={verifyDemo} className="min-h-11 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium">Simulate verification</button>
-            )}
+        <form onSubmit={apply} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[16px] font-semibold">Membership intake</h2>
+            {!isOwner && <span className="text-[12px] text-[#706B68]">Owner-managed</span>}
           </div>
+          <div><label htmlFor="mc-b" className="mb-1 block text-[13px] font-medium">Business name</label><input id="mc-b" required disabled={!isOwner} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          <div><label htmlFor="mc-r" className="mb-1 block text-[13px] font-medium">Trade role</label><select id="mc-r" disabled={!isOwner} value={form.tradeRole} onChange={(e) => setForm({ ...form, tradeRole: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70"><option>Manufacturer</option><option>Supplier / Wholesaler</option><option>Distributor / Retailer</option><option>Importer / Exporter</option><option>Service Provider</option></select></div>
+          <div><label htmlFor="mc-m" className="mb-1 block text-[13px] font-medium">Target markets</label><input id="mc-m" required disabled={!isOwner} value={form.marketFocus} onChange={(e) => setForm({ ...form, marketFocus: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          <div><label htmlFor="mc-i" className="mb-1 block text-[13px] font-medium">Primary trade goal</label><input id="mc-i" required disabled={!isOwner} value={form.primaryInterest} onChange={(e) => setForm({ ...form, primaryInterest: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" /></div>
+          {isOwner ? (
+            <div className="flex flex-wrap gap-2 pt-2">
+              <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 flex-1 rounded-xl font-semibold text-[#1E1B1C]">{app ? "Update application" : "Submit application"}</button>
+              {app && app.status !== "Verified Member" && (
+                <button type="button" onClick={verifyDemo} className="nc-neu-btn min-h-11 rounded-xl px-3 text-[12.5px] font-medium">Simulate verification</button>
+              )}
+            </div>
+          ) : (
+            <p className="pt-2 text-[12.5px] text-[#706B68]">Ask the workspace Owner to submit or update your Merchant Club membership application.</p>
+          )}
         </form>
 
-        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-7">
+        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
           <h2 className="text-[16px] font-semibold">Verified B2B member directory</h2>
-          <div className="mt-3 divide-y divide-[#E3E0DB]">
-            {directory.map((m) => (
-              <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-[13.5px]">
-                <div>
-                  <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 text-[#1E8A5C]" /> {m.name}</div>
-                  <div className="text-[12.5px] text-[#55514F]">{m.role} · {m.category} · {m.country}</div>
+          {loading ? (
+            <div className="mt-3">
+              <ListRowsSkeleton rows={4} withSub withAction />
+            </div>
+          ) : (
+            <div className="mt-3 divide-y divide-[#E3E0DB]">
+              {directory.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-[13.5px]">
+                  <div>
+                    <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 text-[#1E8A5C]" /> {m.name}</div>
+                    <div className="text-[12.5px] text-[#55514F]">{m.role} · {m.category} · {m.country}</div>
+                  </div>
+                  <span className="rounded-md bg-[#F7F5F2] px-2.5 py-1 text-[12px] text-[#55514F]">{m.market}</span>
                 </div>
-                <span className="rounded-md bg-[#F7F5F2] px-2.5 py-1 text-[12px] text-[#55514F]">{m.market}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1091,38 +1155,107 @@ export function AskGuidePage({
 }
 
 // ---------- AUDIT LOGS (Owner-only Immutable Trail) ----------
-export function AuditLogsPage() {
+export function AuditLogsPage({ user }: { user?: AuthUser }) {
   const [logs, setLogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    api("/api/audit-logs").then((r) => setLogs(r.logs || [])).catch((e) => setErr(e.message));
+    setLoading(true);
+    api("/api/audit-logs")
+      .then((r) => setLogs(r.logs || []))
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
   if (err) return <div className="rounded-xl border border-[#C24444]/30 bg-[#FCEBEB] p-6 text-[#C24444]">{err}</div>;
 
+  const printedAt = new Date().toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#E3E0DB] pb-4">
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Immutable Audit Logs</h1>
-        <p className="mt-1 text-[14px] text-[#55514F]">Every operational change, stock lock, payment settlement, void, and RBAC login recorded with actor and timestamp.</p>
+      <div className="no-print flex flex-wrap items-end justify-between gap-4 border-b border-[#E3E0DB] pb-4">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Immutable Audit Logs</h1>
+          <p className="mt-1 text-[14px] text-[#55514F]">Every operational change, stock lock, payment settlement, void, and RBAC login recorded with actor and timestamp.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          disabled={loading}
+          className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold text-[#141213] disabled:opacity-50"
+        >
+          <Printer className="h-4 w-4" />
+          <span>Print Audit Report</span>
+        </button>
       </div>
-      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 overflow-x-auto">
-        <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-            <tr><th className="py-2 pr-3">Timestamp</th><th className="py-2 pr-3">Actor / Role</th><th className="py-2 pr-3">Action</th><th className="py-2 pr-3">Entity</th><th className="py-2">Payload diff</th></tr>
-          </thead>
-          <tbody className="divide-y divide-[#E3E0DB]">
-            {logs.map((l) => (
-              <tr key={l.id}>
-                <td className="font-mono-num whitespace-nowrap py-2.5 pr-3 text-[12px] text-[#6B6C6E]">{l.created_at}</td>
-                <td className="py-2.5 pr-3"><span className="font-medium">{l.actor_role}</span> <span className="font-mono-num text-[11.5px] text-[#6B6C6E]">{l.actor_user_id}</span></td>
-                <td className="font-mono-num py-2.5 pr-3 font-medium text-[#A85F00]">{l.action}</td>
-                <td className="font-mono-num py-2.5 pr-3 text-[12px]">{l.entity_type} · {l.entity_id}</td>
-                <td className="font-mono-num max-w-[320px] truncate py-2.5 text-[11.5px] text-[#55514F]">{l.after_json || l.before_json || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <div className="print-only-sheet nc-neu-card rounded-2xl p-5">
+        {/* Print-Only Corporate Audit Report Letterhead */}
+        <div className="print-only-meta print-letterhead print-avoid-break">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="text-[10pt] font-semibold uppercase tracking-[0.1em] text-[#555555]">
+                NineCube Digital · Governance &amp; Compliance Record
+              </div>
+              <h1 className="mt-1 text-[16pt] font-semibold text-[#111111]">
+                Immutable Audit Trail Report
+              </h1>
+              <div className="mt-1 text-[9.5pt] text-[#444444]">
+                Organization: <strong>{user?.businessName || "Registered Tenant"}</strong>
+              </div>
+            </div>
+            <div className="text-right text-[9pt] text-[#444444]">
+              <div>Prepared by: <strong>{user?.role || "Owner"}</strong></div>
+              <div>Generated: <span className="font-mono-num">{printedAt}</span></div>
+              <div>Entries: <strong className="font-mono-num">{logs.length}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="nc-neu-table-wrap">
+          <table className="nc-neu-table text-[13px]">
+            <thead>
+              <tr><th>Timestamp</th><th>Actor / Role</th><th>Action</th><th>Entity</th><th>Payload diff</th></tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <TableRowsSkeleton
+                  rows={7}
+                  dense
+                  columns={[
+                    { width: "w-32" },
+                    { width: "w-28" },
+                    { width: "w-36" },
+                    { width: "w-32" },
+                    { width: "w-48" }
+                  ]}
+                />
+              ) : logs.map((l) => (
+                <tr key={l.id}>
+                  <td className="font-mono-num whitespace-nowrap text-[12px] text-[#6B6C6E]">{l.created_at}</td>
+                  <td><span className="font-medium">{l.actor_role}</span> <span className="font-mono-num text-[11.5px] text-[#6B6C6E]">{l.actor_user_id}</span></td>
+                  <td className="font-mono-num font-medium text-[#A85F00]">{l.action}</td>
+                  <td className="font-mono-num text-[12px]">{l.entity_type} · {l.entity_id}</td>
+                  <td className="print-wrap font-mono-num max-w-[320px] truncate text-[11.5px] text-[#55514F]">{l.after_json || l.before_json || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Print-Only Certification Footer */}
+        <div className="print-only-meta print-footer-note print-avoid-break">
+          <div className="flex items-center justify-between gap-4">
+            <span>Certified append-only operational ledger export · NineCube Digital</span>
+            <span>Confidential — Internal Audit Use Only</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1131,11 +1264,18 @@ export function AuditLogsPage() {
 // ---------- HELP DESK TICKETS ----------
 export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: string) => void }) {
   const [tickets, setTickets] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [subject, setSubject] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
 
-  const load = () => { api("/api/tickets").then((r) => setTickets(r.tickets || [])).catch(() => {}); };
-  useEffect(() => { load(); }, []);
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    api("/api/tickets")
+      .then((r) => setTickets(r.tickets || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+  useEffect(() => { load(true); }, []);
 
   async function submitTicket(e: React.FormEvent) {
     e.preventDefault();
@@ -1159,31 +1299,37 @@ export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: 
         <p className="mt-1 text-[14px] text-[#55514F]">Order-linked support requests and resolution queue.</p>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <form onSubmit={submitTicket} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-4">
+        <form onSubmit={submitTicket} className="nc-neu-card space-y-3 rounded-2xl p-5 lg:col-span-4">
           <h2 className="text-[16px] font-semibold">Open support ticket</h2>
-          <div><label htmlFor="tk-ord" className="mb-1 block text-[13px] font-medium">Order number (optional)</label><input id="tk-ord" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="NC-1024" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
-          <div><label htmlFor="tk-sub" className="mb-1 block text-[13px] font-medium">Subject</label><textarea id="tk-sub" required rows={3} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Describe issue..." className="w-full rounded-lg border border-[#D9D5D0] p-3" /></div>
-          <button type="submit" className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">Submit ticket</button>
+          <div><label htmlFor="tk-ord" className="mb-1 block text-[13px] font-medium">Order number (optional)</label><input id="tk-ord" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="NC-1024" className="nc-neu-input min-h-11 w-full rounded-xl px-3" /></div>
+          <div><label htmlFor="tk-sub" className="mb-1 block text-[13px] font-medium">Subject</label><textarea id="tk-sub" required rows={3} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Describe issue..." className="nc-neu-input w-full rounded-xl p-3" /></div>
+          <button type="submit" className="nc-neu-accent nc-btn-press min-h-11 w-full rounded-xl font-semibold text-[#1E1B1C]">Submit ticket</button>
         </form>
-        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-8">
+        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-8">
           <h2 className="text-[16px] font-semibold">Ticket queue</h2>
-          <div className="mt-3 divide-y divide-[#E3E0DB]">
-            {tickets.map((t) => (
-              <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px]">
-                <div>
-                  <div className="font-medium"><span className="font-mono-num text-[#A85F00]">{t.ticket_number}</span> · {t.subject}</div>
-                  <div className="text-[12px] text-[#6B6C6E]">{t.customer_name} {t.order_number ? `· Order ${t.order_number}` : ""}</div>
+          {loading ? (
+            <div className="mt-3">
+              <ListRowsSkeleton rows={4} withSub withAction />
+            </div>
+          ) : (
+            <div className="mt-3 divide-y divide-[#E3E0DB]">
+              {tickets.map((t) => (
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px]">
+                  <div>
+                    <div className="font-medium"><span className="font-mono-num text-[#A85F00]">{t.ticket_number}</span> · {t.subject}</div>
+                    <div className="text-[12px] text-[#6B6C6E]">{t.customer_name} {t.order_number ? `· Order ${t.order_number}` : ""}</div>
+                  </div>
+                  {["Owner", "Staff"].includes(user.role) ? (
+                    <select aria-label="Ticket status" value={t.status} onChange={(e) => setStatus(t.id, e.target.value)} className="nc-neu-input min-h-9 rounded-lg px-2 text-[12.5px]">
+                      <option>Open</option><option>In Progress</option><option>Resolved</option>
+                    </select>
+                  ) : (
+                    <span className="rounded-md bg-[#EFECE7] px-2.5 py-1 text-[12px]">{t.status}</span>
+                  )}
                 </div>
-                {["Owner", "Staff"].includes(user.role) ? (
-                  <select aria-label="Ticket status" value={t.status} onChange={(e) => setStatus(t.id, e.target.value)} className="min-h-9 rounded-lg border border-[#D9D5D0] px-2 text-[12.5px]">
-                    <option>Open</option><option>In Progress</option><option>Resolved</option>
-                  </select>
-                ) : (
-                  <span className="rounded-md bg-[#EFECE7] px-2.5 py-1 text-[12px]">{t.status}</span>
-                )}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1218,7 +1364,7 @@ export function ActivationAccountPage({
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Getting Started Checklist</h1>
           <p className="mt-1 text-[14px] text-[#55514F]">Persisted per tenant in SQLite/PostgreSQL.</p>
         </div>
-        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 divide-y divide-[#E3E0DB]">
+        <div className="nc-neu-card rounded-2xl p-5 divide-y divide-[#E3E0DB]">
           {steps.map(([key, label]) => (
             <label key={key} className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3">
               <span className="text-[14.5px] font-medium">{label}</span>
@@ -1244,7 +1390,7 @@ export function ActivationAccountPage({
         <h1 className="text-[26px] font-semibold tracking-[-0.02em]">My Account &amp; RBAC Identity</h1>
         <p className="mt-1 text-[14px] text-[#55514F]">Active session and tenant boundaries.</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E3E0DB] bg-white p-5 sm:grid-cols-2">
+      <div className="nc-neu-card grid grid-cols-1 gap-4 rounded-2xl p-5 sm:grid-cols-2">
         <div><div className="text-[12px] text-[#6B6C6E]">Full name</div><div className="font-medium">{user.fullName}</div></div>
         <div><div className="text-[12px] text-[#6B6C6E]">Email</div><div className="font-mono-num">{user.email}</div></div>
         <div><div className="text-[12px] text-[#6B6C6E]">Business tenant</div><div className="font-medium">{user.businessName} ({user.slug})</div></div>

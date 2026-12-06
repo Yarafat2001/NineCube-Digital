@@ -14,6 +14,13 @@ import {
 } from "lucide-react";
 import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
 import { ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+import {
+  CmpCockpitSkeleton,
+  ConnectorsSkeleton,
+  KpiCardsSkeleton,
+  ListRowsSkeleton,
+  SkeletonBar
+} from "../components/Skeletons";
 
 export function HomePage({
   user,
@@ -33,32 +40,50 @@ export function HomePage({
   const [cmp, setCmp] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const reqs: Promise<any>[] = [];
+
     if (user.role === "Owner") {
-      api("/api/cmp/overview").then(setCmp).catch(() => {});
+      reqs.push(api("/api/cmp/overview").then((r) => { if (active) setCmp(r); }).catch(() => {}));
     }
     if (["Owner", "Staff", "Inventory", "Customer"].includes(user.role)) {
-      api("/api/store/orders").then((r) => setOrders(r.orders || [])).catch(() => {});
+      reqs.push(api("/api/store/orders").then((r) => { if (active) setOrders(r.orders || []); }).catch(() => {}));
     }
     if (["Owner", "Staff", "Customer"].includes(user.role)) {
-      api("/api/invoices").then((r) => setInvoices(r.invoices || [])).catch(() => {});
+      reqs.push(api("/api/invoices").then((r) => { if (active) setInvoices(r.invoices || []); }).catch(() => {}));
     }
+
+    Promise.allSettled(reqs).finally(() => {
+      if (active) setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [user.role]);
 
   const stepsDone = Object.values(activation).filter(Boolean).length;
   const pct = Math.round((stepsDone / 4) * 100);
 
+  const canSeeActivation = ["Owner", "Staff", "Inventory"].includes(user.role);
+
   const goals = [
     { title: "Sell online", sub: "Products, stock & SSR storefront", show: ["Owner", "Staff", "Inventory"].includes(user.role), go: () => onNavigate("store") },
+    { title: "My orders", sub: "Track order status & courier updates", show: user.role === "Customer", go: () => onNavigate("store") },
     { title: "Send an invoice", sub: "Hosted pay link & settlement", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("billing") },
+    { title: "My invoices", sub: "View statements & hosted pay links", show: user.role === "Customer", go: () => onNavigate("billing") },
+    { title: "Support desk", sub: "Track or raise an order support ticket", show: user.role === "Customer", go: () => onNavigate("tickets") },
     { title: "Executive CMP cockpit", sub: "Consolidated revenue & alerts", show: user.role === "Owner", go: () => onNavigate("cmp") },
     { title: "Money & profit", sub: "SQL ledger & department spend", show: user.role === "Owner", go: () => onNavigate("finance") },
     { title: "Manage teams & budgets", sub: "7 departments, KPIs & projects", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("departments") },
     { title: "Connect existing tools", sub: "WooCommerce, Stripe, Steadfast", show: user.role === "Owner", go: () => onNavigate("connectors") },
     { title: "Merchant Club", sub: "Verified B2B trade network", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("club") },
     { title: "Find tools & services", sub: "8 SaaS + 14 Enablement services", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("solutions") },
-    { title: "Ask the Guide", sub: "Live metrics & 1-click actions", show: true, go: () => onNavigate("assistant") }
+    { title: "Ask the Guide", sub: "Live metrics & 1-click actions", show: ["Owner", "Staff", "Inventory"].includes(user.role), go: () => onNavigate("assistant") }
   ].filter((g) => g.show);
 
   const paidTotal = invoices.filter((i) => i.status === "Paid").reduce((s, i) => s + i.total_minor, 0);
@@ -78,7 +103,7 @@ export function HomePage({
             href={`/shop/${user.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+            className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13.5px] font-medium"
           >
             <ShoppingBag className="h-4 w-4 text-[#A85F00]" strokeWidth={1.5} />
             Open SSR storefront
@@ -95,75 +120,91 @@ export function HomePage({
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="nc-neu-card flex items-center gap-5 rounded-2xl p-5 lg:col-span-5">
-          <div className="nc-neu-inset flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#F59626] text-[15px] font-semibold font-mono-num">
-            {pct}%
+        {canSeeActivation && (
+          <div className="nc-neu-card flex items-center gap-5 rounded-2xl p-5 lg:col-span-5">
+            <div className="nc-neu-inset flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#F59626] text-[15px] font-semibold font-mono-num">
+              {pct}%
+            </div>
+            <div>
+              <div className="text-[12px] font-medium text-[#A85F00]">Activation checklist ({stepsDone}/4)</div>
+              <h2 className="mt-0.5 text-[16px] font-semibold">Launch readiness</h2>
+              <p className="mt-1 text-[13px] text-[#55514F]">Complete profile, solutions, SKU setup, and final sign-off.</p>
+              <button type="button" onClick={() => onNavigate("activation")} className="nc-neu-accent nc-btn-press mt-2 min-h-9 rounded-lg px-3.5 text-[13px] font-semibold text-[#1E1B1C]">
+                Open checklist
+              </button>
+            </div>
           </div>
-          <div>
-            <div className="text-[12px] font-medium text-[#A85F00]">Activation checklist ({stepsDone}/4)</div>
-            <h2 className="mt-0.5 text-[16px] font-semibold">Launch readiness</h2>
-            <p className="mt-1 text-[13px] text-[#55514F]">Complete profile, solutions, SKU setup, and final sign-off.</p>
-            <button type="button" onClick={() => onNavigate("activation")} className="nc-neu-accent nc-btn-press mt-2 min-h-9 rounded-lg px-3.5 text-[13px] font-semibold text-[#1E1B1C]">
-              Open checklist
-            </button>
-          </div>
-        </div>
+        )}
 
-        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
+        <div className={`nc-neu-card rounded-2xl p-5 ${canSeeActivation ? "lg:col-span-7" : "lg:col-span-12"}`}>
           <div className="flex items-center justify-between">
             <h2 className="text-[16px] font-semibold">Needs attention</h2>
-            <span className="font-mono-num text-[12px] text-[#6B6C6E]">
-              {cmp?.alerts?.length ? `${cmp.alerts.length} active signals` : `${orders.length} active orders`}
-            </span>
-          </div>
-          <div className="mt-3 divide-y divide-[#E3E0DB]">
-            {cmp?.alerts?.slice(0, 3).map((a: any) => (
-              <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]">
-                <div className="flex items-center gap-2.5">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "critical" ? "bg-[#C24444]" : "bg-[#F59626]"}`} />
-                  <span>{a.title}</span>
-                </div>
-                <button type="button" onClick={() => onNavigate(a.route)} className="min-h-9 shrink-0 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">
-                  {a.actionLabel}
-                </button>
-              </div>
-            )) || (
-              <div className="py-3 text-[13.5px] text-[#55514F]">
-                {user.role === "Customer"
-                  ? `You have ${orders.length} order(s) and ${invoices.length} invoice(s) linked to your account.`
-                  : "All assigned queues are healthy. Select a workspace module below to begin."}
-              </div>
+            {loading ? (
+              <SkeletonBar className="h-3.5 w-24" />
+            ) : (
+              <span className="font-mono-num text-[12px] text-[#6B6C6E]">
+                {cmp?.alerts?.length ? `${cmp.alerts.length} active signals` : `${orders.length} active orders`}
+              </span>
             )}
           </div>
+          {loading ? (
+            <div className="mt-3">
+              <ListRowsSkeleton rows={3} withAction />
+            </div>
+          ) : (
+            <div className="mt-3 divide-y divide-[#E3E0DB]">
+              {cmp?.alerts?.slice(0, 3).map((a: any) => (
+                <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "critical" ? "bg-[#C24444]" : "bg-[#F59626]"}`} />
+                    <span>{a.title}</span>
+                  </div>
+                  <button type="button" onClick={() => onNavigate(a.route)} className="min-h-9 shrink-0 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">
+                    {a.actionLabel}
+                  </button>
+                </div>
+              )) || (
+                <div className="py-3 text-[13.5px] text-[#55514F]">
+                  {user.role === "Customer"
+                    ? `You have ${orders.length} order(s) and ${invoices.length} invoice(s) linked to your account.`
+                    : "All assigned queues are healthy. Select a workspace module below to begin."}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Live SQL Figures */}
       {user.role !== "Inventory" && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="nc-neu-card rounded-2xl p-5">
-            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
-            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
-              {formatMoney(cmp ? cmp.kpis.revenueMinor : paidTotal, currency)}
+        loading ? (
+          <KpiCardsSkeleton count={4} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
+              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
+              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+                {formatMoney(cmp ? cmp.kpis.revenueMinor : paidTotal, currency)}
+              </div>
+            </div>
+            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
+              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
+              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+                {formatMoney(cmp ? cmp.kpis.netProfitMinor : outstanding, currency)}
+              </div>
+            </div>
+            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
+              <div className="text-[12.5px] text-[#66605C]">Total orders</div>
+              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
+            </div>
+            <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5">
+              <div className="text-[12.5px] text-[#66605C]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
+              <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+                {cmp ? `${cmp.kpis.netMarginPct.toFixed(1)}%` : user.role}
+              </div>
             </div>
           </div>
-          <div className="nc-neu-card rounded-2xl p-5">
-            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
-            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
-              {formatMoney(cmp ? cmp.kpis.netProfitMinor : outstanding, currency)}
-            </div>
-          </div>
-          <div className="nc-neu-card rounded-2xl p-5">
-            <div className="text-[12.5px] text-[#6B6C6E]">Total orders</div>
-            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
-          </div>
-          <div className="nc-neu-card rounded-2xl p-5">
-            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
-            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
-              {cmp ? `${cmp.kpis.netMarginPct.toFixed(1)}%` : user.role}
-            </div>
-          </div>
-        </div>
+        )
       )}
 
       <div>
@@ -174,7 +215,7 @@ export function HomePage({
               key={g.title}
               type="button"
               onClick={g.go}
-              className="nc-neu-card nc-transition nc-btn-press flex min-h-16 items-center justify-between gap-3 rounded-2xl p-4 text-left hover:border-[#F59626]"
+              className="nc-neu-card nc-neu-card-hover nc-btn-press flex min-h-16 items-center justify-between gap-3 rounded-2xl p-4 text-left"
             >
               <div>
                 <div className="font-semibold text-[#1E1B1C]">{g.title}</div>
@@ -200,14 +241,17 @@ export function CmpCockpitPage({
   onToast: (msg: string) => void;
 }) {
   const [data, setData] = useState<any>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [directive, setDirective] = useState({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
 
   const load = () => {
+    setRefreshing(true);
     api("/api/cmp/overview")
       .then((res) => { setData(res); setErr(null); })
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(e.message))
+      .finally(() => setRefreshing(false));
   };
 
   useEffect(() => { load(); }, []);
@@ -233,7 +277,7 @@ export function CmpCockpitPage({
       </div>
     );
   }
-  if (!data) return <div className="py-12 text-center text-[#6B6C6E]">Loading Layer 4 CMP Cockpit...</div>;
+  if (!data) return <CmpCockpitSkeleton />;
 
   const { kpis, weeklyTrend, channels, alerts, departments, projects, executiveOrders } = data;
   const maxTrend = Math.max(...weeklyTrend.map((w: any) => w.revenueMinor), 1);
@@ -252,8 +296,8 @@ export function CmpCockpitPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={load} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626]">
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh SQL
+          <button type="button" onClick={load} disabled={refreshing} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626] disabled:opacity-60">
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Refresh SQL
           </button>
           <button type="button" onClick={() => setModalOpen(true)} className="nc-neu-accent nc-btn-press inline-flex min-h-11 items-center rounded-xl px-4 text-[13.5px] font-semibold text-[#141112]">
             + Issue instruction
@@ -368,18 +412,18 @@ export function CmpCockpitPage({
             <h2 className="text-[16px] font-semibold">Department spend vs budget</h2>
             <button type="button" onClick={() => onNavigate("departments")} className="text-[12.5px] text-[#F59626] hover:underline">Manage teams</button>
           </div>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[rgba(239,233,222,0.09)] text-[#8E8780]">
-                <tr><th className="py-2">Team</th><th className="py-2 text-right">Budget</th><th className="py-2 text-right">Spent</th><th className="py-2 text-right">Projects</th></tr>
+          <div className="nc-neu-table-dark-wrap mt-3">
+            <table className="nc-neu-table-dark text-[13px]">
+              <thead>
+                <tr><th>Team</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th className="text-right">Projects</th></tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(239,233,222,0.06)]">
+              <tbody>
                 {departments.map((d: any) => (
                   <tr key={d.id}>
-                    <td className="py-2.5 font-medium">{d.name}</td>
-                    <td className="font-mono-num py-2.5 text-right text-[#B5AEA7]">{formatMoney(d.budgetMinor, currency)}</td>
-                    <td className="font-mono-num py-2.5 text-right">{formatMoney(d.spentMinor, currency)}</td>
-                    <td className="font-mono-num py-2.5 text-right text-[#B5AEA7]">{d.projectCount}</td>
+                    <td className="font-medium">{d.name}</td>
+                    <td className="font-mono-num text-right text-[#B5AEA7]">{formatMoney(d.budgetMinor, currency)}</td>
+                    <td className="font-mono-num text-right">{formatMoney(d.spentMinor, currency)}</td>
+                    <td className="font-mono-num text-right text-[#B5AEA7]">{d.projectCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -391,10 +435,10 @@ export function CmpCockpitPage({
           <h2 className="text-[16px] font-semibold">Executive instructions</h2>
           <div className="mt-3 space-y-2.5">
             {executiveOrders.map((o: any) => (
-              <div key={o.id} className="rounded-lg border border-[rgba(239,233,222,0.08)] bg-[#262223] p-3">
+              <div key={o.id} className="nc-neu-dark-inset rounded-xl p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-[#F3EFEA]">{o.title}</span>
-                  <span className="rounded-md bg-[#141112] px-2 py-0.5 text-[11px] text-[#F59626]">{o.status}</span>
+                  <span className="rounded-md bg-[#1C1819] px-2 py-0.5 text-[11px] text-[#F59626]">{o.status}</span>
                 </div>
                 <p className="mt-1 text-[12.5px] text-[#B5AEA7]">{o.directive}</p>
               </div>
@@ -433,12 +477,17 @@ export function CmpCockpitPage({
 export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) {
   const [connectors, setConnectors] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
 
-  const load = () => {
-    api("/api/connectors").then((r) => { setConnectors(r.connectors || []); setEvents(r.recentEvents || []); }).catch((e) => onToast(e.message));
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    api("/api/connectors")
+      .then((r) => { setConnectors(r.connectors || []); setEvents(r.recentEvents || []); })
+      .catch((e) => onToast(e.message))
+      .finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
 
   async function runAction(provider: string, action: "connect" | "sync" | "disconnect") {
     setBusyProvider(provider);
@@ -469,11 +518,15 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
         </p>
       </div>
 
+      {loading ? (
+        <ConnectorsSkeleton />
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {connectors.map((c) => {
           const isConnected = c.status === "Connected";
           return (
-            <div key={c.id} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
+            <div key={c.id} className="nc-neu-card nc-neu-card-hover flex flex-col justify-between rounded-2xl p-5">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[#1E1B1C]">{c.provider}</span>
@@ -482,7 +535,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                   </span>
                 </div>
                 <div className="mt-1 text-[12.5px] text-[#6B6C6E]">{c.category}</div>
-                <div className="font-mono-num mt-3 rounded-lg bg-[#F7F5F2] px-3 py-2 text-[12px] text-[#55514F]">
+                <div className="nc-neu-inset font-mono-num mt-3 rounded-xl px-3 py-2 text-[12px] text-[#504C4A]">
                   {c.account_label || "Not configured"}
                 </div>
                 <div className="mt-3 flex items-center justify-between text-[12px] text-[#6B6C6E]">
@@ -498,7 +551,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                       type="button"
                       disabled={busyProvider === c.provider}
                       onClick={() => runAction(c.provider, "sync")}
-                      className="min-h-11 flex-1 rounded-lg bg-[#F59626] px-3 text-[13px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]"
+                      className="nc-neu-accent nc-btn-press min-h-11 flex-1 rounded-xl px-3 text-[13px] font-semibold text-[#1E1B1C]"
                     >
                       <RefreshCw className="mr-1 inline h-3.5 w-3.5" /> Sync now
                     </button>
@@ -506,7 +559,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                       type="button"
                       disabled={busyProvider === c.provider}
                       onClick={() => runAction(c.provider, "disconnect")}
-                      className="min-h-11 rounded-lg border border-[#E3E0DB] px-3 text-[13px] font-medium text-[#C24444] hover:bg-[#FCEBEB]"
+                      className="nc-neu-btn min-h-11 rounded-xl px-3 text-[13px] font-medium text-[#C24444]"
                     >
                       <Unplug className="mr-1 inline h-3.5 w-3.5" /> Disconnect
                     </button>
@@ -516,7 +569,7 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                     type="button"
                     disabled={busyProvider === c.provider}
                     onClick={() => runAction(c.provider, "connect")}
-                    className="min-h-11 w-full rounded-lg bg-[#1E1B1C] px-3 text-[13px] font-medium text-white hover:bg-[#322D2E]"
+                    className="min-h-11 w-full rounded-xl bg-[#1E1B1C] px-3 text-[13px] font-medium text-white hover:bg-[#322D2E]"
                   >
                     <Plug className="mr-1.5 inline h-3.5 w-3.5" /> Connect {c.provider}
                   </button>
@@ -527,21 +580,21 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
         })}
       </div>
 
-      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+      <div className="nc-neu-card rounded-2xl p-5">
         <h2 className="text-[16px] font-semibold">Recent CCE v1 ingestion log (idempotent)</h2>
         {events.length ? (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-                <tr><th className="py-2">Provider</th><th className="py-2">External event ID</th><th className="py-2">Type</th><th className="py-2">Processed at</th></tr>
+          <div className="nc-neu-table-wrap mt-3">
+            <table className="nc-neu-table text-[13px]">
+              <thead>
+                <tr><th>Provider</th><th>External event ID</th><th>Type</th><th className="text-right">Processed at</th></tr>
               </thead>
-              <tbody className="divide-y divide-[#E3E0DB]">
+              <tbody>
                 {events.map((ev) => (
                   <tr key={ev.id}>
-                    <td className="py-2.5 font-medium">{ev.provider}</td>
-                    <td className="font-mono-num py-2.5 text-[12px]">{ev.external_event_id}</td>
-                    <td className="py-2.5">{ev.event_type}</td>
-                    <td className="font-mono-num py-2.5 text-[12px] text-[#6B6C6E]">{ev.processed_at}</td>
+                    <td className="font-medium">{ev.provider}</td>
+                    <td className="font-mono-num text-[12px]">{ev.external_event_id}</td>
+                    <td>{ev.event_type}</td>
+                    <td className="font-mono-num text-right text-[12px] text-[#6B6C6E]">{ev.processed_at}</td>
                   </tr>
                 ))}
               </tbody>
@@ -551,6 +604,8 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
           <p className="mt-2 text-[13.5px] text-[#6B6C6E]">Trigger "Sync now" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

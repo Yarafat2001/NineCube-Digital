@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { api, AuthUser, CurrencyCode } from "./lib/api";
+import { api, AuthUser, BillingSettings, CurrencyCode } from "./lib/api";
 import { PublicLanding } from "./components/PublicLanding";
 import { AuthGate } from "./components/AuthGate";
 import { NAV_ITEMS, WorkspaceShell } from "./components/WorkspaceShell";
 import { FloatingGuideWidget } from "./components/FloatingGuideWidget";
+import { AppBootSkeleton } from "./components/Skeletons";
 import { canAccessWorkspaceRoute } from "./lib/guide";
 import { CmpCockpitPage, ConnectorsPage, HomePage } from "./pages/OverviewAndCmpPages";
 import { BillingInvoicesPage, StoreAdminPage } from "./pages/StoreAndBillingPages";
@@ -25,6 +26,7 @@ export function App() {
   const [currency, setCurrency] = useState<CurrencyCode>("BDT");
   const [activation, setActivation] = useState<Record<string, boolean>>({});
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+  const [billingSettings, setBillingSettings] = useState<BillingSettings | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const toast = (msg: string) => {
@@ -44,6 +46,7 @@ export function App() {
       setCurrency((res.user.defaultCurrency as CurrencyCode) || "BDT");
       setActivation(res.tenantState?.activation || {});
       setDismissed(res.tenantState?.dismissed || {});
+      setBillingSettings(res.tenantState?.billingSettings || null);
       setView("app");
       setPage("home");
     } catch {
@@ -111,11 +114,7 @@ export function App() {
 
   return (
     <>
-      {view === "loading" && (
-        <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2] text-[#55514F]">
-          Loading NineCube.Hub...
-        </div>
-      )}
+      {view === "loading" && <AppBootSkeleton />}
 
       {view === "public" && (
         <PublicLanding
@@ -155,7 +154,17 @@ export function App() {
           {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
           {page === "connectors" && <ConnectorsPage onToast={toast} />}
           {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
-          {page === "billing" && <BillingInvoicesPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "billing" && (
+            <BillingInvoicesPage
+              user={user}
+              currency={currency}
+              dismissed={dismissed}
+              billingSettings={billingSettings}
+              onBillingSettingsChange={setBillingSettings}
+              onDismiss={dismissHelp}
+              onToast={toast}
+            />
+          )}
           {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
           {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
           {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
@@ -163,7 +172,7 @@ export function App() {
           {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
             <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
           )}
-          {page === "audit" && <AuditLogsPage />}
+          {page === "audit" && <AuditLogsPage user={user} />}
           {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
           {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
           {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
@@ -187,7 +196,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 top-20 z-50 max-w-[360px] rounded-xl border-l-4 border-[#F59626] bg-[#141112] px-4 py-3 text-[13.5px] text-[#F3EFEA] shadow-xl md:right-5"
+          className="no-print fixed right-4 top-20 z-50 max-w-[360px] rounded-xl border border-[#F59626]/45 bg-[#141112] px-4 py-3 text-[13.5px] text-[#F3EFEA] shadow-lg md:right-5"
         >
           {toastMsg}
         </div>

@@ -34,7 +34,7 @@ const ROUTE_ROLES: Record<string, Role[]> = {
   connectors: ["Owner"],
   club: ["Owner", "Staff"],
   audit: ["Owner"],
-  activation: ["Owner"],
+  activation: ["Owner", "Staff", "Inventory"],
   account: ["Owner", "Staff", "Inventory", "Customer"]
 };
 

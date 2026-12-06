@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { ArrowUpRight, Download, ExternalLink, PackagePlus, Printer, Send, Truck } from "lucide-react";
-import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
+import { api, AuthUser, BillingSettings, CurrencyCode, downloadCsv, formatDate, formatMoney } from "../lib/api";
 import { InfoPopover, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+import { KpiCardsSkeleton, ListRowsSkeleton, TableRowsSkeleton } from "../components/Skeletons";
 
 // ---------- MY ONLINE SHOP & ATOMIC STOCK LEDGER ----------
 export function StoreAdminPage({
@@ -20,6 +21,7 @@ export function StoreAdminPage({
   const [products, setProducts] = useState<any[]>([]);
   const [ledger, setLedger] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"ops" | "ledger">("ops");
 
   const [addModal, setAddModal] = useState(false);
@@ -34,11 +36,17 @@ export function StoreAdminPage({
     defaultCurrency: user.defaultCurrency || "BDT"
   });
 
-  const load = () => {
-    api("/api/store/products").then((r) => { setProducts(r.products || []); setLedger(r.ledger || []); }).catch(() => {});
-    api("/api/store/orders").then((r) => setOrders(r.orders || [])).catch(() => {});
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    const pReq = api("/api/store/products")
+      .then((r) => { setProducts(r.products || []); setLedger(r.ledger || []); })
+      .catch(() => {});
+    const oReq = api("/api/store/orders")
+      .then((r) => setOrders(r.orders || []))
+      .catch(() => {});
+    Promise.allSettled([pReq, oReq]).finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
 
   async function createProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -97,12 +105,14 @@ export function StoreAdminPage({
           <p className="mt-1 text-[14px] text-[#55514F]">Manage SKUs, atomic inventory locks, orders, and 1-click Steadfast parcel booking.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={`/shop/${user.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]">
+          <a href={`/shop/${user.slug}`} target="_blank" rel="noreferrer" className="nc-neu-btn nc-transition inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13.5px] font-medium">
             Visit SSR shop <ArrowUpRight className="h-4 w-4" />
           </a>
-          <button type="button" onClick={() => setAddModal(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
-            <PackagePlus className="mr-1.5 inline h-4 w-4" /> Add product
-          </button>
+          {["Owner", "Staff", "Inventory"].includes(user.role) && (
+            <button type="button" onClick={() => setAddModal(true)} className="nc-neu-accent nc-btn-press min-h-11 rounded-xl px-4 text-[13.5px] font-semibold text-[#1E1B1C]">
+              <PackagePlus className="mr-1.5 inline h-4 w-4" /> Add product
+            </button>
+          )}
         </div>
       </div>
 
@@ -122,44 +132,59 @@ export function StoreAdminPage({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Active SKUs</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{products.length}</div></div>
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Total orders</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{orders.length}</div></div>
-        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Order GMV</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{formatMoney(totalOrderGMV, currency)}</div></div>
-      </div>
+      {loading ? (
+        <KpiCardsSkeleton count={3} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Active SKUs</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{products.length}</div></div>
+          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Total orders</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{orders.length}</div></div>
+          <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-5"><div className="text-[12.5px] text-[#66605C]">Order GMV</div><div className="font-mono-num mt-1 text-[26px] font-semibold">{formatMoney(totalOrderGMV, currency)}</div></div>
+        </div>
+      )}
 
       {tab === "ops" ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Products table (Fixes CODE th clipping via Radix InfoPopover) */}
-          <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+          {/* Products table */}
+          <div className="nc-neu-card rounded-2xl p-5 lg:col-span-6">
             <h2 className="text-[16px] font-semibold">Products</h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-[13.5px]">
-                <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
+            <div className="nc-neu-table-wrap mt-3">
+              <table className="nc-neu-table text-[13.5px]">
+                <thead>
                   <tr>
-                    <th className="py-2.5 pr-3">Product</th>
-                    <th className="py-2.5 pr-3"><InfoPopover label="Code" tip="Stock Keeping Unit (SKU) shared across SSR storefront, warehouse, and invoices." /></th>
-                    <th className="py-2.5 pr-3 text-right">Price</th>
-                    <th className="py-2.5 pr-3">Stock</th>
-                    <th className="py-2.5"></th>
+                    <th>Product</th>
+                    <th><InfoPopover label="Code" tip="Stock Keeping Unit (SKU) shared across SSR storefront, warehouse, and invoices." /></th>
+                    <th className="text-right">Price</th>
+                    <th>Stock</th>
+                    <th></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E3E0DB]">
-                  {products.map((p) => {
+                <tbody>
+                  {loading ? (
+                    <TableRowsSkeleton
+                      rows={5}
+                      columns={[
+                        { width: "w-32" },
+                        { width: "w-16" },
+                        { width: "w-20", align: "right" },
+                        { width: "w-14", badge: true },
+                        { width: "w-14", align: "right" }
+                      ]}
+                    />
+                  ) : products.map((p) => {
                     const low = p.stock_qty <= p.reorder_point;
                     return (
                       <tr key={p.id}>
-                        <td className="py-3 pr-3 font-medium">{p.name}</td>
-                        <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-[12px] text-[#55514F]">{p.sku}</td>
-                        <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right">{formatMoney(p.price_minor, currency)}</td>
-                        <td className="py-3 pr-3">
+                        <td className="font-medium">{p.name}</td>
+                        <td className="font-mono-num whitespace-nowrap text-[12px] text-[#55514F]">{p.sku}</td>
+                        <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(p.price_minor, currency)}</td>
+                        <td>
                           <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 font-mono-num text-[12px] font-medium ${low ? "bg-[#FFF3E3] text-[#A85F00]" : "bg-[#EFECE7] text-[#1E1B1C]"}`}>
                             {p.stock_qty}{low ? " · low" : ""}
                           </span>
                         </td>
-                        <td className="py-3 text-right">
+                        <td className="text-right">
                           {["Owner", "Inventory"].includes(user.role) && (
-                            <button type="button" onClick={() => setAdjustProd(p)} className="min-h-9 rounded-lg border border-[#E3E0DB] px-2.5 text-[12px] font-medium hover:bg-[#EFECE7]">
+                            <button type="button" onClick={() => setAdjustProd(p)} className="nc-neu-btn min-h-9 rounded-lg px-2.5 text-[12px] font-medium">
                               Adjust
                             </button>
                           )}
@@ -173,38 +198,51 @@ export function StoreAdminPage({
           </div>
 
           {/* Orders & Steadfast courier booking */}
-          <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+          <div className="nc-neu-card rounded-2xl p-5 lg:col-span-6">
             <h2 className="text-[16px] font-semibold">Latest orders &amp; dispatch</h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-[13.5px]">
-                <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-                  <tr><th className="py-2.5 pr-2">Order</th><th className="py-2.5 pr-2">Customer</th><th className="py-2.5 pr-2">Status</th><th className="py-2.5 pr-2 text-right">Total</th><th className="py-2.5"></th></tr>
+            <div className="nc-neu-table-wrap mt-3">
+              <table className="nc-neu-table text-[13.5px]">
+                <thead>
+                  <tr><th>Order</th><th>Customer</th><th>Status</th><th className="text-right">Total</th><th></th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#E3E0DB]">
-                  {orders.slice(0, 8).map((o) => (
-                    <tr key={o.id} className="hover:bg-[#F7F5F2]/70">
-                      <td className="font-mono-num whitespace-nowrap py-3 pr-2 font-medium">
+                <tbody>
+                  {loading ? (
+                    <TableRowsSkeleton
+                      rows={5}
+                      columns={[
+                        { width: "w-20" },
+                        { width: "w-28", subWidth: "w-24" },
+                        { width: "w-20", badge: true },
+                        { width: "w-20", align: "right" },
+                        { width: "w-20", align: "right" }
+                      ]}
+                    />
+                  ) : orders.slice(0, 8).map((o) => (
+                    <tr key={o.id}>
+                      <td className="font-mono-num whitespace-nowrap font-medium">
                         <button type="button" onClick={() => setViewOrder(o)} className="cursor-pointer text-[#A85F00] underline decoration-[#E3E0DB] underline-offset-4 hover:text-[#1E1B1C]">
                           {o.order_number}
                         </button>
                       </td>
-                      <td className="py-3 pr-2">
+                      <td>
                         <div>{o.customer_name}</div>
                         <div className="text-[11.5px] text-[#6B6C6E]">{o.channel} · {o.payment_status}</div>
                       </td>
-                      <td className="py-3 pr-2">
+                      <td>
                         <span className={`inline-block rounded-md px-2 py-0.5 text-[12px] font-medium ${o.status === "Delivered" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#FFF3E3] text-[#A85F00]"}`}>
                           {o.status}
                         </span>
                       </td>
-                      <td className="font-mono-num whitespace-nowrap py-3 pr-2 text-right">{formatMoney(o.total_minor, currency)}</td>
-                      <td className="py-3 text-right">
+                      <td className="font-mono-num whitespace-nowrap text-right">{formatMoney(o.total_minor, currency)}</td>
+                      <td className="text-right">
                         {o.shipment ? (
                           <span className="font-mono-num text-[11.5px] text-[#1E8A5C]">{o.shipment.tracking_code}</span>
-                        ) : (
-                          <button type="button" onClick={() => bookCourier(o.id)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border border-[#E3E0DB] px-2.5 text-[12px] font-medium hover:bg-[#EFECE7]">
+                        ) : ["Owner", "Staff", "Inventory"].includes(user.role) ? (
+                          <button type="button" onClick={() => bookCourier(o.id)} className="nc-neu-btn inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[12px] font-medium">
                             <Truck className="h-3.5 w-3.5" /> Steadfast
                           </button>
+                        ) : (
+                          <span className="text-[12px] text-[#706B68]">Preparing</span>
                         )}
                       </td>
                     </tr>
@@ -214,18 +252,18 @@ export function StoreAdminPage({
             </div>
           </div>
 
-          {/* Persisted Shop Details (Fixes dead Save button) */}
+          {/* Persisted Shop Details */}
           {["Owner", "Staff"].includes(user.role) && (
-            <form onSubmit={saveShopDetails} className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-12">
+            <form onSubmit={saveShopDetails} className="nc-neu-card rounded-2xl p-5 lg:col-span-12">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
                     <label htmlFor="st-name" className="mb-1 block text-[13px] font-medium">Shop display name</label>
-                    <input id="st-name" value={shopSettings.businessName} onChange={(e) => setShopSettings({ ...shopSettings, businessName: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+                    <input id="st-name" value={shopSettings.businessName} onChange={(e) => setShopSettings({ ...shopSettings, businessName: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3" />
                   </div>
                   <div>
                     <label htmlFor="st-stat" className="mb-1 block text-[13px] font-medium">Storefront status</label>
-                    <select id="st-stat" value={shopSettings.storeStatus} onChange={(e) => setShopSettings({ ...shopSettings, storeStatus: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3">
+                    <select id="st-stat" value={shopSettings.storeStatus} onChange={(e) => setShopSettings({ ...shopSettings, storeStatus: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3">
                       <option value="Draft">Draft</option>
                       <option value="Ready for review">Ready for review</option>
                       <option value="Live">Live</option>
@@ -233,12 +271,12 @@ export function StoreAdminPage({
                   </div>
                   <div>
                     <label htmlFor="st-cur" className="mb-1 block text-[13px] font-medium">Default currency</label>
-                    <select id="st-cur" value={shopSettings.defaultCurrency} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3">
+                    <select id="st-cur" value={shopSettings.defaultCurrency} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="nc-neu-input min-h-11 w-full rounded-xl px-3">
                       <option value="BDT">BDT</option><option value="USD">USD</option><option value="AED">AED</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="SGD">SGD</option>
                     </select>
                   </div>
                 </div>
-                <button type="submit" className="min-h-11 rounded-lg bg-[#1E1B1C] px-5 text-[13.5px] font-medium text-white hover:bg-[#322D2E]">
+                <button type="submit" className="min-h-11 rounded-xl bg-[#1E1B1C] px-5 text-[13.5px] font-medium text-white hover:bg-[#322D2E]">
                   Save shop settings
                 </button>
               </div>
@@ -246,22 +284,35 @@ export function StoreAdminPage({
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+        <div className="nc-neu-card rounded-2xl p-5">
           <h2 className="text-[16px] font-semibold">Append-only inventory ledger</h2>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-                <tr><th className="py-2">SKU</th><th className="py-2">Product</th><th className="py-2">Reason</th><th className="py-2 text-right">Delta</th><th className="py-2 text-right">Balance after</th><th className="py-2">Timestamp</th></tr>
+          <div className="nc-neu-table-wrap mt-3">
+            <table className="nc-neu-table text-[13px]">
+              <thead>
+                <tr><th>SKU</th><th>Product</th><th>Reason</th><th className="text-right">Delta</th><th className="text-right">Balance after</th><th className="text-right">Timestamp</th></tr>
               </thead>
-              <tbody className="divide-y divide-[#E3E0DB]">
-                {ledger.map((l) => (
+              <tbody>
+                {loading ? (
+                  <TableRowsSkeleton
+                    rows={5}
+                    dense
+                    columns={[
+                      { width: "w-16" },
+                      { width: "w-32" },
+                      { width: "w-24" },
+                      { width: "w-12", align: "right" },
+                      { width: "w-12", align: "right" },
+                      { width: "w-28", align: "right" }
+                    ]}
+                  />
+                ) : ledger.map((l) => (
                   <tr key={l.id}>
-                    <td className="font-mono-num py-2.5 text-[12px]">{l.sku}</td>
-                    <td className="py-2.5">{l.product_name}</td>
-                    <td className="py-2.5">{l.reason}</td>
-                    <td className={`font-mono-num py-2.5 text-right font-medium ${l.delta_qty > 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{l.delta_qty > 0 ? `+${l.delta_qty}` : l.delta_qty}</td>
-                    <td className="font-mono-num py-2.5 text-right">{l.balance_after}</td>
-                    <td className="font-mono-num py-2.5 text-[12px] text-[#6B6C6E]">{l.created_at}</td>
+                    <td className="font-mono-num text-[12px]">{l.sku}</td>
+                    <td>{l.product_name}</td>
+                    <td>{l.reason}</td>
+                    <td className={`font-mono-num text-right font-medium ${l.delta_qty > 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{l.delta_qty > 0 ? `+${l.delta_qty}` : l.delta_qty}</td>
+                    <td className="font-mono-num text-right">{l.balance_after}</td>
+                    <td className="font-mono-num text-right text-[12px] text-[#6B6C6E]">{l.created_at}</td>
                   </tr>
                 ))}
               </tbody>
@@ -348,23 +399,48 @@ export function BillingInvoicesPage({
   user,
   currency,
   dismissed,
+  billingSettings,
+  onBillingSettingsChange,
   onDismiss,
   onToast
 }: {
   user: AuthUser;
   currency: CurrencyCode;
   dismissed: Record<string, boolean>;
+  billingSettings?: BillingSettings | null;
+  onBillingSettingsChange?: (next: BillingSettings) => void;
   onDismiss: (k: string) => void;
   onToast: (msg: string) => void;
 }) {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<"invoices" | "subs">("invoices");
+  const [tab, setTab] = useState<"invoices" | "subs" | "settings">("invoices");
   const [createOpen, setCreateOpen] = useState(false);
   const [showAdvancedInv, setShowAdvancedInv] = useState(false);
   const [viewInv, setViewInv] = useState<any>(null);
+  const [settingsForm, setSettingsForm] = useState<BillingSettings>({
+    legalName: billingSettings?.legalName || user.businessName,
+    taxId: billingSettings?.taxId || "",
+    invoicePrefix: billingSettings?.invoicePrefix || "INV",
+    defaultDueDays: billingSettings?.defaultDueDays ?? 14,
+    footerNote: billingSettings?.footerNote || "Payable via hosted Stripe / SSLCommerz link or bank transfer."
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    if (billingSettings) {
+      setSettingsForm({
+        legalName: billingSettings.legalName || user.businessName,
+        taxId: billingSettings.taxId || "",
+        invoicePrefix: billingSettings.invoicePrefix || "INV",
+        defaultDueDays: billingSettings.defaultDueDays ?? 14,
+        footerNote: billingSettings.footerNote || ""
+      });
+    }
+  }, [billingSettings, user.businessName]);
 
   const today = new Date().toISOString().slice(0, 10);
   const dueDefault = new Date(Date.now() + 14 * 86400 * 1000).toISOString().slice(0, 10);
@@ -380,10 +456,14 @@ export function BillingInvoicesPage({
     lineItems: [{ desc: "", qty: 1, unitMinor: 5000 }]
   });
 
-  const load = () => {
-    api("/api/invoices").then((r) => { setInvoices(r.invoices || []); setSubscriptions(r.subscriptions || []); }).catch((e) => onToast(e.message));
+  const load = (initial = false) => {
+    if (initial) setLoading(true);
+    api("/api/invoices")
+      .then((r) => { setInvoices(r.invoices || []); setSubscriptions(r.subscriptions || []); })
+      .catch((e) => onToast(e.message))
+      .finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(true); }, []);
 
   async function submitInvoice(status: "Draft" | "Sent") {
     try {
@@ -413,6 +493,34 @@ export function BillingInvoicesPage({
     } catch (e: any) { onToast(e.message); }
   }
 
+  async function saveBillingSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSettings(true);
+    try {
+      const res = await api<{ billingSettings: BillingSettings }>("/api/billing/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ ...settingsForm, defaultDueDays: Number(settingsForm.defaultDueDays) })
+      });
+      if (res.billingSettings) {
+        setSettingsForm(res.billingSettings);
+        onBillingSettingsChange?.(res.billingSettings);
+      }
+      onToast("Billing settings saved & recorded in audit log.");
+    } catch (e: any) {
+      onToast(e.message);
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  async function handleExportInvoices() {
+    try {
+      await downloadCsv("/api/invoices/export.csv", "ninecube-invoices.csv");
+    } catch (e: any) {
+      onToast(e.message);
+    }
+  }
+
   const outstanding = invoices.filter((i) => i.status === "Sent" || i.status === "Overdue").reduce((s, i) => s + i.total_minor, 0);
   const overdue = invoices.filter((i) => i.status === "Overdue").reduce((s, i) => s + i.total_minor, 0);
   const collected = invoices.filter((i) => i.status === "Paid").reduce((s, i) => s + i.total_minor, 0);
@@ -437,13 +545,19 @@ export function BillingInvoicesPage({
           <p className="mt-1 text-[14px] text-[#55514F]">Issue multi-currency invoices, share hosted pay links, and reconcile settlements.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/api/invoices/export.csv" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]">
-            <Download className="h-4 w-4" /> Export CSV
-          </a>
           {["Owner", "Staff"].includes(user.role) && (
-            <button type="button" onClick={() => setCreateOpen(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
-              + New invoice
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleExportInvoices}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+              >
+                <Download className="h-4 w-4" /> Export CSV
+              </button>
+              <button type="button" onClick={() => setCreateOpen(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+                + New invoice
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -455,23 +569,34 @@ export function BillingInvoicesPage({
         />
       )}
 
-      <div className="nc-neu-inset flex gap-1.5 rounded-xl p-1.5 w-fit">
+      <div className="nc-neu-inset flex flex-wrap gap-1.5 rounded-xl p-1.5 w-fit">
         <button type="button" onClick={() => setTab("invoices")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "invoices" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
           Invoices ({invoices.length})
         </button>
-        <button type="button" onClick={() => setTab("subs")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "subs" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
-          Saved plans ({subscriptions.length})
-        </button>
+        {["Owner", "Staff"].includes(user.role) && (
+          <>
+            <button type="button" onClick={() => setTab("subs")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "subs" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+              My subscription ({subscriptions.length})
+            </button>
+            <button type="button" onClick={() => setTab("settings")} className={`min-h-11 rounded-lg px-4 text-[13.5px] font-medium ${tab === "settings" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>
+              Billing settings
+            </button>
+          </>
+        )}
       </div>
 
       {tab === "invoices" ? (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="nc-neu-card rounded-2xl p-4"><div className="text-[12.5px] text-[#6B6C6E]">Outstanding</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(outstanding, currency)}</div></div>
-            <div className="nc-neu-card rounded-2xl p-4"><div className="text-[12.5px] text-[#6B6C6E]">Overdue</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#C24444]">{formatMoney(overdue, currency)}</div></div>
-            <div className="nc-neu-card rounded-2xl p-4"><div className="text-[12.5px] text-[#6B6C6E]">Collected</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#1E8A5C]">{formatMoney(collected, currency)}</div></div>
-            <div className="nc-neu-card rounded-2xl p-4"><div className="text-[12.5px] text-[#6B6C6E]">In draft</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(inDraft, currency)}</div></div>
-          </div>
+          {loading ? (
+            <KpiCardsSkeleton count={4} compact />
+          ) : (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Outstanding</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(outstanding, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Overdue</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#B83A3A]">{formatMoney(overdue, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">Collected</div><div className="font-mono-num mt-1 text-[22px] font-semibold text-[#197A50]">{formatMoney(collected, currency)}</div></div>
+              <div className="nc-neu-card nc-neu-card-hover rounded-2xl p-4"><div className="text-[12.5px] text-[#66605C]">In draft</div><div className="font-mono-num mt-1 text-[22px] font-semibold">{formatMoney(inDraft, currency)}</div></div>
+            </div>
+          )}
 
           <div className="nc-neu-card rounded-2xl p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -487,39 +612,51 @@ export function BillingInvoicesPage({
                   </button>
                 ))}
               </div>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoice or customer" aria-label="Search invoices" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3 sm:w-64" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search invoice or customer" aria-label="Search invoices" className="nc-neu-input min-h-11 w-full rounded-xl px-3.5 sm:w-64" />
             </div>
 
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-[13.5px]">
-                <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
-                  <tr><th className="py-2.5 pr-3">Invoice</th><th className="py-2.5 pr-3">Customer</th><th className="py-2.5 pr-3">Due</th><th className="py-2.5 pr-3">Status</th><th className="py-2.5 pr-3 text-right">Amount</th><th className="py-2.5">Actions</th></tr>
+            <div className="nc-neu-table-wrap mt-4">
+              <table className="nc-neu-table text-[13.5px]">
+                <thead>
+                  <tr><th>Invoice</th><th>Customer</th><th>Due</th><th>Status</th><th className="text-right">Amount</th><th>Actions</th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#E3E0DB]">
-                  {visible.map((inv) => (
+                <tbody>
+                  {loading ? (
+                    <TableRowsSkeleton
+                      rows={5}
+                      columns={[
+                        { width: "w-24" },
+                        { width: "w-32" },
+                        { width: "w-24" },
+                        { width: "w-16", badge: true },
+                        { width: "w-24", align: "right" },
+                        { width: "w-36" }
+                      ]}
+                    />
+                  ) : visible.map((inv) => (
                     <tr key={inv.id}>
-                      <td className="font-mono-num whitespace-nowrap py-3 pr-3 font-medium">{inv.invoice_number}</td>
-                      <td className="py-3 pr-3">{inv.customer_name}</td>
-                      <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-[12.5px] text-[#55514F]">{formatDate(inv.due_date)}</td>
-                      <td className="py-3 pr-3">
+                      <td className="font-mono-num whitespace-nowrap font-medium">{inv.invoice_number}</td>
+                      <td>{inv.customer_name}</td>
+                      <td className="font-mono-num whitespace-nowrap text-[12.5px] text-[#55514F]">{formatDate(inv.due_date)}</td>
+                      <td>
                         <span className={`inline-block whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-medium ${
                           inv.status === "Paid" ? "bg-[#E6F5ED] text-[#1E8A5C]" : inv.status === "Overdue" ? "bg-[#FCEBEB] text-[#C24444]" : inv.status === "Sent" ? "bg-[#FFF3E3] text-[#A85F00]" : "bg-[#EFECE7] text-[#55514F]"
                         }`}>
                           {inv.status}
                         </span>
                       </td>
-                      <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right font-medium">{formatMoney(inv.total_minor, currency)}</td>
-                      <td className="py-3">
+                      <td className="font-mono-num whitespace-nowrap text-right font-medium">{formatMoney(inv.total_minor, currency)}</td>
+                      <td>
                         <div className="flex flex-wrap gap-1.5">
-                          <button type="button" onClick={() => setViewInv(inv)} className="min-h-9 rounded-lg border border-[#E3E0DB] px-2.5 text-[12px] font-medium hover:bg-[#EFECE7]">View</button>
-                          <a href={`/pay/i/${inv.pay_token}`} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#E3E0DB] px-2.5 text-[12px] font-medium hover:bg-[#EFECE7]">
+                          <button type="button" onClick={() => setViewInv(inv)} className="nc-neu-btn min-h-9 rounded-lg px-2.5 text-[12px] font-medium">View</button>
+                          <a href={`/pay/i/${inv.pay_token}`} target="_blank" rel="noreferrer" className="nc-neu-btn inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-[12px] font-medium">
                             Pay link <ExternalLink className="h-3 w-3" />
                           </a>
                           {inv.status === "Draft" && ["Owner", "Staff"].includes(user.role) && (
-                            <button type="button" onClick={() => invAction(inv.id, "send")} className="min-h-9 rounded-lg bg-[#F59626] px-2.5 text-[12px] font-semibold text-[#1E1B1C]">Send</button>
+                            <button type="button" onClick={() => invAction(inv.id, "send")} className="nc-neu-accent min-h-9 rounded-lg px-2.5 text-[12px] font-semibold text-[#1E1B1C]">Send</button>
                           )}
                           {(inv.status === "Sent" || inv.status === "Overdue") && ["Owner", "Staff"].includes(user.role) && (
-                            <button type="button" onClick={() => invAction(inv.id, "pay")} className="min-h-9 rounded-lg bg-[#F59626] px-2.5 text-[12px] font-semibold text-[#1E1B1C]">Mark paid</button>
+                            <button type="button" onClick={() => invAction(inv.id, "pay")} className="nc-neu-accent min-h-9 rounded-lg px-2.5 text-[12px] font-semibold text-[#1E1B1C]">Mark paid</button>
                           )}
                         </div>
                       </td>
@@ -530,10 +667,14 @@ export function BillingInvoicesPage({
             </div>
           </div>
         </>
-      ) : (
-        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+      ) : tab === "subs" ? (
+        <div className="nc-neu-card rounded-2xl p-5">
           <h2 className="text-[16px] font-semibold">Selected NineCube SaaS &amp; bundle choices</h2>
-          {subscriptions.length ? (
+          {loading ? (
+            <div className="mt-3">
+              <ListRowsSkeleton rows={3} withSub />
+            </div>
+          ) : subscriptions.length ? (
             <div className="mt-3 divide-y divide-[#E3E0DB]">
               {subscriptions.map((s) => (
                 <div key={s.id} className="flex items-center justify-between py-3 text-[13.5px]">
@@ -546,6 +687,49 @@ export function BillingInvoicesPage({
             <p className="mt-2 text-[13.5px] text-[#6B6C6E]">No modules added yet. Browse Find Tools &amp; Services to save a plan.</p>
           )}
         </div>
+      ) : (
+        <form onSubmit={saveBillingSettings} className="nc-neu-card max-w-[760px] space-y-4 rounded-2xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E0DB] pb-3">
+            <div>
+              <h2 className="text-[16px] font-semibold">Invoice &amp; tax defaults</h2>
+              <p className="text-[13px] text-[#55514F]">Applied automatically to new invoice numbers, tax IDs, and hosted payment links.</p>
+            </div>
+            {user.role !== "Owner" && (
+              <span className="text-[12px] font-medium text-[#706B68]">Read-only for Staff (Owner editable)</span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="bs-legal" className="mb-1 block text-[13px] font-medium">Legal business name</label>
+              <input id="bs-legal" required disabled={user.role !== "Owner"} value={settingsForm.legalName} onChange={(e) => setSettingsForm({ ...settingsForm, legalName: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" />
+            </div>
+            <div>
+              <label htmlFor="bs-tax" className="mb-1 block text-[13px] font-medium">BIN / VAT / Tax ID</label>
+              <input id="bs-tax" disabled={user.role !== "Owner"} value={settingsForm.taxId} onChange={(e) => setSettingsForm({ ...settingsForm, taxId: e.target.value })} placeholder="BIN-00481920-0102" className="nc-neu-input min-h-11 w-full rounded-xl px-3 disabled:opacity-70" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="bs-prefix" className="mb-1 block text-[13px] font-medium">Invoice number prefix</label>
+              <input id="bs-prefix" required disabled={user.role !== "Owner"} value={settingsForm.invoicePrefix} onChange={(e) => setSettingsForm({ ...settingsForm, invoicePrefix: e.target.value })} placeholder="INV" className="nc-neu-input font-mono-num min-h-11 w-full rounded-xl px-3 disabled:opacity-70" />
+            </div>
+            <div>
+              <label htmlFor="bs-due" className="mb-1 block text-[13px] font-medium">Default payment terms (days)</label>
+              <input id="bs-due" type="number" min="0" max="180" required disabled={user.role !== "Owner"} value={settingsForm.defaultDueDays} onChange={(e) => setSettingsForm({ ...settingsForm, defaultDueDays: Number(e.target.value) })} className="nc-neu-input font-mono-num min-h-11 w-full rounded-xl px-3 disabled:opacity-70" />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="bs-footer" className="mb-1 block text-[13px] font-medium">Default invoice footer note</label>
+            <textarea id="bs-footer" rows={2} disabled={user.role !== "Owner"} value={settingsForm.footerNote} onChange={(e) => setSettingsForm({ ...settingsForm, footerNote: e.target.value })} className="nc-neu-input w-full rounded-xl p-3 disabled:opacity-70" />
+          </div>
+          {user.role === "Owner" && (
+            <div className="flex justify-end">
+              <button type="submit" disabled={savingSettings} className="nc-neu-accent nc-btn-press min-h-11 rounded-xl px-5 text-[13.5px] font-semibold text-[#1E1B1C] disabled:opacity-60">
+                {savingSettings ? "Saving..." : "Save billing settings"}
+              </button>
+            </div>
+          )}
+        </form>
       )}
 
       {/* Progressive disclosure Create Invoice Modal */}
@@ -609,22 +793,132 @@ export function BillingInvoicesPage({
       <ModalDialog open={Boolean(viewInv)} onOpenChange={(o) => !o && setViewInv(null)} title={viewInv ? `${viewInv.invoice_number} — ${viewInv.customer_name}` : ""} wide>
         {viewInv && (
           <div className="space-y-4">
-            <div className="print-only-sheet rounded-xl border border-[#E3E0DB] p-6">
-              <div className="flex justify-between">
-                <div><div className="text-[12px] text-[#6B6C6E]">Issued by</div><strong className="text-[18px]">{user.businessName}</strong></div>
-                <div className="text-right"><div className="font-mono-num text-[18px] font-semibold">{viewInv.invoice_number}</div><span className="text-[12.5px] text-[#55514F]">Status: {viewInv.status}</span></div>
+            <div className="print-only-sheet rounded-xl border border-[#E3E0DB] bg-white p-6">
+              {/* Formal Corporate Invoice Letterhead */}
+              <div className="print-letterhead print-avoid-break flex flex-wrap items-start justify-between gap-4 border-b border-[#E3E0DB] pb-4">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B6C6E]">
+                    Tax Invoice &amp; Settlement Statement
+                  </div>
+                  <strong className="mt-1 block text-[20px] font-semibold tracking-[-0.02em] text-[#141213]">
+                    {settingsForm.legalName || user.businessName}
+                  </strong>
+                  {settingsForm.taxId && (
+                    <div className="font-mono-num mt-0.5 text-[12px] text-[#55514F]">
+                      Tax / BIN: {settingsForm.taxId}
+                    </div>
+                  )}
+                </div>
+                <div className="text-right">
+                  <div className="font-mono-num text-[19px] font-semibold text-[#141213]">
+                    {viewInv.invoice_number}
+                  </div>
+                  <div className="mt-1">
+                    <span className="print-status-badge inline-block rounded border border-[#D9D5D0] bg-[#F7F5F2] px-2 py-0.5 text-[11.5px] font-semibold text-[#1E1B1C]">
+                      {viewInv.status}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <table className="mt-5 w-full text-left text-[13.5px]">
-                <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]"><tr><th className="py-2">Description</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Total</th></tr></thead>
-                <tbody className="divide-y divide-[#E3E0DB]">
-                  {viewInv.lineItems.map((li: any, idx: number) => (
-                    <tr key={idx}><td className="py-2.5">{li.desc}</td><td className="font-mono-num py-2.5 text-right">{li.qty}</td><td className="font-mono-num py-2.5 text-right">{formatMoney(li.qty * li.unitMinor, currency)}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="mt-4 flex justify-between border-t border-[#1E1B1C] pt-3 text-[16px] font-semibold">
-                <span>Total</span>
-                <span className="font-mono-num">{formatMoney(viewInv.total_minor, currency)}</span>
+
+              {/* Billing Counterparty & Dates */}
+              <div className="print-avoid-break mt-4 grid grid-cols-1 gap-4 text-[13px] sm:grid-cols-2">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6C6E]">Bill To</div>
+                  <div className="mt-1 font-semibold text-[#141213]">{viewInv.customer_name}</div>
+                  {viewInv.customer_email && <div className="text-[#55514F]">{viewInv.customer_email}</div>}
+                  {viewInv.customer_address && (
+                    <div className="print-wrap mt-0.5 text-[#55514F]">{viewInv.customer_address}</div>
+                  )}
+                </div>
+                <div className="sm:text-right">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6C6E]">Invoice Dates</div>
+                  <div className="mt-1 text-[#55514F]">
+                    Issued: <span className="font-mono-num font-medium text-[#141213]">{formatDate(viewInv.created_at)}</span>
+                  </div>
+                  <div className="text-[#55514F]">
+                    Due: <span className="font-mono-num font-medium text-[#141213]">{formatDate(viewInv.due_date)}</span>
+                  </div>
+                  <div className="text-[#55514F]">
+                    Currency: <span className="font-mono-num font-medium text-[#141213]">{currency}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Itemized Line Items Table */}
+              <div className="mt-5">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
+                    <tr>
+                      <th className="py-2 pr-3">Description</th>
+                      <th className="py-2 px-2 text-right">Qty</th>
+                      <th className="py-2 px-2 text-right">Unit Price</th>
+                      <th className="py-2 pl-2 text-right">Line Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E3E0DB]">
+                    {viewInv.lineItems.map((li: any, idx: number) => (
+                      <tr key={idx}>
+                        <td className="print-wrap py-2.5 pr-3 text-[#141213]">{li.desc}</td>
+                        <td className="font-mono-num py-2.5 px-2 text-right text-[#55514F]">{li.qty}</td>
+                        <td className="font-mono-num py-2.5 px-2 text-right text-[#55514F]">
+                          {formatMoney(li.unitMinor, currency)}
+                        </td>
+                        <td className="font-mono-num py-2.5 pl-2 text-right font-medium text-[#141213]">
+                          {formatMoney(li.qty * li.unitMinor, currency)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Totals Summary */}
+              <div className="print-totals-box print-avoid-break mt-4 ml-auto max-w-[300px] space-y-1.5 border-t border-[#E3E0DB] pt-3 text-[13px]">
+                {typeof viewInv.subtotal_minor === "number" && (
+                  <div className="flex justify-between text-[#55514F]">
+                    <span>Subtotal</span>
+                    <span className="font-mono-num">{formatMoney(viewInv.subtotal_minor, currency)}</span>
+                  </div>
+                )}
+                {Number(viewInv.discount_minor || 0) > 0 && (
+                  <div className="flex justify-between text-[#55514F]">
+                    <span>Discount</span>
+                    <span className="font-mono-num">−{formatMoney(viewInv.discount_minor, currency)}</span>
+                  </div>
+                )}
+                {Number(viewInv.tax_minor || 0) > 0 && (
+                  <div className="flex justify-between text-[#55514F]">
+                    <span>Tax</span>
+                    <span className="font-mono-num">{formatMoney(viewInv.tax_minor, currency)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[#1E1B1C] pt-2 text-[16px] font-semibold text-[#141213]">
+                  <span>Total Due</span>
+                  <span className="font-mono-num">{formatMoney(viewInv.total_minor, currency)}</span>
+                </div>
+              </div>
+
+              {viewInv.note && (
+                <div className="print-avoid-break mt-4 rounded-lg border border-[#E3E0DB] bg-[#FAF9F6] p-3 text-[12.5px] text-[#55514F]">
+                  <strong className="text-[#141213]">Note: </strong>
+                  <span className="print-wrap">{viewInv.note}</span>
+                </div>
+              )}
+
+              {/* Print-Only Formal Verification Footer */}
+              <div className="print-only-meta print-footer-note print-avoid-break">
+                <div className="flex items-center justify-between gap-4">
+                  <span>
+                    Generated via NineCube Digital · Record Ref: {viewInv.invoice_number}
+                  </span>
+                  <span>
+                    Printed: {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                  </span>
+                </div>
+                {settingsForm.footerNote && (
+                  <div className="mt-1">{settingsForm.footerNote}</div>
+                )}
               </div>
             </div>
 
@@ -638,7 +932,7 @@ export function BillingInvoicesPage({
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
-                {["Sent", "Overdue"].includes(viewInv.status) && (
+                {["Owner", "Staff"].includes(user.role) && ["Sent", "Overdue"].includes(viewInv.status) && (
                   <>
                     <button type="button" onClick={() => invAction(viewInv.id, "remind")} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] px-3.5 text-[13px] font-medium hover:bg-[#EFECE7]">
                       <Send className="h-3.5 w-3.5" /> Send reminder ({viewInv.reminder_count || 0})

@@ -19,11 +19,18 @@ export async function buildApp(options = {}) {
   const logger = options.logger ?? false;
   const databaseUrl = options.databaseUrl ?? (Object.hasOwn(options, "dbPath") ? null : process.env.DATABASE_URL);
   const dbPath = options.dbPath || process.env.DB_PATH || path.resolve(__dirname, "../../data/ninecube.db");
-  if (process.env.NODE_ENV === "production" && !databaseUrl) {
-    throw new Error("DATABASE_URL is required in production. Configure the Neon connection in the hosting provider's environment.");
-  }
 
-  const db = databaseUrl ? await createPostgresDatabase(databaseUrl) : createDatabase(dbPath);
+  let db;
+  if (databaseUrl) {
+    try {
+      db = await createPostgresDatabase(databaseUrl);
+    } catch (error) {
+      console.warn("[NineCube] PostgreSQL connection failed — falling back to built-in SQLite:", error.message);
+      db = createDatabase(dbPath);
+    }
+  } else {
+    db = createDatabase(dbPath);
+  }
   try {
     await withTransaction(db, async (tx) => {
       if (tx.dialect === "postgres") {
