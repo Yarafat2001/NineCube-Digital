@@ -1,0 +1,1255 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  Compass,
+  CornerDownLeft,
+  Download,
+  ExternalLink,
+  Gauge,
+  Globe2,
+  Loader2,
+  PackageSearch,
+  Plug,
+  Receipt,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Trash2,
+  Wallet,
+  type LucideIcon
+} from "lucide-react";
+import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
+import {
+  canAccessWorkspaceRoute,
+  formatGuideTime,
+  GUIDE_MAX_LENGTH,
+  GuideAction,
+  GuideMsg,
+  guidePrompts,
+  normalizeGuideMessage,
+  workspaceWelcome
+} from "../lib/guide";
+import { CubeMark, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+
+function kpiStatus(actual: number, target: number, lowerIsBetter: boolean) {
+  const ratio = lowerIsBetter ? target / Math.max(actual, 0.0001) : actual / Math.max(target, 0.0001);
+  if (ratio >= 0.95) return { label: "On track", cls: "bg-[#E6F5ED] text-[#1E8A5C]", bar: "bg-[#1E8A5C]", pct: 100 };
+  if (ratio >= 0.8) return { label: "Needs review", cls: "bg-[#FFF3E3] text-[#A85F00]", bar: "bg-[#F59626]", pct: Math.round(ratio * 100) };
+  return { label: "Behind", cls: "bg-[#FCEBEB] text-[#C24444]", bar: "bg-[#C24444]", pct: Math.max(12, Math.round(ratio * 100)) };
+}
+
+// ---------- TEAMS & BUDGETS ----------
+export function TeamsBudgetsPage({
+  currency,
+  dismissed,
+  onDismiss,
+  onToast
+}: {
+  currency: CurrencyCode;
+  dismissed: Record<string, boolean>;
+  onDismiss: (k: string) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [depts, setDepts] = useState<any[]>([]);
+  const [selectedId, setSelectedId] = useState("sales");
+  const [expOpen, setExpOpen] = useState(false);
+  const [projOpen, setProjOpen] = useState(false);
+  const [kpiEdit, setKpiEdit] = useState<any>(null);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [expForm, setExpForm] = useState({ description: "", category: "Operations", amountMinor: 5000, entryDate: today });
+  const [projForm, setProjForm] = useState({ name: "", description: "", ownerName: "", budgetMinor: 25000, dueDate: today, status: "In progress" });
+  const [kpiVal, setKpiVal] = useState(0);
+
+  const load = () => {
+    api("/api/departments").then((r) => setDepts(r.departments || [])).catch((e) => onToast(e.message));
+  };
+  useEffect(() => { load(); }, []);
+
+  const current = depts.find((d) => d.id === selectedId) || depts[0];
+
+  async function saveExpense(e: React.FormEvent) {
+    e.preventDefault();
+    if (!current) return;
+    try {
+      await api(`/api/departments/${current.id}/expenses`, { method: "POST", body: JSON.stringify({ ...expForm, amountMinor: Number(expForm.amountMinor) }) });
+      onToast("Department expense recorded.");
+      setExpOpen(false);
+      setExpForm({ description: "", category: "Operations", amountMinor: 5000, entryDate: today });
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function saveProject(e: React.FormEvent) {
+    e.preventDefault();
+    if (!current) return;
+    try {
+      await api("/api/projects", { method: "POST", body: JSON.stringify({ ...projForm, departmentId: current.id, budgetMinor: Number(projForm.budgetMinor) }) });
+      onToast("Project added & synced with CMP.");
+      setProjOpen(false);
+      setProjForm({ name: "", description: "", ownerName: "", budgetMinor: 25000, dueDate: today, status: "In progress" });
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function saveKpi(e: React.FormEvent) {
+    e.preventDefault();
+    if (!current || !kpiEdit) return;
+    try {
+      await api(`/api/departments/${current.id}/kpis/${kpiEdit.index}`, { method: "PATCH", body: JSON.stringify({ actualValue: Number(kpiVal) }) });
+      onToast("KPI updated & logged.");
+      setKpiEdit(null);
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function updateProjStatus(id: string, status: string) {
+    try {
+      await api(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      onToast("Project status updated.");
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function updateOrderStatus(id: string, status: string) {
+    try {
+      await api(`/api/executive-orders/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      onToast("Instruction status updated.");
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Teams &amp; Budgets</h1>
+          <p className="mt-1 text-[14px] text-[#55514F]">All 7 departments, budget burn, direction-aware KPIs, projects, and executive instructions.</p>
+        </div>
+        <button type="button" onClick={() => setProjOpen(true)} className="min-h-11 rounded-lg bg-[#F59626] px-4 text-[13.5px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">
+          + Add project
+        </button>
+      </div>
+
+      {!dismissed.departments && (
+        <PlainWordsCallout
+          text="Click any department row in the matrix below to manage its expenses, projects, KPIs, and owner instructions. Lower-is-better metrics (like Open Issues) automatically invert progress bars."
+          onDismiss={() => onDismiss("departments")}
+        />
+      )}
+
+      {/* 7-Department Matrix (replaces 7 duplicate card blocks) */}
+      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
+              <tr><th className="py-2.5 pr-3">Department</th><th className="py-2.5 pr-3 text-right">Budget</th><th className="py-2.5 pr-3 text-right">Spent</th><th className="py-2.5 pr-3">Utilization</th><th className="py-2.5 text-right">Projects</th></tr>
+            </thead>
+            <tbody className="divide-y divide-[#E3E0DB]">
+              {depts.map((d) => {
+                const pct = d.budgetMinor > 0 ? Math.min(100, Math.round((d.spentMinor / d.budgetMinor) * 100)) : 0;
+                const active = current?.id === d.id;
+                return (
+                  <tr key={d.id} onClick={() => setSelectedId(d.id)} className={`cursor-pointer transition-colors ${active ? "bg-[#FFF3E3]/70" : "hover:bg-[#F7F5F2]"}`}>
+                    <td className="py-3 pr-3 font-medium">
+                      <span className={active ? "border-l-2 border-[#F59626] pl-2 font-semibold text-[#1E1B1C]" : ""}>{d.name}</span>
+                      <div className="text-[12px] text-[#6B6C6E]">{d.summary}</div>
+                    </td>
+                    <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right">{formatMoney(d.budgetMinor, currency)}</td>
+                    <td className="font-mono-num whitespace-nowrap py-3 pr-3 text-right">{formatMoney(d.spentMinor, currency)}</td>
+                    <td className="py-3 pr-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-24 overflow-hidden rounded-full bg-[#EFECE7]"><div className={`h-full ${pct >= 100 ? "bg-[#C24444]" : "bg-[#F59626]"}`} style={{ width: `${pct}%` }} /></div>
+                        <span className="font-mono-num text-[12px]">{pct}%</span>
+                      </div>
+                    </td>
+                    <td className="font-mono-num py-3 text-right">{d.projectCount}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {current && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[17px] font-semibold">{current.name} · Budget &amp; Spending</h2>
+              <button type="button" onClick={() => setExpOpen(true)} className="min-h-10 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">+ Record expense</button>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Budget</div><div className="font-mono-num font-semibold">{formatMoney(current.budgetMinor, currency)}</div></div>
+              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Spent</div><div className="font-mono-num font-semibold">{formatMoney(current.spentMinor, currency)}</div></div>
+              <div className="rounded-lg bg-[#F7F5F2] p-3"><div className="text-[12px] text-[#6B6C6E]">Remaining</div><div className="font-mono-num font-semibold">{formatMoney(current.remainingMinor, currency)}</div></div>
+            </div>
+
+            <div className="divide-y divide-[#E3E0DB] text-[13px]">
+              {current.expenses.map((ex: any) => (
+                <div key={ex.id} className="flex items-center justify-between py-2.5">
+                  <div><div className="font-medium">{ex.description}</div><div className="text-[12px] text-[#6B6C6E]">{formatDate(ex.entry_date)} · {ex.category}</div></div>
+                  <span className="font-mono-num font-medium">{formatMoney(ex.amount_minor, currency)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-4 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-6">
+            <h2 className="text-[17px] font-semibold">KPIs (direction-aware)</h2>
+            <div className="space-y-3">
+              {current.kpis.map((k: any) => {
+                const st = kpiStatus(k.actual, k.target, k.lowerIsBetter);
+                return (
+                  <div key={k.index} className="rounded-lg border border-[#E3E0DB] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[13.5px] font-medium">{k.label}</div>
+                        <div className="font-mono-num text-[12px] text-[#6B6C6E]">
+                          Actual: <strong className="text-[#1E1B1C]">{k.actual}</strong> · Goal: {k.lowerIsBetter ? "at most " : ""}{k.target}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`rounded-md px-2 py-0.5 text-[11.5px] font-medium ${st.cls}`}>{st.label}</span>
+                        <button type="button" onClick={() => { setKpiEdit(k); setKpiVal(k.actual); }} className="min-h-9 rounded-lg border border-[#E3E0DB] px-2.5 text-[12px] font-medium hover:bg-[#EFECE7]">Update</button>
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EFECE7]">
+                      <div className={`h-full ${st.bar}`} style={{ width: `${Math.min(100, st.pct)}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-[#E3E0DB] pt-4">
+              <h3 className="text-[14.5px] font-semibold">Projects ({current.projects.length}) &amp; Owner Instructions ({current.instructions.length})</h3>
+              <div className="mt-2 space-y-2">
+                {current.projects.map((p: any) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#F7F5F2] p-3 text-[13px]">
+                    <div><div className="font-medium">{p.name}</div><div className="text-[12px] text-[#6B6C6E]">{p.owner_name || "Unassigned"} · Due {p.due_date || "—"}</div></div>
+                    <select aria-label="Project status" value={p.status} onChange={(e) => updateProjStatus(p.id, e.target.value)} className="min-h-9 rounded-lg border border-[#D9D5D0] bg-white px-2 text-[12px]">
+                      {["Planned", "In progress", "Needs attention", "Delayed", "Done"].map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                  </div>
+                ))}
+                {current.instructions.map((o: any) => (
+                  <div key={o.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#F59626]/40 bg-[#FFF3E3]/50 p-3 text-[13px]">
+                    <div><div className="font-medium">{o.title}</div><div className="text-[12px] text-[#55514F]">{o.directive}</div></div>
+                    <select aria-label="Instruction status" value={o.status} onChange={(e) => updateOrderStatus(o.id, e.target.value)} className="min-h-9 rounded-lg border border-[#D9D5D0] bg-white px-2 text-[12px]">
+                      {["Sent", "In progress", "Stuck", "Done"].map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ModalDialog open={expOpen} onOpenChange={setExpOpen} title={`Record expense · ${current?.name || ""}`}>
+        <form onSubmit={saveExpense} className="space-y-4">
+          <div><label htmlFor="ex-desc" className="mb-1 block text-[13px] font-medium">Description</label><input id="ex-desc" required value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} placeholder="Packaging boxes" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><label htmlFor="ex-amt" className="mb-1 block text-[13px] font-medium">Amount (BDT)</label><input id="ex-amt" type="number" min="1" required value={expForm.amountMinor} onChange={(e) => setExpForm({ ...expForm, amountMinor: Number(e.target.value) })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+            <div><label htmlFor="ex-dt" className="mb-1 block text-[13px] font-medium">Date</label><input id="ex-dt" type="date" required value={expForm.entryDate} onChange={(e) => setExpForm({ ...expForm, entryDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setExpOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
+            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Save expense</button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog open={projOpen} onOpenChange={setProjOpen} title={`Add project · ${current?.name || ""}`}>
+        <form onSubmit={saveProject} className="space-y-4">
+          <div><label htmlFor="pj-name" className="mb-1 block text-[13px] font-medium">Project name</label><input id="pj-name" required value={projForm.name} onChange={(e) => setProjForm({ ...projForm, name: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div className="grid grid-cols-2 gap-4">
+            <div><label htmlFor="pj-own" className="mb-1 block text-[13px] font-medium">Owner</label><input id="pj-own" value={projForm.ownerName} onChange={(e) => setProjForm({ ...projForm, ownerName: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+            <div><label htmlFor="pj-due" className="mb-1 block text-[13px] font-medium">Due date</label><input id="pj-due" type="date" value={projForm.dueDate} onChange={(e) => setProjForm({ ...projForm, dueDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setProjOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
+            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Add project</button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog open={Boolean(kpiEdit)} onOpenChange={(o) => !o && setKpiEdit(null)} title={`Update KPI: ${kpiEdit?.label || ""}`}>
+        <form onSubmit={saveKpi} className="space-y-4">
+          <div><label htmlFor="kp-v" className="mb-1 block text-[13px] font-medium">Current value</label><input id="kp-v" type="number" step="any" required value={kpiVal} onChange={(e) => setKpiVal(Number(e.target.value))} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setKpiEdit(null)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
+            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Save</button>
+          </div>
+        </form>
+      </ModalDialog>
+    </div>
+  );
+}
+
+// ---------- MONEY & PROFIT (Owner-only SQL Ledger) ----------
+export function MoneyProfitPage({
+  currency,
+  onToast
+}: {
+  currency: CurrencyCode;
+  onToast: (msg: string) => void;
+}) {
+  const [data, setData] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+  const [form, setForm] = useState({ entryType: "expense", description: "", amountMinor: 5000, entryDate: today, departmentId: "operations", category: "Operations" });
+
+  const load = () => {
+    api("/api/finance/summary").then((r) => { setData(r); setErr(null); }).catch((e) => setErr(e.message));
+  };
+  useEffect(() => { load(); }, []);
+
+  async function saveTxn(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/api/finance/transactions", { method: "POST", body: JSON.stringify({ ...form, amountMinor: Number(form.amountMinor), departmentId: form.departmentId || null }) });
+      onToast("Ledger entry recorded.");
+      setForm({ entryType: "expense", description: "", amountMinor: 5000, entryDate: today, departmentId: "operations", category: "Operations" });
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  if (err) return <div className="rounded-xl border border-[#C24444]/30 bg-[#FCEBEB] p-6 text-[#C24444]">{err}</div>;
+  if (!data) return <div className="py-12 text-center text-[#6B6C6E]">Loading SQL financial ledger...</div>;
+
+  const totalDeptSpend = data.departmentSpend.reduce((s: number, d: any) => s + d.spentMinor, 0) || 1;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Money &amp; Profit</h1>
+          <p className="mt-1 text-[14px] text-[#55514F]">Live SQL minor-unit ledger reconciled with settled invoices and storefront checkout.</p>
+        </div>
+        <a href="/api/finance/export.csv" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]">
+          <Download className="h-4 w-4" /> Export CSV
+        </a>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Settled revenue</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.salesMinor, currency)}</div></div>
+        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Operating expenses</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.expensesMinor, currency)}</div></div>
+        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Net profit ({data.marginPct.toFixed(1)}%)</div><div className={`font-mono-num mt-1 text-[24px] font-semibold ${data.profitMinor >= 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{formatMoney(data.profitMinor, currency)}</div></div>
+        <div className="nc-neu-card rounded-2xl p-5"><div className="text-[12.5px] text-[#6B6C6E]">Receivables (unpaid)</div><div className="font-mono-num mt-1 text-[24px] font-semibold">{formatMoney(data.receivablesMinor, currency)}</div></div>
+      </div>
+
+      {/* 1 wide cashflow comparison + 1 ranked department spend list (replaces 7-color donut) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
+          <h2 className="text-[16px] font-semibold">Ranked spend by department</h2>
+          <div className="mt-4 space-y-3">
+            {[...data.departmentSpend].sort((a, b) => b.spentMinor - a.spentMinor).map((d) => {
+              const share = Math.round((d.spentMinor / totalDeptSpend) * 100);
+              return (
+                <div key={d.id} className="grid grid-cols-12 items-center gap-3 text-[13.5px]">
+                  <span className="col-span-4 font-medium">{d.name}</span>
+                  <div className="nc-neu-inset col-span-5 h-2.5 overflow-hidden rounded-full"><div className="h-full bg-[#F59626]" style={{ width: `${share}%` }} /></div>
+                  <span className="font-mono-num col-span-3 text-right">{formatMoney(d.spentMinor, currency)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <form onSubmit={saveTxn} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-5">
+          <h2 className="text-[16px] font-semibold">Record ledger entry</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label htmlFor="tx-t" className="mb-1 block text-[12.5px] font-medium">Type</label><select id="tx-t" value={form.entryType} onChange={(e) => setForm({ ...form, entryType: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-2.5"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+            <div><label htmlFor="tx-d" className="mb-1 block text-[12.5px] font-medium">Department</label><select id="tx-d" value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-2.5">{data.departmentSpend.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+          </div>
+          <div><label htmlFor="tx-desc" className="mb-1 block text-[12.5px] font-medium">Description</label><input id="tx-desc" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Courier settlement / supplies" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label htmlFor="tx-a" className="mb-1 block text-[12.5px] font-medium">Amount (BDT)</label><input id="tx-a" type="number" min="1" required value={form.amountMinor} onChange={(e) => setForm({ ...form, amountMinor: Number(e.target.value) })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+            <div><label htmlFor="tx-dt" className="mb-1 block text-[12.5px] font-medium">Date</label><input id="tx-dt" type="date" required value={form.entryDate} onChange={(e) => setForm({ ...form, entryDate: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          </div>
+          <button type="submit" className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]">Save to SQL ledger</button>
+        </form>
+      </div>
+
+      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+        <h2 className="text-[16px] font-semibold">Recent ledger entries</h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]"><tr><th className="py-2">Date</th><th className="py-2">Description</th><th className="py-2">Type</th><th className="py-2 text-right">Amount</th></tr></thead>
+            <tbody className="divide-y divide-[#E3E0DB]">
+              {data.entries.map((e: any) => (
+                <tr key={e.id}>
+                  <td className="font-mono-num py-2.5 text-[12.5px] text-[#55514F]">{formatDate(e.entry_date)}</td>
+                  <td className="py-2.5">{e.description}</td>
+                  <td className="py-2.5"><span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${e.entry_type === "income" ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>{e.entry_type}</span></td>
+                  <td className="font-mono-num py-2.5 text-right font-medium">{formatMoney(e.amount_minor, currency)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- SOLUTIONS (8 SAAS + 14 CUSTOM + BUNDLES) ----------
+export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; onToast: (msg: string) => void }) {
+  const [catalog, setCatalog] = useState<{ saas: any[]; custom: any[]; bundles: any[] }>({ saas: [], custom: [], bundles: [] });
+  const [tab, setTab] = useState<"saas" | "custom" | "bundles">("saas");
+  const [cat, setCat] = useState("all");
+  const [q, setQ] = useState("");
+  const [selected, setSelected] = useState<any>(null);
+  const [quoteNotes, setQuoteNotes] = useState("");
+
+  useEffect(() => {
+    api("/api/solutions").then(setCatalog).catch(() => {});
+  }, []);
+
+  const items = tab === "saas" ? catalog.saas : catalog.custom;
+  const filtered = items.filter((s) => (cat === "all" || s.cat === cat) && (!q.trim() || (s.name + " " + s.desc).toLowerCase().includes(q.toLowerCase())));
+
+  async function selectPlan(s: any, plan?: any) {
+    try {
+      await api("/api/subscriptions", {
+        method: "POST",
+        body: JSON.stringify({ solutionId: s.id, solutionName: s.name, planName: plan ? plan.name : "Standard", priceMinor: plan ? plan.price : s.priceBDT || 0 })
+      });
+      onToast(`Saved ${s.name} to Billing & Subscriptions.`);
+      setSelected(null);
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function sendQuote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    try {
+      await api("/api/service-requests", { method: "POST", body: JSON.stringify({ serviceId: selected.id, serviceName: selected.name, notes: quoteNotes }) });
+      onToast("Service request routed to NineCube CRM & logged.");
+      setSelected(null);
+      setQuoteNotes("");
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#E3E0DB] pb-4">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Find Tools &amp; Services</h1>
+        <p className="mt-1 text-[14px] text-[#55514F]">8 ready-made SaaS modules, 14 done-for-you enablement services, and 4 bundled platform tiers.</p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="nc-neu-inset flex flex-wrap gap-1.5 rounded-xl p-1.5">
+          <button type="button" onClick={() => setTab("saas")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "saas" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Ready-made tools ({catalog.saas.length})</button>
+          <button type="button" onClick={() => setTab("custom")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "custom" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Done-for-you services ({catalog.custom.length})</button>
+          <button type="button" onClick={() => setTab("bundles")} className={`min-h-10 rounded-lg px-3.5 text-[13px] font-medium ${tab === "bundles" ? "nc-neu-card text-[#1E1B1C]" : "text-[#55514F]"}`}>Bundled tiers ({catalog.bundles.length})</button>
+        </div>
+        {tab !== "bundles" && (
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#6B6C6E]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools or services" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] bg-white pl-9 pr-3" />
+          </div>
+        )}
+      </div>
+
+      {tab === "bundles" ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {catalog.bundles.map((b) => (
+            <div key={b.id} className="flex flex-col justify-between rounded-xl border border-[#E3E0DB] bg-white p-5">
+              <div>
+                <h2 className="text-[17px] font-semibold">{b.name}</h2>
+                <div className="font-mono-num mt-2 text-[22px] font-semibold">{formatMoney(b.monthlyMinorBDT, currency)}<span className="text-[12px] font-normal text-[#6B6C6E]">/mo</span></div>
+                <p className="mt-2 text-[13px] text-[#55514F]">{b.tagline}</p>
+                <p className="mt-2 text-[12px] text-[#6B6C6E]">{b.limits}</p>
+                <ul className="mt-3 space-y-1.5 text-[13px]">{b.includes.map((x: string) => <li key={x} className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-[#1E8A5C]" />{x}</li>)}</ul>
+              </div>
+              <button type="button" onClick={() => selectPlan({ id: `bundle_${b.id}`, name: `${b.name} Bundle` }, { name: b.name, price: b.monthlyMinorBDT })} className="mt-4 min-h-11 rounded-lg bg-[#1E1B1C] text-[13px] font-medium text-white">Select {b.name}</button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {[["all", "All"], ["sell", "Selling"], ["stock", "Stock"], ["customers", "Customers"], ["money", "Money"], ["team", "Team"], ["grow", "Growing"]].map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setCat(id)} className={`min-h-10 rounded-lg border px-3.5 text-[13px] font-medium ${cat === id ? "border-[#1E1B1C] bg-[#1E1B1C] text-white" : "border-[#E3E0DB] bg-white text-[#55514F]"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((s) => (
+              <article key={s.id} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
+                <div>
+                  <div className="flex items-center justify-between"><span className="text-[12px] text-[#6B6C6E]">{s.type || s.model}</span></div>
+                  <h2 className="mt-1.5 text-[16px] font-semibold">{s.name}</h2>
+                  <p className="mt-1.5 text-[13.5px] text-[#55514F]">{s.desc}</p>
+                </div>
+                <div className="mt-4 flex items-center justify-between pt-3 border-t border-[#E3E0DB]">
+                  <span className="font-mono-num font-semibold">{s.priceBDT ? `${formatMoney(s.priceBDT, currency)}/mo` : s.price}</span>
+                  <button type="button" onClick={() => setSelected(s)} className="min-h-10 rounded-lg bg-[#F59626] px-3.5 text-[13px] font-semibold text-[#1E1B1C]">Details</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+
+      <ModalDialog open={Boolean(selected)} onOpenChange={(o) => !o && setSelected(null)} title={selected?.name || ""} description={selected?.desc}>
+        {selected && (
+          <div className="space-y-4">
+            <ul className="space-y-1.5 text-[13.5px] text-[#55514F]">
+              {selected.features?.map((f: string) => <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-[#1E8A5C]" />{f}</li>)}
+            </ul>
+            {selected.priceBDT ? (
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => selectPlan(selected)} className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Save module choice</button>
+              </div>
+            ) : (
+              <form onSubmit={sendQuote} className="space-y-3 border-t border-[#E3E0DB] pt-4">
+                <label htmlFor="q-notes" className="block text-[13px] font-medium">Describe your scope or timeline</label>
+                <textarea id="q-notes" required rows={3} value={quoteNotes} onChange={(e) => setQuoteNotes(e.target.value)} placeholder="Tell us what you need..." className="w-full rounded-lg border border-[#D9D5D0] p-3" />
+                <div className="flex justify-end"><button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Submit quote request</button></div>
+              </form>
+            )}
+          </div>
+        )}
+      </ModalDialog>
+    </div>
+  );
+}
+
+// ---------- MERCHANT CLUB ----------
+export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; currency: CurrencyCode; onToast: (msg: string) => void }) {
+  const [app, setApp] = useState<any>(null);
+  const [directory, setDirectory] = useState<any[]>([]);
+  const [form, setForm] = useState({ businessName: user.businessName, tradeRole: "Importer / Exporter", marketFocus: "South Asia & GCC", primaryInterest: "Cross-border sourcing & retail buyers", annualVolume: "$100k–$500k" });
+
+  const load = () => {
+    api("/api/club").then((r) => { setApp(r.application); setDirectory(r.directory || []); if (r.application) setForm({ businessName: r.application.business_name, tradeRole: r.application.trade_role, marketFocus: r.application.market_focus, primaryInterest: r.application.primary_interest, annualVolume: r.application.annual_volume }); }).catch(() => {});
+  };
+  useEffect(() => { load(); }, []);
+
+  async function apply(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/api/club/apply", { method: "POST", body: JSON.stringify(form) });
+      onToast("Merchant Club application persisted & logged.");
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function verifyDemo() {
+    try {
+      await api("/api/club/verify", { method: "POST" });
+      onToast("Merchant Club status verified for testing.");
+      load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="nc-glass-dark rounded-2xl p-6 text-[#F3EFEA]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-[26px] font-semibold">NineCube Merchant Club</h1>
+            <p className="mt-1 max-w-[60ch] text-[14px] text-[#B5AEA7]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
+          </div>
+          <span className="rounded-lg bg-[#262223] px-3.5 py-2 text-[13px] font-medium text-[#F59626]">
+            Status: {app ? app.status : "Not applied"}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <form onSubmit={apply} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-5">
+          <h2 className="text-[16px] font-semibold">Membership intake</h2>
+          <div><label htmlFor="mc-b" className="mb-1 block text-[13px] font-medium">Business name</label><input id="mc-b" required value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="mc-r" className="mb-1 block text-[13px] font-medium">Trade role</label><select id="mc-r" value={form.tradeRole} onChange={(e) => setForm({ ...form, tradeRole: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3"><option>Manufacturer</option><option>Supplier / Wholesaler</option><option>Distributor / Retailer</option><option>Importer / Exporter</option><option>Service Provider</option></select></div>
+          <div><label htmlFor="mc-m" className="mb-1 block text-[13px] font-medium">Target markets</label><input id="mc-m" required value={form.marketFocus} onChange={(e) => setForm({ ...form, marketFocus: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="mc-i" className="mb-1 block text-[13px] font-medium">Primary trade goal</label><input id="mc-i" required value={form.primaryInterest} onChange={(e) => setForm({ ...form, primaryInterest: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <button type="submit" className="min-h-11 flex-1 rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">{app ? "Update application" : "Submit application"}</button>
+            {app && app.status !== "Verified Member" && (
+              <button type="button" onClick={verifyDemo} className="min-h-11 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium">Simulate verification</button>
+            )}
+          </div>
+        </form>
+
+        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-7">
+          <h2 className="text-[16px] font-semibold">Verified B2B member directory</h2>
+          <div className="mt-3 divide-y divide-[#E3E0DB]">
+            {directory.map((m) => (
+              <div key={m.id} className="flex items-center justify-between gap-3 py-3 text-[13.5px]">
+                <div>
+                  <div className="flex items-center gap-1.5 font-semibold"><ShieldCheck className="h-4 w-4 text-[#1E8A5C]" /> {m.name}</div>
+                  <div className="text-[12.5px] text-[#55514F]">{m.role} · {m.category} · {m.country}</div>
+                </div>
+                <span className="rounded-md bg-[#F7F5F2] px-2.5 py-1 text-[12px] text-[#55514F]">{m.market}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- ASK THE GUIDE (Persisted + Live Metrics + Role-Safe Actions) ----------
+const GUIDE_QUICK_ACTIONS: { label: string; route: string; hint: string; icon: LucideIcon }[] = [
+  { label: "Overview", route: "home", hint: "Checklist, alerts & live KPIs", icon: Compass },
+  { label: "CMP cockpit", route: "cmp", hint: "Revenue, margin & alerts", icon: Gauge },
+  { label: "Low stock", route: "store", hint: "SKUs below reorder", icon: PackageSearch },
+  { label: "Invoices", route: "billing", hint: "Overdue & settlements", icon: Receipt },
+  { label: "Support queue", route: "tickets", hint: "Tickets & first-reply SLA", icon: Ticket },
+  { label: "Connectors", route: "connectors", hint: "WooCommerce, Stripe", icon: Plug },
+  { label: "Merchant Club", route: "club", hint: "Verified B2B directory", icon: Globe2 },
+  { label: "Money & profit", route: "finance", hint: "SQL margin view", icon: Wallet }
+];
+
+const GUIDE_CAPABILITIES: { label: string; route: string; icon: LucideIcon }[] = [
+  { label: "Checklist, alerts and live KPIs", route: "home", icon: Compass },
+  { label: "SKU balances and reorder alerts", route: "store", icon: PackageSearch },
+  { label: "Overdue invoices and settlement status", route: "billing", icon: Receipt },
+  { label: "CMP revenue, margin and Needs Attention", route: "cmp", icon: Gauge },
+  { label: "Connector sync health", route: "connectors", icon: Plug },
+  { label: "Support queue and first-reply SLA", route: "tickets", icon: Ticket }
+];
+
+export function AskGuidePage({
+  user,
+  onNavigate,
+  onToast
+}: {
+  user: AuthUser;
+  onNavigate: (page: string) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [messages, setMessages] = useState<GuideMsg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastUserTextRef = useRef("");
+
+  const tenantName = user.businessName || "your workspace";
+  const prompts = guidePrompts(user.role);
+  const quickActions = useMemo(
+    () => GUIDE_QUICK_ACTIONS.filter((a) => canAccessWorkspaceRoute(user.role, a.route)),
+    [user.role]
+  );
+  const capabilities = useMemo(
+    () => GUIDE_CAPABILITIES.filter((c) => canAccessWorkspaceRoute(user.role, c.route)),
+    [user.role]
+  );
+  const userInitials = (user.fullName || "You")
+    .trim()
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api<{ messages: any[] }>("/api/guide/chat");
+      const list = (r.messages || []).map(normalizeGuideMessage).filter((m) => m.text);
+      setMessages(list.length ? list : [workspaceWelcome(user.role, tenantName)]);
+    } catch (e: any) {
+      setError(e?.message || "Could not load your conversation.");
+      setMessages([workspaceWelcome(user.role, tenantName)]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.userId]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages, busy, loading]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [input]);
+
+  async function ask(raw: string) {
+    const text = raw.trim().slice(0, GUIDE_MAX_LENGTH);
+    if (!text || busy || clearing) return;
+
+    setInput("");
+    setError(null);
+    lastUserTextRef.current = text;
+    setMessages((prev) => [...prev, { role: "user", text, createdAt: new Date().toISOString() }]);
+    setBusy(true);
+
+    try {
+      const res = await api<{ reply: any }>("/api/guide/chat", {
+        method: "POST",
+        body: JSON.stringify({ text })
+      });
+      setMessages((prev) => [...prev, normalizeGuideMessage(res.reply)]);
+    } catch (e: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "bot",
+          text:
+            e?.message && !/request failed|failed to fetch|network/i.test(e.message)
+              ? `I couldn't complete that check: ${e.message}`
+              : "I couldn't reach the Guide service. Check your connection and try again.",
+          actions: [{ label: "Retry", route: "retry" }],
+          error: true,
+          createdAt: new Date().toISOString()
+        }
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clearConversation() {
+    if (busy || loading || clearing) return;
+    setError(null);
+    setInput("");
+    setMessages([workspaceWelcome(user.role, tenantName)]);
+    onToast("Guide conversation cleared.");
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+    setClearing(true);
+    try {
+      await api("/api/guide/chat", { method: "DELETE" });
+    } catch {
+      onToast("Cleared on screen, but the saved history could not be deleted.");
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  function handleAction(action: GuideAction) {
+    if (action.route === "retry") {
+      if (lastUserTextRef.current) void ask(lastUserTextRef.current);
+      return;
+    }
+    if (canAccessWorkspaceRoute(user.role, action.route)) {
+      onNavigate(action.route);
+      return;
+    }
+    onToast("That action is not available for your role.");
+  }
+
+  const lastBotIndex = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "bot") return i;
+    }
+    return -1;
+  })();
+  const lastBotSuggestions =
+    lastBotIndex >= 0 ? messages[lastBotIndex].suggestions || [] : [];
+  const showQuickPrompts = !loading && lastBotSuggestions.length === 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E3E0DB] pb-4">
+        <div>
+          <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#A85F00]">
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} /> Live workspace assistant
+          </div>
+          <h1 className="font-display mt-1 text-[28px] tracking-[-0.02em]">Ask the Guide</h1>
+          <p className="mt-1 max-w-[72ch] text-[14px] text-[#55514F]">
+            {user.role === "Owner"
+              ? "Connected to live stock, overdue invoices, orders, connector health and CMP metrics. Every answer is persisted, and actions are filtered to your Owner role."
+              : user.role === "Inventory"
+                ? "Connected to live SKU balances and reorder alerts. Every answer is persisted, and actions are filtered to your Inventory role."
+                : "Connected to live stock, overdue invoices, orders and support tickets. Every answer is persisted, and actions are filtered to your Staff role."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E8A5C]/20 bg-[#E6F5ED] px-3 py-1.5 text-[12px] font-medium text-[#1E8A5C]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1E8A5C]" />
+            {user.role} · {tenantName}
+          </span>
+          <button
+            type="button"
+            onClick={clearConversation}
+            disabled={busy || loading || clearing || messages.length <= 1}
+            title="Clear conversation"
+            className="nc-transition inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3 text-[12px] font-medium text-[#55514F] hover:border-[#F59626] hover:text-[#1E1B1C] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Chat surface */}
+        <section className="nc-neu-card flex h-[68dvh] min-h-[440px] flex-col overflow-hidden rounded-2xl lg:col-span-8 lg:h-[min(680px,calc(100dvh-13rem))]">
+          <div ref={scrollRef} aria-live="polite" className="nc-thin-scroll flex-1 space-y-3 overflow-y-auto p-4">
+            {loading && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-[12px] text-[#8E8780]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your conversation…
+                </div>
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="h-16 animate-pulse rounded-xl border border-[#E3E0DB] bg-white/70"
+                    style={{ width: i === 1 ? "70%" : "84%" }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {!loading && messages.length === 0 && (
+              <div className="mx-auto max-w-[420px] rounded-2xl border border-[#E3E0DB] bg-white p-5 text-center">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF3E3] text-[#A85F00]">
+                  <Compass className="h-5 w-5" strokeWidth={1.7} />
+                </span>
+                <h2 className="mt-3 text-[15px] font-semibold">Start with a live check</h2>
+                <p className="mt-1 text-[12.5px] text-[#55514F]">
+                  {user.role === "Inventory"
+                    ? "Ask about SKU balances, reorder points or the stock ledger."
+                    : "Ask about stock, invoices, orders, connectors or team budgets."}
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                  {prompts.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => void ask(p)}
+                      className="rounded-full border border-[#E3E0DB] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-medium text-[#55514F] hover:border-[#F59626]"
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!loading &&
+              messages.map((m, idx) => {
+                const isLastBot = m.role === "bot" && idx === lastBotIndex;
+                const actions = (m.actions || []).filter((a) =>
+                  canAccessWorkspaceRoute(user.role, a.route)
+                );
+                return (
+                  <React.Fragment key={m.id || `${m.role}-${idx}`}>
+                    <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                      {m.role === "bot" && (
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141112]">
+                          <CubeMark size={16} darkPanel />
+                        </span>
+                      )}
+                      <div
+                        className={`max-w-[82%] rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed ${
+                          m.role === "user"
+                            ? "rounded-br-md bg-[#1E1B1C] text-white"
+                            : m.error
+                              ? "rounded-bl-md border border-[#C24444]/25 bg-[#FCEBEB] text-[#7A2323]"
+                              : m.welcome
+                                ? "rounded-bl-md border border-[#F59626]/35 bg-[#FFF8EF] text-[#1E1B1C]"
+                                : "rounded-bl-md border border-[#E3E0DB] bg-white text-[#1E1B1C]"
+                        }`}
+                      >
+                        {m.welcome && (
+                          <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A85F00]">
+                            <Sparkles className="h-3 w-3" /> Guide
+                          </div>
+                        )}
+                        <p className="m-0 whitespace-pre-wrap">{m.text}</p>
+
+                        {actions.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {actions.map((a) => (
+                              <button
+                                key={`${a.label}-${a.route}`}
+                                type="button"
+                                onClick={() => handleAction(a)}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#FFF3E3] px-2.5 text-[11.5px] font-semibold text-[#A85F00] transition-colors hover:bg-[#FFE6C2]"
+                              >
+                                {a.label}
+                                <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {m.createdAt && !m.welcome && (
+                          <div className="mt-1 text-right text-[9.5px] text-[#B5AEA7]">
+                            {formatGuideTime(m.createdAt)}
+                          </div>
+                        )}
+                      </div>
+                      {m.role === "user" && (
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAE5DC] text-[10px] font-semibold text-[#55514F]">
+                          {userInitials}
+                        </span>
+                      )}
+                    </div>
+
+                    {isLastBot && !busy && m.suggestions && m.suggestions.length > 0 && (
+                      <div className="ml-9 flex flex-wrap gap-1.5">
+                        {m.suggestions.slice(0, 4).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => void ask(s)}
+                            className="rounded-full border border-[#E3E0DB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C]"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+
+            {busy && (
+              <div className="flex items-end gap-2">
+                <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141112]">
+                  <CubeMark size={16} darkPanel />
+                </span>
+                <div className="rounded-2xl rounded-bl-md border border-[#E3E0DB] bg-white px-4 py-3">
+                  <span className="flex items-center gap-1" aria-label="Guide is typing">
+                    {[0, 1, 2].map((i) => (
+                      <span
+                        key={i}
+                        className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#A85F00]"
+                        style={{ animationDelay: `${i * 140}ms`, animationDuration: "900ms" }}
+                      />
+                    ))}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {error && !loading && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 text-[11.5px] text-[#7A2323]">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={() => void load()}
+                  className="inline-flex min-h-7 items-center gap-1 rounded-md bg-white px-2 font-semibold text-[#7A2323]"
+                >
+                  Retry <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Quick prompts — hidden when the latest reply already offers suggestions */}
+          {showQuickPrompts && (
+            <div className="flex flex-wrap gap-1.5 border-t border-[#E3E0DB] bg-[#FAF8F5] px-3 py-2.5">
+              {prompts.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => void ask(p)}
+                  disabled={busy || clearing}
+                  className="rounded-md border border-[#E3E0DB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C] disabled:opacity-50"
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(input);
+            }}
+            className="border-t border-[#E3E0DB] bg-white p-3"
+          >
+            <div className="flex items-end gap-2 rounded-xl border border-[#D9D5D0] bg-white px-3 py-2 transition-colors focus-within:border-[#F59626]">
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                maxLength={GUIDE_MAX_LENGTH}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void ask(input);
+                  }
+                }}
+                placeholder={
+                  user.role === "Inventory"
+                    ? "Ask about SKU balances or reorder points…"
+                    : "Ask about stock, invoices, orders or the CMP…"
+                }
+                aria-label="Ask the guide"
+                className="max-h-28 min-h-[34px] flex-1 resize-none bg-transparent py-1 text-[13.5px] leading-relaxed outline-none placeholder:text-[#A8A29B]"
+              />
+              <button
+                type="submit"
+                disabled={busy || clearing || !input.trim()}
+                aria-label="Send message"
+                className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F59626] text-[#1E1B1C] transition-colors hover:bg-[#D97E0F] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.9} />
+                ) : (
+                  <Send className="h-4 w-4" strokeWidth={1.9} />
+                )}
+              </button>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between px-1 text-[10.5px] text-[#8E8780]">
+              <span className="flex items-center gap-1">
+                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for a new line
+              </span>
+              <span className="font-mono-num">
+                {input.length}/{GUIDE_MAX_LENGTH}
+              </span>
+            </div>
+          </form>
+        </section>
+
+        {/* Context rail */}
+        <aside className="space-y-4 lg:col-span-4">
+          <div className="nc-neu-card rounded-2xl p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[13px] font-semibold">Quick actions</h2>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8E8780]">
+                Role-safe
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              {quickActions.map((a) => {
+                const Icon = a.icon;
+                return (
+                  <button
+                    key={a.route}
+                    type="button"
+                    onClick={() => onNavigate(a.route)}
+                    className="nc-transition flex items-center gap-2.5 rounded-xl border border-[#E3E0DB] bg-white/70 px-3 py-2.5 text-left hover:border-[#F59626] hover:bg-white"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF3E3] text-[#A85F00]">
+                      <Icon className="h-4 w-4" strokeWidth={1.7} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[12.5px] font-medium text-[#1E1B1C]">{a.label}</span>
+                      <span className="block truncate text-[11px] text-[#8E8780]">{a.hint}</span>
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#B5AEA7]" strokeWidth={1.8} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E3E0DB] bg-white/70 p-4">
+            <h2 className="text-[13px] font-semibold">What the Guide can see</h2>
+            <ul className="mt-3 space-y-2">
+              {capabilities.map((c) => {
+                const Icon = c.icon;
+                return (
+                  <li key={c.label} className="flex items-start gap-2 text-[12px] text-[#55514F]">
+                    <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A85F00]" strokeWidth={1.7} />
+                    {c.label}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl bg-[#141112] p-4 text-[#F3EFEA]">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#F59626]">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} /> Recordable by default
+            </div>
+            <p className="mt-2 text-[12px] leading-relaxed text-[#B5AEA7]">
+              Every question and reply is persisted to your tenant. Actions are filtered by role, and every
+              operational change is written to the immutable audit log.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+// ---------- AUDIT LOGS (Owner-only Immutable Trail) ----------
+export function AuditLogsPage() {
+  const [logs, setLogs] = useState<any[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    api("/api/audit-logs").then((r) => setLogs(r.logs || [])).catch((e) => setErr(e.message));
+  }, []);
+
+  if (err) return <div className="rounded-xl border border-[#C24444]/30 bg-[#FCEBEB] p-6 text-[#C24444]">{err}</div>;
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#E3E0DB] pb-4">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Immutable Audit Logs</h1>
+        <p className="mt-1 text-[14px] text-[#55514F]">Every operational change, stock lock, payment settlement, void, and RBAC login recorded with actor and timestamp.</p>
+      </div>
+      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 overflow-x-auto">
+        <table className="w-full text-left text-[13px]">
+          <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
+            <tr><th className="py-2 pr-3">Timestamp</th><th className="py-2 pr-3">Actor / Role</th><th className="py-2 pr-3">Action</th><th className="py-2 pr-3">Entity</th><th className="py-2">Payload diff</th></tr>
+          </thead>
+          <tbody className="divide-y divide-[#E3E0DB]">
+            {logs.map((l) => (
+              <tr key={l.id}>
+                <td className="font-mono-num whitespace-nowrap py-2.5 pr-3 text-[12px] text-[#6B6C6E]">{l.created_at}</td>
+                <td className="py-2.5 pr-3"><span className="font-medium">{l.actor_role}</span> <span className="font-mono-num text-[11.5px] text-[#6B6C6E]">{l.actor_user_id}</span></td>
+                <td className="font-mono-num py-2.5 pr-3 font-medium text-[#A85F00]">{l.action}</td>
+                <td className="font-mono-num py-2.5 pr-3 text-[12px]">{l.entity_type} · {l.entity_id}</td>
+                <td className="font-mono-num max-w-[320px] truncate py-2.5 text-[11.5px] text-[#55514F]">{l.after_json || l.before_json || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ---------- HELP DESK TICKETS ----------
+export function TicketsPage({ user, onToast }: { user: AuthUser; onToast: (msg: string) => void }) {
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [subject, setSubject] = useState("");
+  const [orderNumber, setOrderNumber] = useState("");
+
+  const load = () => { api("/api/tickets").then((r) => setTickets(r.tickets || [])).catch(() => {}); };
+  useEffect(() => { load(); }, []);
+
+  async function submitTicket(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/api/tickets", { method: "POST", body: JSON.stringify({ subject, orderNumber }) });
+      onToast("Help Desk ticket opened.");
+      setSubject(""); setOrderNumber(""); load();
+    } catch (e: any) { onToast(e.message); }
+  }
+
+  async function setStatus(id: string, status: string) {
+    await api(`/api/tickets/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+    onToast("Ticket status updated.");
+    load();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#E3E0DB] pb-4">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Customer Help Desk</h1>
+        <p className="mt-1 text-[14px] text-[#55514F]">Order-linked support requests and resolution queue.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <form onSubmit={submitTicket} className="space-y-3 rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-4">
+          <h2 className="text-[16px] font-semibold">Open support ticket</h2>
+          <div><label htmlFor="tk-ord" className="mb-1 block text-[13px] font-medium">Order number (optional)</label><input id="tk-ord" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="NC-1024" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" /></div>
+          <div><label htmlFor="tk-sub" className="mb-1 block text-[13px] font-medium">Subject</label><textarea id="tk-sub" required rows={3} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Describe issue..." className="w-full rounded-lg border border-[#D9D5D0] p-3" /></div>
+          <button type="submit" className="min-h-11 w-full rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">Submit ticket</button>
+        </form>
+        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 lg:col-span-8">
+          <h2 className="text-[16px] font-semibold">Ticket queue</h2>
+          <div className="mt-3 divide-y divide-[#E3E0DB]">
+            {tickets.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13.5px]">
+                <div>
+                  <div className="font-medium"><span className="font-mono-num text-[#A85F00]">{t.ticket_number}</span> · {t.subject}</div>
+                  <div className="text-[12px] text-[#6B6C6E]">{t.customer_name} {t.order_number ? `· Order ${t.order_number}` : ""}</div>
+                </div>
+                {["Owner", "Staff"].includes(user.role) ? (
+                  <select aria-label="Ticket status" value={t.status} onChange={(e) => setStatus(t.id, e.target.value)} className="min-h-9 rounded-lg border border-[#D9D5D0] px-2 text-[12.5px]">
+                    <option>Open</option><option>In Progress</option><option>Resolved</option>
+                  </select>
+                ) : (
+                  <span className="rounded-md bg-[#EFECE7] px-2.5 py-1 text-[12px]">{t.status}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- ACTIVATION & ACCOUNT ----------
+export function ActivationAccountPage({
+  mode,
+  user,
+  activation,
+  onUpdateActivation,
+  onToast
+}: {
+  mode: "activation" | "account";
+  user: AuthUser;
+  activation: Record<string, boolean>;
+  onUpdateActivation: (next: Record<string, boolean>) => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const steps = [
+    ["business", "Verify business & role profile"],
+    ["solution", "Review SaaS & enablement solutions"],
+    ["setup", "Verify SKUs, team budgets & invoice defaults"],
+    ["confirm", "Confirm production readiness sign-off"]
+  ];
+
+  if (mode === "activation") {
+    return (
+      <div className="space-y-6">
+        <div className="border-b border-[#E3E0DB] pb-4">
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Getting Started Checklist</h1>
+          <p className="mt-1 text-[14px] text-[#55514F]">Persisted per tenant in SQLite/PostgreSQL.</p>
+        </div>
+        <div className="rounded-xl border border-[#E3E0DB] bg-white p-5 divide-y divide-[#E3E0DB]">
+          {steps.map(([key, label]) => (
+            <label key={key} className="flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3">
+              <span className="text-[14.5px] font-medium">{label}</span>
+              <input
+                type="checkbox"
+                checked={Boolean(activation[key])}
+                onChange={async (e) => {
+                  await onUpdateActivation({ ...activation, [key]: e.target.checked });
+                  onToast("Checklist updated.");
+                }}
+                className="h-6 w-6 accent-[#F59626]"
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#E3E0DB] pb-4">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">My Account &amp; RBAC Identity</h1>
+        <p className="mt-1 text-[14px] text-[#55514F]">Active session and tenant boundaries.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E3E0DB] bg-white p-5 sm:grid-cols-2">
+        <div><div className="text-[12px] text-[#6B6C6E]">Full name</div><div className="font-medium">{user.fullName}</div></div>
+        <div><div className="text-[12px] text-[#6B6C6E]">Email</div><div className="font-mono-num">{user.email}</div></div>
+        <div><div className="text-[12px] text-[#6B6C6E]">Business tenant</div><div className="font-medium">{user.businessName} ({user.slug})</div></div>
+        <div><div className="text-[12px] text-[#6B6C6E]">Assigned RBAC role</div><div className="font-semibold text-[#A85F00]">{user.role}</div></div>
+      </div>
+    </div>
+  );
+}

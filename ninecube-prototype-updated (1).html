@@ -1,0 +1,880 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NineCube | Business Enablement Platform</title>
+<style>
+:root{
+  --navy:#15243b;--navy2:#203652;--orange:#f47b35;--bg:#f4f6f9;
+  --white:#fff;--muted:#6c7788;--line:#e3e8ef;--green:#18865b;
+  --red:#c94d4d;--radius:14px;--shadow:0 5px 22px rgba(24,42,66,.06)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+h1,h2,h3,h4,p{margin-top:0}
+h1{font-size:27px;line-height:1.2;margin-bottom:8px}
+h2{font-size:21px;margin-bottom:8px}
+h3{font-size:16px;margin-bottom:7px}
+h4{font-size:14px;margin-bottom:5px}
+p{margin-bottom:12px}
+a{color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f47b3560;outline-offset:2px}
+.btn{border:1px solid var(--line);background:white;color:var(--navy);padding:10px 14px;border-radius:9px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{border-color:#b9c3d0}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:white}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:white}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:7px 10px;font-size:12px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.field label{font-weight:650;font-size:12px}
+.field input,.field select,.field textarea,input.control,select.control,textarea.control{
+  width:100%;border:1px solid #d9e0e9;background:white;padding:11px 12px;border-radius:9px;color:var(--navy)
+}
+.field textarea{resize:vertical;min-height:95px}
+.card{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
+.grid{display:grid;gap:15px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:12px}
+.section{margin-bottom:24px}
+.section-head{margin-bottom:14px}
+.pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:#eef2f7;color:#526176;font-size:11px;font-weight:700}
+.pill.orange{background:#fff0e6;color:#b95820}
+.pill.green{background:#e7f6ee;color:#187a50}
+.pill.purple{background:#f0eaff;color:#6941a5}
+.metric{font-size:25px;font-weight:750;letter-spacing:-.6px;margin:8px 0 3px}
+.metric-label{color:var(--muted);font-size:12px}
+.iconbox{width:40px;height:40px;display:grid;place-items:center;background:#fff0e6;color:#b95820;border-radius:11px;font-size:20px;flex-shrink:0}
+.solution-icon{font-size:25px;margin-bottom:12px}
+.solution-card{display:flex;flex-direction:column;gap:8px}
+.solution-card p{color:var(--muted);font-size:13px;flex:1;margin-bottom:3px}
+.solution-card .row{margin-top:5px}
+.price{font-size:19px;font-weight:750}
+.price span{font-size:12px;font-weight:500;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;background:#fafbfd}
+td.right,th.right{text-align:right}
+.progress{height:7px;background:#edf0f5;border-radius:10px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--orange);border-radius:10px}
+.tagline{color:#d7e0ec;font-size:12px}
+.brand{font-size:21px;font-weight:850;letter-spacing:-.8px;color:white}
+.brand span{color:var(--orange)}
+.topbar{height:68px;background:var(--navy);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 26px;gap:16px}
+.topbar .btn{border-color:#526176;color:white;background:transparent}
+.topbar .btn.primary{background:var(--orange);border-color:var(--orange)}
+.app{display:flex;min-height:calc(100vh - 68px)}
+.sidebar{width:235px;flex-shrink:0;background:white;border-right:1px solid var(--line);padding:18px 12px}
+.nav-label{font-size:10px;font-weight:800;letter-spacing:1px;color:#929cac;padding:13px 11px 6px}
+.navbtn{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;padding:11px;border-radius:9px;text-align:left;color:#536176;margin:2px 0;font-weight:600}
+.navbtn:hover,.navbtn.active{background:#fff0e6;color:#b95820}
+.navbtn .nav-icon{width:22px;text-align:center}
+.main{flex:1;min-width:0;padding:26px;max-width:1600px;margin:0 auto;width:100%}
+.pagehead{margin-bottom:23px}
+.pagehead p{color:var(--muted);margin-bottom:0}
+.notice{background:#fff7ed;border:1px solid #fed7aa;padding:12px 14px;border-radius:10px;color:#8c4b20;font-size:12px}
+.success{background:#e9f7ef;border:1px solid #b9e6ca;color:#17683e;padding:11px 13px;border-radius:9px}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+/* Registration */
+#registration{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;background:white}
+.register-intro{background:var(--navy);color:white;padding:8vh 7vw;display:flex;flex-direction:column;justify-content:space-between}
+.register-intro h1{font-size:clamp(32px,4vw,54px);max-width:560px;line-height:1.12;margin-top:45px}
+.register-intro p{max-width:460px;color:#d4dce7;font-size:16px}
+.register-benefits{display:grid;gap:15px;margin-top:30px}
+.benefit{display:flex;gap:12px;align-items:flex-start}
+.benefit b{display:block;margin-bottom:3px}
+.register-area{padding:40px 6vw;display:flex;align-items:center;justify-content:center}
+.register-form{width:100%;max-width:480px}
+.register-form h2{font-size:26px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.form-grid .full{grid-column:1/-1}
+/* Modals */
+.modal-backdrop{position:fixed;inset:0;background:#101b2c9c;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.modal{background:white;border-radius:16px;width:min(650px,100%);max-height:92vh;overflow-y:auto;padding:24px;box-shadow:0 20px 70px #0003}
+.modal.wide{width:min(850px,100%)}
+.modal-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;margin-bottom:17px}
+.close{border:0;background:#f0f2f6;border-radius:9px;width:34px;height:34px;font-size:20px;flex-shrink:0}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:20px}
+/* AI helper */
+.chatbox{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:190px;max-height:340px;overflow:auto}
+.chat-message{max-width:90%;padding:10px 12px;border-radius:11px;margin-bottom:10px;font-size:13px;white-space:pre-wrap}
+.chat-message.bot{background:white;border:1px solid var(--line)}
+.chat-message.user{background:var(--navy);color:white;margin-left:auto}
+.quick-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.quick-actions .btn{font-size:12px}
+/* Charts */
+.bar-row{display:grid;grid-template-columns:105px 1fr 80px;align-items:center;gap:10px;margin:12px 0;font-size:12px}
+.bar-track{height:10px;background:#edf0f5;border-radius:9px;overflow:hidden}
+.bar-track span{height:100%;display:block;background:var(--orange);border-radius:9px}
+.check-row{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}
+.check-row input{margin-top:4px;accent-color:var(--orange)}
+.mobile-nav{display:none}
+@media(max-width:1050px){
+ .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sidebar{width:205px}
+ .main{padding:20px}
+}
+@media(max-width:720px){
+ #registration{grid-template-columns:1fr}
+ .register-intro{padding:25px 24px}
+ .register-intro h1{margin-top:32px;font-size:34px}
+ .register-intro .register-benefits{display:none}
+ .register-area{padding:30px 22px}
+ .app{display:block}
+ .sidebar{display:none}
+ .main{padding:17px 14px 90px}
+ .topbar{height:60px;padding:0 14px}
+ .grid.two,.grid.three,.grid.four{grid-template-columns:1fr}
+ .form-grid{grid-template-columns:1fr}
+ .form-grid .full{grid-column:auto}
+ .mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:white;border-top:1px solid var(--line);display:flex;overflow-x:auto;padding:6px;gap:3px}
+ .mobile-nav .navbtn{font-size:10px;min-width:75px;display:flex;flex-direction:column;gap:2px;padding:6px}
+ .mobile-nav .nav-icon{font-size:17px}
+ .bar-row{grid-template-columns:85px 1fr 65px}
+ .metric{font-size:23px}
+}
+
+/* CEO command centre, project controls and Merchant Club */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfe}
+.kpi strong{display:block;font-size:18px;margin:4px 0}
+.kpi small{color:var(--muted)}
+.status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#526176}
+.status.on-track{background:#e7f6ee;color:#187a50}
+.status.at-risk{background:#fff0e6;color:#b95820}
+.status.delayed{background:#fdecec;color:#a63838}
+.table-wrap{overflow-x:auto}
+.action-panel{border-left:3px solid var(--orange);padding:10px 12px;background:#fffaf6;border-radius:0 9px 9px 0;margin:10px 0}
+.club-hero{background:linear-gradient(120deg,#15243b,#294765);color:white;border-radius:15px;padding:25px}
+.club-hero p{color:#d7e0ec;max-width:680px}
+.club-feature{padding:14px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.club-stat{font-size:23px;font-weight:800}
+.inline-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.inline-form .full{grid-column:1/-1}
+@media(max-width:1050px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.kpi-grid,.inline-form{grid-template-columns:1fr}.inline-form .full{grid-column:auto}}
+
+</style>
+</head>
+<body>
+
+<!-- FREE REGISTRATION ALWAYS COMES BEFORE THE MERCHANT PANEL -->
+<section id="registration">
+  <div class="register-intro">
+    <div>
+      <div class="brand">NineCube<span>.</span></div>
+      <div class="tagline">BUSINESS ENABLEMENT & DIGITAL COMMERCE INFRASTRUCTURE</div>
+      <h1>Build your business. Connect your systems. Grow with clarity.</h1>
+      <p>Discover the tools, services, and business reporting you need—all in one place, at your own pace.</p>
+      <div class="register-benefits">
+        <div class="benefit"><span>✓</span><div><b>Start for free</b><span class="tagline">No card, package, or payment required.</span></div></div>
+        <div class="benefit"><span>✓</span><div><b>Choose what you need</b><span class="tagline">Explore SaaS products and custom services separately.</span></div></div>
+        <div class="benefit"><span>✓</span><div><b>Connect beyond your business</b><span class="tagline">Explore a premium network of suppliers, manufacturers and traders with business intelligence.</span></div></div>
+      </div>
+    </div>
+    <div class="tagline">NineCube Digital · Business enablement made practical</div>
+  </div>
+  <div class="register-area">
+    <form class="register-form" id="registerForm">
+      <span class="pill orange">FREE MERCHANT ACCOUNT</span>
+      <h2 style="margin-top:14px">Create your account</h2>
+      <p class="muted">Register first. Explore the workspace and choose solutions whenever you're ready.</p>
+      <div class="form-grid">
+        <div class="field"><label for="fullName">Your name *</label><input id="fullName" name="fullName" required placeholder="Full name"></div>
+        <div class="field"><label for="businessName">Business name *</label><input id="businessName" name="businessName" required placeholder="Business name"></div>
+        <div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" required placeholder="you@business.com"></div>
+        <div class="field"><label for="phone">Phone number *</label><input id="phone" name="phone" required placeholder="+880..."></div>
+        <div class="field full"><label for="businessType">Business type *</label>
+          <select id="businessType" required name="businessType">
+            <option value="">Choose business type</option><option>Retail / E-commerce</option><option>Fashion / Lifestyle</option><option>Wholesale / Distribution</option><option>Food / Restaurant</option><option>Healthcare</option><option>Professional Services</option><option>Manufacturing</option><option>Startup / Other</option>
+          </select>
+        </div>
+        <div class="field full"><label for="stage">Current business stage</label>
+          <select id="stage" name="stage"><option>Planning to start</option><option>Already selling</option><option>Growing an existing business</option><option>Managing multiple branches</option></select>
+        </div>
+        <div class="field full"><label for="password">Create password *</label><input id="password" name="password" type="password" minlength="6" required placeholder="At least 6 characters"></div>
+      </div>
+      <div class="notice" style="margin:5px 0 15px">Registration is free. You will not be asked to select a plan or enter payment details here.</div>
+      <button class="btn primary" style="width:100%" type="submit">Create free account →</button>
+      <p class="small muted" style="margin-top:12px">Prototype notice: account details are saved in this browser for demo purposes only. This is not a production authentication system.</p>
+    </form>
+  </div>
+</section>
+
+<section id="merchantApp" class="hidden">
+  <header class="topbar">
+    <div>
+      <div class="brand">NineCube<span>.</span></div>
+      <div class="tagline">MERCHANT WORKSPACE</div>
+    </div>
+    <div class="row">
+      <span id="headerBusiness" class="small"></span>
+      <button class="btn sm" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+  </div>
+  <nav class="mobile-nav" id="mobileNav"></nav>
+</section>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" style="position:fixed;right:18px;bottom:18px;z-index:100;max-width:360px"></div>
+
+<script>
+"use strict";
+
+/* All data is illustrative. This prototype does not connect to live systems. */
+const SaaS = [
+ {id:"store",icon:"🛍️",name:"E-commerce Store Platform",type:"Commerce",price:"৳5,000",unit:"/month",model:"Subscription",desc:"Launch and manage an online store with product pages, order management and customer buying tools.",who:"Retailers, fashion brands, D2C businesses and growing merchants.",features:["Hosted online storefront","Product and category management","Order management","Customer order history","Sales overview","Basic store settings"],plans:[
+  {name:"Starter Commerce",price:5000,features:["Up to 100 products","Hosted storefront","Basic order management","Sales summary","Email support"]},
+  {name:"Growth Commerce",price:9500,features:["Up to 1,000 products","Advanced store customization","Promotional tools","Customer records","Priority support"]},
+  {name:"Business Commerce",price:15000,features:["Larger product catalogue","Team access","Advanced sales reporting","Workflow configuration","Priority onboarding"]}
+ ],note:"Indicative demo pricing. Final features and prices require confirmation."},
+ {id:"website",icon:"🌐",name:"Hosted Business Website",type:"Website",price:"৳2,500",unit:"/month",model:"Subscription",desc:"A managed business website for presenting your company, services, contact details and enquiries.",who:"Businesses that need a professional online presence without a custom software project.",features:["Managed hosting","Responsive page templates","Business information pages","Contact/enquiry form","Basic performance reporting"],note:"Custom-built websites are listed separately under Custom Solutions."},
+ {id:"inventory",icon:"📦",name:"Inventory Management",type:"Operations",price:"৳3,000",unit:"/month",model:"Subscription / Premium module",desc:"Track stock movement and stock availability with practical inventory controls. Connect inventory processes to sales and order workflows where supported.",who:"Retailers, wholesalers and merchants who need better stock visibility.",features:["Product and stock records","Stock-in and stock-out logs","Low-stock alerts","Stock valuation summary","Basic stock movement reports","Inventory adjustment history"],note:"Indicative demo pricing. Multi-warehouse, batch/serial tracking and advanced stock controls may require a premium configuration."},
+ {id:"crm",icon:"👥",name:"CRM & Customer Follow-up",type:"Sales",price:"৳2,500",unit:"/month",model:"Subscription",desc:"Keep customer information, enquiries and follow-up activities organized.",who:"Sales teams and businesses managing repeat customers or incoming leads.",features:["Customer profiles","Enquiry records","Follow-up reminders","Basic sales pipeline","Customer activity notes"],note:"Indicative demo pricing."},
+ {id:"orders",icon:"🧾",name:"Orders & Sales Management",type:"Sales",price:"৳2,000",unit:"/month",model:"Subscription",desc:"Organize sales and order records, track status, and understand daily sales activity.",who:"Retail, wholesale and service businesses managing recurring transactions.",features:["Order and sales records","Status tracking","Daily sales summary","Returns and cancellations log","Basic sales export"],note:"Indicative demo pricing. Specific POS or channel integrations may need setup."},
+ {id:"businesscore",icon:"⚙️",name:"Business Management Core",type:"Management",price:"৳4,500",unit:"/month",model:"Subscription",desc:"A practical shared workspace for team tasks, operating processes and business activity.",who:"Owners and teams that want clearer day-to-day operating visibility.",features:["Department workspaces","Task ownership and status","Basic business activity tracking","Team role overview","Operational summaries"],note:"Core business management does not include every advanced ERP function."},
+ {id:"support",icon:"💬",name:"Customer Support Desk",type:"Service",price:"৳2,000",unit:"/month",model:"Subscription",desc:"Track customer questions, complaints and support requests in one place.",who:"Businesses with ongoing customer enquiries across their service channels.",features:["Support ticket records","Issue status","Assigned staff","Resolution notes","Basic response summary"],note:"Indicative demo pricing. Messaging channel integrations may be separately configured."},
+ {id:"reports",icon:"📊",name:"Reporting & CEO Dashboard",type:"Reporting",price:"৳2,500",unit:"/month",model:"Subscription",desc:"A business overview for owners, combining selected sales, operations and financial indicators.",who:"Business owners who need a concise view of performance.",features:["KPI summary","Sales trend overview","Department performance indicators","Receivables snapshot","Basic management reports"],note:"Demo data only in this prototype. Access and live data connections depend on implementation."}
+];
+
+const Custom = [
+ {id:"strategy",icon:"🧭",name:"Business Strategy & Digital Roadmap",model:"Project / consultation",price:"Request a quote",desc:"Clarify business priorities and build a practical plan for digital growth.",features:["Business needs assessment","Digital opportunity review","Prioritized implementation roadmap","Recommended tools and milestones"]},
+ {id:"brand",icon:"✳️",name:"Brand Strategy & Identity",model:"Project-based",price:"From ৳20,000",desc:"Build a clearer brand position, identity and communication system.",features:["Brand positioning","Visual identity direction","Brand guidelines","Key marketing assets"]},
+ {id:"catalogue",icon:"📸",name:"Product Catalogue & Content",model:"Project / monthly",price:"Request a quote",desc:"Prepare product information and creative assets for commerce channels.",features:["Product data organization","Product descriptions","Content planning","Product photography or graphics scope"]},
+ {id:"marketing",icon:"📣",name:"Digital Marketing & Campaigns",model:"Monthly retainer",price:"From ৳10,000/month",desc:"Plan, launch and improve digital campaigns around business objectives.",features:["Campaign planning","Creative coordination","Performance monitoring","Monthly reporting"],note:"Advertising spend is separate."},
+ {id:"social",icon:"📱",name:"Social Media Management",model:"Monthly retainer",price:"Request a quote",desc:"Manage a consistent social media content and publishing workflow.",features:["Content calendar","Post copy and creative coordination","Publishing support","Monthly performance report"]},
+ {id:"seo",icon:"🔎",name:"SEO & Website Growth",model:"Project / monthly",price:"Request a quote",desc:"Improve website structure, discoverability and conversion opportunities.",features:["Technical and content review","Keyword and page planning","On-page recommendations","Progress reporting"]},
+ {id:"marketplace",icon:"🏪",name:"Marketplace Setup & Management",model:"Setup / monthly",price:"Request a quote",desc:"Prepare products and operating processes for selected online marketplaces.",features:["Marketplace readiness","Catalogue setup","Order workflow planning","Ongoing account support"]},
+ {id:"integration",icon:"🔗",name:"Payment & Delivery Integration",model:"Setup / project",price:"Request a quote",desc:"Plan and configure supported payment, courier or other business integrations.",features:["Requirements assessment","Supported provider selection","Integration configuration","Testing and handover"],note:"Provider availability and fees are subject to confirmation."},
+ {id:"software",icon:"🧩",name:"Custom Software & Workflow Automation",model:"Project-based",price:"Request a quote",desc:"Design software and automation around business-specific processes.",features:["Workflow discovery","Technical solution design","Implementation scope","Testing and documentation"]},
+ {id:"erp",icon:"🏗️",name:"ERP & Industry System Integration",model:"Project-based",price:"Request a quote",desc:"Connect business processes and systems for more specialized operating requirements.",features:["Process mapping","Integration planning","Data-flow design","Implementation and support options"]},
+ {id:"training",icon:"🎓",name:"Staff Training & Adoption",model:"Workshop / project",price:"Request a quote",desc:"Help teams adopt new tools, processes and reporting routines.",features:["Role-based training","Process documentation","Guided practice","Adoption follow-up"]},
+ {id:"consulting",icon:"🤝",name:"Business Process Consulting",model:"Consultation / project",price:"Request a quote",desc:"Identify operating bottlenecks and define practical process improvements.",features:["Current-process review","Problem identification","Improvement recommendations","Implementation priorities"]},
+ {id:"customweb",icon:"💻",name:"Custom Website or E-commerce Build",model:"Project-based",price:"From ৳20,000",desc:"Build a tailored website or e-commerce implementation beyond a standard hosted subscription.",features:["Requirements and scope","Custom design and build","Required integrations scoped separately","Testing and handover"],note:"Final price depends on features, content, integrations and complexity."},
+ {id:"accountingpro",icon:"📚",name:"Advanced Accounting & Finance",model:"Premium subscription / implementation",price:"Premium quote",desc:"Extend basic financial reporting with more structured accounting controls for businesses that need greater financial depth.",features:["Detailed chart of accounts","Journal and ledger workflows","Accounts payable and receivable controls","Tax and accounting configuration where applicable","Reconciliation workflows","Advanced financial statements"],note:"Premium scope, accounting requirements and implementation must be confirmed with the merchant."}
+];
+
+const departments = [
+ {id:"sales",icon:"📈",name:"Sales",summary:"Leads, enquiries and sales follow-up",metric:"24",label:"Open opportunities",tasks:["Follow up on new enquiries","Review weekly sales target","Update sales pipeline"]},
+ {id:"operations",icon:"⚙️",name:"Operations",summary:"Daily execution and task ownership",metric:"12",label:"Open tasks",tasks:["Review pending fulfilment","Assign operational tasks","Check service delivery status"]},
+ {id:"inventory",icon:"📦",name:"Inventory",summary:"Stock records and stock movement",metric:"8",label:"Low-stock items",tasks:["Review low-stock list","Record stock adjustments","Check stock movement report"],premium:true},
+ {id:"finance",icon:"💰",name:"Finance",summary:"Cash flow, expenses and reporting",metric:"6",label:"Items to review",tasks:["Record outstanding expenses","Review customer receivables","Export monthly financial report"]},
+ {id:"marketing",icon:"📣",name:"Marketing",summary:"Campaigns, content and growth",metric:"4",label:"Active campaigns",tasks:["Review campaign results","Prepare content calendar","Check lead quality"]},
+ {id:"support",icon:"💬",name:"Customer Support",summary:"Customer requests and resolutions",metric:"9",label:"Open requests",tasks:["Respond to pending requests","Review unresolved complaints","Record customer feedback"]},
+ {id:"team",icon:"👥",name:"HR & Team",summary:"People, responsibilities and team routines",metric:"12",label:"Team members",tasks:["Review team responsibilities","Plan staff training","Update task ownership"]}
+];
+
+let state = {
+ user:null, page:"home", solutionTab:"saas", department:"sales",
+ chosenSolution:null, chosenPlan:null, reportPeriod:"This month",
+ aiHistory:[], aiSuggestions:[], activation:{}, customRequests:[],
+ purchases:[], tasksDone:{}, expenses:[], income:[], stock:[],
+ orders:[], projects:[], executiveOrders:[], kpiOverrides:{}, clubApplication:null, toastTimer:null
+};
+const $ = id => document.getElementById(id);
+const money = n => "৳"+Number(n).toLocaleString("en-BD");
+const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getSolution = id => [...SaaS,...Custom].find(s=>s.id===id);
+const fmtDate = d => new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+
+function toast(message){
+ const root=$("toastRoot");
+ root.innerHTML=`<div class="card" style="padding:13px 16px;border-left:4px solid var(--orange)">${escapeHtml(message)}</div>`;
+ clearTimeout(state.toastTimer);
+ state.toastTimer=setTimeout(()=>root.innerHTML="",3200);
+}
+function loadSaved(){
+ try{
+  const u=localStorage.getItem("nc_demo_user");
+  if(u) state.user=JSON.parse(u);
+  const saved=localStorage.getItem("nc_demo_state");
+  if(saved){
+   const data=JSON.parse(saved);
+   ["purchases","customRequests","activation","tasksDone","expenses","income","stock","orders","projects","executiveOrders","kpiOverrides","clubApplication"].forEach(k=>{if(data[k]!==undefined)state[k]=data[k]});
+  }
+ }catch(e){console.warn("Demo data could not be loaded",e)}
+}
+function persist(){
+ try{
+  localStorage.setItem("nc_demo_state",JSON.stringify({
+   purchases:state.purchases,customRequests:state.customRequests,activation:state.activation,
+   tasksDone:state.tasksDone,expenses:state.expenses,income:state.income,stock:state.stock,orders:state.orders,
+    projects:state.projects,executiveOrders:state.executiveOrders,kpiOverrides:state.kpiOverrides,clubApplication:state.clubApplication
+  }));
+ }catch(e){}
+}
+function register(e){
+ e.preventDefault();
+ const f=new FormData(e.target);
+ state.user={
+  fullName:f.get("fullName").trim(),businessName:f.get("businessName").trim(),
+  email:f.get("email").trim(),phone:f.get("phone").trim(),
+  businessType:f.get("businessType"),stage:f.get("stage"),registeredAt:new Date().toISOString()
+ };
+ // Registration deliberately contains no plan or payment selection.
+ try{localStorage.setItem("nc_demo_user",JSON.stringify(state.user))}catch(e){}
+ state.page="home";
+ showApp();
+ toast("Free demo account created. Explore your workspace.");
+}
+function logout(){
+ state.user=null;
+ try{localStorage.removeItem("nc_demo_user")}catch(e){}
+ $("merchantApp").classList.add("hidden");
+ $("registration").classList.remove("hidden");
+ $("registerForm").reset();
+}
+function showApp(){
+ if(!state.user){
+  $("merchantApp").classList.add("hidden");
+  $("registration").classList.remove("hidden");
+  return;
+ }
+ $("registration").classList.add("hidden");
+ $("merchantApp").classList.remove("hidden");
+ $("headerBusiness").textContent=state.user.businessName;
+ renderNav();renderPage();
+}
+$("registerForm").addEventListener("submit",register);
+
+const navGroups=[
+ {label:"OVERVIEW",items:[["home","⌂","Workspace Home"],["solutions","▦","Explore Solutions"],["assistant","✦","AI Business Guide"]]},
+ {label:"MANAGE",items:[["departments","◫","Department Workspaces"],["finance","৳","Financial Reports"],["store","🛍","Store Admin"]]},
+ {label:"OWNER ACCESS",items:[["ceo","▤","CEO Dashboard"],["club","♧","Merchant Club"]]},
+ {label:"ACCOUNT",items:[["activation","✓","Activation Checklist"],["account","◎","My Account"]]}
+];
+function navButton(item){
+ return `<button class="navbtn ${state.page===item[0]?"active":""}" onclick="navigate('${item[0]}')"><span class="nav-icon">${item[1]}</span><span>${item[2]}</span></button>`;
+}
+function renderNav(){
+ $("sidebar").innerHTML=navGroups.map(g=>`<div class="nav-label">${g.label}</div>${g.items.map(navButton).join("")}`).join("")+
+ `<hr><div class="small muted" style="padding:0 11px">Demo workspace<br>Data shown is illustrative.</div>`;
+ $("mobileNav").innerHTML=navGroups.flatMap(g=>g.items).slice(0,9).map(navButton).join("");
+}
+function navigate(page){
+ state.page=page;
+ renderNav();renderPage();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function pageHead(title,desc,action=""){
+ return `<div class="pagehead"><div class="between"><div><h1>${title}</h1><p>${desc}</p></div>${action}</div></div>`;
+}
+function renderPage(){
+ const pages={
+  home:renderHome,solutions:renderSolutions,assistant:renderAssistant,
+  departments:renderDepartments,finance:renderFinance,store:renderStore,
+  ceo:renderCEO,club:renderClub,activation:renderActivation,account:renderAccount
+ };
+ $("main").innerHTML=(pages[state.page]||renderHome)();
+ if(state.page==="assistant") renderChat();
+}
+function renderHome(){
+ const bought=state.purchases.length;
+ return pageHead(`Welcome, ${escapeHtml(state.user.fullName.split(" ")[0])}`,
+ "Your business workspace starts here. Explore solutions when you're ready.")+
+ `<div class="notice section">Your account is free. No product or package has been selected automatically. All metrics below are sample demo data.</div>
+ <div class="grid three section">
+  <div class="card"><div class="iconbox">🛍️</div><div class="metric">${bought}</div><div class="metric-label">Solutions selected in this demo</div></div>
+  <div class="card"><div class="iconbox">📊</div><div class="metric">৳12.5L</div><div class="metric-label">Illustrative monthly sales</div></div>
+  <div class="card"><div class="iconbox">✓</div><div class="metric">${Object.values(state.activation).filter(Boolean).length}/4</div><div class="metric-label">Activation checklist steps completed</div></div>
+ </div>
+ <div class="grid two section">
+  <div class="card">
+   <div class="between"><h2>Choose your next step</h2><span class="pill green">Free workspace</span></div>
+   <p class="muted">Browse ready-to-use products or discuss a tailored solution for your business.</p>
+   <div class="stack">
+    <button class="btn" onclick="navigate('solutions');setSolutionTab('saas')"><span>▦</span><span style="flex:1;text-align:left"><b>SaaS Products</b><br><span class="small muted">Store, inventory, CRM, reporting and more</span></span>→</button>
+    <button class="btn" onclick="navigate('solutions');setSolutionTab('custom')"><span>🧩</span><span style="flex:1;text-align:left"><b>Custom Solutions</b><br><span class="small muted">Strategy, software, marketing and implementation</span></span>→</button>
+    <button class="btn" onclick="navigate('assistant')"><span>✦</span><span style="flex:1;text-align:left"><b>Ask the AI Business Guide</b><br><span class="small muted">Optional, simulated guidance to help you explore</span></span>→</button>
+   </div>
+  </div>
+  <div class="card">
+   <div class="between"><h2>Business overview</h2><span class="pill">Demo data</span></div>
+   <div class="bar-row"><span>Sales</span><div class="bar-track"><span style="width:90%"></span></div><b>৳12.5L</b></div>
+   <div class="bar-row"><span>Expenses</span><div class="bar-track"><span style="width:66%;background:#8a9bb0"></span></div><b>৳9.2L</b></div>
+   <div class="bar-row"><span>Operating profit</span><div class="bar-track"><span style="width:24%;background:var(--green)"></span></div><b>৳3.3L</b></div>
+   <hr><div class="between"><span class="muted">Customer payments due</span><b>৳1.8L</b></div>
+   <p class="small muted" style="margin-top:12px">Explore Financial Reports for cash flow, expenses, receivables and downloadable summaries.</p>
+   <button class="btn primary" onclick="navigate('finance')">Open financial reports →</button>
+  </div>
+ </div>
+ <div class="section"><div class="section-head"><h2>Popular solutions</h2><p class="muted">Explore details before choosing anything.</p></div><div class="grid three">${SaaS.filter(s=>["store","inventory","reports"].includes(s.id)).map(solutionCard).join("")}</div></div>
+ <div class="card"><div class="between"><div><h2>Practical reporting, advanced when you need it</h2><p class="muted">Start with useful financial summaries. Upgrade for more comprehensive accounting workflows.</p></div><button class="btn" onclick="navigate('finance')">View financial reports</button></div><div class="grid three"><div><span class="pill green">Core workspace</span><h3 style="margin-top:10px">Everyday reporting</h3><p class="small muted">Sales, expenses, estimated profit, receivables and cash flow summaries.</p></div><div><span class="pill orange">Premium upgrade</span><h3 style="margin-top:10px">Advanced accounting</h3><p class="small muted">Ledger, journal, reconciliation and structured accounting workflows.</p></div><div><span class="pill">Clear separation</span><h3 style="margin-top:10px">Know the limits</h3><p class="small muted">Core reports are decision-support summaries, not a substitute for verified accounting records.</p></div></div></div>`;
+}
+function solutionCard(s){
+ return `<article class="card solution-card">
+  <div class="between"><span class="solution-icon">${s.icon}</span><span class="pill">${escapeHtml(s.type||"Custom")}</span></div>
+  <h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.desc)}</p>
+  <div class="price">${escapeHtml(s.price)} <span>${escapeHtml(s.unit||"")}</span></div>
+  <div class="row"><button class="btn sm" onclick="viewSolution('${s.id}')">View details</button>${s.plans?`<button class="btn primary sm" onclick="viewSolution('${s.id}')">View plans</button>`:`<button class="btn sm" onclick="viewSolution('${s.id}')">Explore</button>`}</div>
+ </article>`;
+}
+function renderSolutions(){
+ const tab=state.solutionTab;
+ const list=tab==="saas"?SaaS:Custom;
+ return pageHead("Explore Solutions","Every solution has its own details and commercial model.")+
+ `<div class="row section">
+  <button class="btn ${tab==="saas"?"primary":""}" onclick="setSolutionTab('saas')">▦ SaaS Products <span class="pill">${SaaS.length}</span></button>
+  <button class="btn ${tab==="custom"?"primary":""}" onclick="setSolutionTab('custom')">🧩 Custom Solutions <span class="pill">${Custom.length}</span></button>
+ </div>
+ <div class="notice section">${tab==="saas"?"SaaS products use subscription pricing where specified. You can inspect plans first; payment options appear only after you choose a paid plan.":"Custom solutions are scoped to your business. Request a consultation or quotation—no automatic purchase or payment."}</div>
+ <div class="grid three">${list.map(solutionCard).join("")}</div>`;
+}
+function setSolutionTab(tab){state.solutionTab=tab;state.page="solutions";renderNav();renderPage()}
+
+function openModal(content,wide=false){
+ $("modalRoot").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><section class="modal ${wide?"wide":""}" role="dialog" aria-modal="true">${content}</section></div>`;
+}
+function closeModal(){$("modalRoot").innerHTML=""}
+function viewSolution(id){
+ const s=getSolution(id);if(!s)return;
+ state.chosenSolution=id;
+ const features=s.features.map(x=>`<li>${escapeHtml(x)}</li>`).join("");
+ const isSaaS=SaaS.some(x=>x.id===id);
+ let body=`<div class="modal-head"><div><div class="solution-icon">${s.icon}</div><h2>${escapeHtml(s.name)}</h2><p class="muted">${escapeHtml(s.desc)}</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <div class="grid two"><div><h3>Who it's for</h3><p>${escapeHtml(s.who||"Businesses seeking a tailored solution for their requirements.")}</p><h3>What's included</h3><ul>${features}</ul></div><div class="card" style="box-shadow:none">
+ <span class="pill">${escapeHtml(s.model||"Subscription")}</span><div class="price" style="margin:12px 0">${escapeHtml(s.price)} <span>${escapeHtml(s.unit||"")}</span></div>
+ <p class="small muted">${escapeHtml(s.note||"Scope, final pricing and availability are subject to confirmation.")}</p>
+ ${isSaaS&&s.plans?s.plans.map((p,i)=>`<div class="card" style="padding:12px;margin-top:10px;box-shadow:none"><div class="between"><b>${escapeHtml(p.name)}</b><span class="price">${money(p.price)}<span>/mo</span></span></div><ul class="small">${p.features.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul><button class="btn primary" style="width:100%" onclick="choosePlan('${s.id}',${i})">Choose this plan</button></div>`).join(""):""}
+ </div></div>`;
+ if(isSaaS&&!s.plans){
+  body+=`<div class="modal-actions"><button class="btn" onclick="closeModal()">Keep exploring</button><button class="btn primary" onclick="choosePlan('${s.id}',-1)">Continue to purchase options</button></div>`;
+ }else if(!isSaaS){
+  body+=`<div class="modal-actions"><button class="btn" onclick="closeModal()">Keep exploring</button><button class="btn primary" onclick="requestQuote('${s.id}')">Request consultation / quote</button></div>`;
+ }
+ openModal(body,true);
+}
+function choosePlan(id,index){
+ const s=getSolution(id);
+ const plan=index>=0&&s.plans?s.plans[index]:null;
+ state.chosenSolution=id;state.chosenPlan=plan;
+ const price=plan?money(plan.price)+"/month":s.price+(s.unit||"");
+ openModal(`<div class="modal-head"><div><span class="pill orange">PURCHASE OPTIONS</span><h2 style="margin-top:12px">Review your selection</h2><p class="muted">Payment is only considered after you choose a paid solution.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <div class="card" style="box-shadow:none"><div class="between"><div><h3>${escapeHtml(plan?plan.name:s.name)}</h3><p class="small muted">${escapeHtml(s.name)}</p></div><div class="price">${escapeHtml(price)}</div></div>${plan?`<ul>${plan.features.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>`:""}</div>
+ <div class="notice" style="margin-top:15px">Demo checkout only. This prototype does not process payments, create a real subscription or connect to a payment provider.</div>
+ <div class="field" style="margin-top:15px"><label for="paymentMethod">Payment method preview</label><select id="paymentMethod"><option value="">Select a preferred method</option><option>Mobile financial service</option><option>Bank transfer</option><option>Card payment</option><option>Discuss payment options</option></select></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="confirmPurchase()">Confirm demo selection</button></div>`);
+}
+function confirmPurchase(){
+ const s=getSolution(state.chosenSolution);
+ const method=$("paymentMethod").value;
+ if(!method){toast("Please choose a payment method preview.");return}
+ const plan=state.chosenPlan;
+ state.purchases.push({id:s.id,name:plan?plan.name:s.name,plan:plan?plan.name:null,price:plan?plan.price:null,method,status:"Selected in demo",date:new Date().toISOString()});
+ persist();closeModal();renderPage();toast("Demo selection saved. No payment was processed.");
+}
+function requestQuote(id){
+ const s=getSolution(id);
+ openModal(`<div class="modal-head"><div><h2>Request a consultation</h2><p class="muted">${escapeHtml(s.name)}</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="quoteForm"><div class="field"><label>What do you need help with?</label><textarea id="quoteNeed" required placeholder="Describe your business need, current process or desired outcome."></textarea></div>
+ <div class="field"><label>Preferred contact method</label><select id="quoteContact"><option>Email</option><option>Phone</option><option>WhatsApp</option></select></div>
+ <div class="notice">This saves a sample request in the demo workspace. It does not send a real message or create a payment obligation.</div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save demo request</button></div></form>`);
+ $("quoteForm").addEventListener("submit",e=>{
+  e.preventDefault();state.customRequests.push({id,name:s.name,need:$("quoteNeed").value,contact:$("quoteContact").value,date:new Date().toISOString()});
+  persist();closeModal();toast("Demo consultation request saved.");renderPage();
+ });
+}
+
+/* Optional simulated AI guide. No external AI connection is claimed. */
+function renderAssistant(){
+ return pageHead("AI Business Guide","An optional, simulated conversation to help you explore relevant solutions.")+
+ `<div class="grid two">
+  <div class="card"><span class="pill orange">SIMULATED AI DEMO</span><h2 style="margin-top:12px">Tell us what you want to improve</h2><p class="muted">Choose a prompt or write a short message. The guide suggests products; it never purchases or activates them.</p>
+   <div class="chatbox" id="chatbox"></div>
+   <div class="quick-actions" id="quickActions"></div>
+   <form id="chatForm" class="row" style="margin-top:12px"><input class="control" id="chatInput" placeholder="e.g. I need better stock tracking" style="flex:1;min-width:150px"><button class="btn primary">Send</button></form>
+  </div>
+  <div class="card"><h2>Suggested solutions</h2><p class="muted">Recommendations will appear here after you choose a need.</p><div id="aiSuggestions"><div class="empty">Start the conversation to see suggestions.</div></div></div>
+ </div>`;
+}
+function renderChat(){
+ const box=$("chatbox");if(!box)return;
+ if(!state.aiHistory.length){
+  state.aiHistory.push({role:"bot",text:"Hello! What would you like to improve in your business? You can start with sales, inventory, financial reporting, online selling, or a custom process."});
+ }
+ box.innerHTML=state.aiHistory.map(m=>`<div class="chat-message ${m.role==="user"?"user":"bot"}">${escapeHtml(m.text)}</div>`).join("");
+ box.scrollTop=box.scrollHeight;
+ $("quickActions").innerHTML=["Sell online","Manage inventory","Understand finances","Organize customers","Build a custom solution"].map(x=>`<button class="btn sm" onclick="askGuide('${x}')">${x}</button>`).join("");
+ const suggestions=$("aiSuggestions");
+ suggestions.innerHTML=state.aiSuggestions.length?state.aiSuggestions.map(id=>{const s=getSolution(id);return `<div class="check-row"><div style="flex:1"><b>${s.icon} ${escapeHtml(s.name)}</b><p class="small muted">${escapeHtml(s.desc)}</p><button class="btn sm" onclick="viewSolution('${s.id}')">View details</button></div></div>`}).join(""):`<div class="empty">Suggestions will appear here.</div>`;
+}
+function askGuide(text){
+ state.aiHistory.push({role:"user",text});
+ const t=text.toLowerCase();
+ let ids=[],reply="";
+ if(/inventory|stock|warehouse|product count/.test(t)){ids=["inventory","orders"];reply="For stock visibility, start by reviewing Inventory Management. Orders & Sales Management may also help you understand stock-related sales activity."}
+ else if(/financ|account|expense|profit|cash|receivable|report/.test(t)){ids=["reports","businesscore","accountingpro"];reply="Start with Financial Reports in the workspace for sales, expenses, estimated profit, receivables and cash flow. Advanced ledger and reconciliation needs may require the premium accounting solution."}
+ else if(/sell online|ecommerce|e-commerce|online store|website|shop/.test(t)){ids=["store","website","inventory"];reply="The E-commerce Store Platform is designed for online selling. Compare the hosted website option if you mainly need a company website. Inventory Management is a separate solution."}
+ else if(/customer|lead|sales|follow/.test(t)){ids=["crm","orders","support"];reply="CRM & Customer Follow-up helps organize customer records. Orders & Sales Management tracks transactions; Customer Support Desk focuses on requests and complaints."}
+ else if(/custom|automation|software|integrat|process/.test(t)){ids=["software","integration","consulting"];reply="A custom solution may be a better fit if your process is unique. Start with a requirements discussion before committing to a project."}
+ else {ids=["businesscore","strategy","reports"];reply="A good starting point is to identify your most important operational issue. Business Management Core helps organize team work, Business Strategy & Digital Roadmap helps prioritize improvements, and Financial Reports provide a basic performance overview."}
+ state.aiSuggestions=ids;
+ state.aiHistory.push({role:"bot",text:reply+"\nThese are demo suggestions only. Review each solution's details before deciding."});
+ renderChat();
+}
+$("main").addEventListener("submit",function(e){
+ if(e.target.id==="chatForm"){
+  e.preventDefault();const input=$("chatInput");const v=input.value.trim();if(v){input.value="";askGuide(v)}
+ }
+});
+
+/* Department workspaces: department-level activity, budget, projects and KPI tracking. */
+const departmentProfiles = {
+ sales:{budget:250000,spent:168000,projects:2,revenue:640000,kpis:[["Qualified leads",42,50],["Conversion rate",18,20],["Sales target",640000,700000]]},
+ operations:{budget:300000,spent:214000,projects:3,revenue:0,kpis:[["On-time delivery",92,95],["Tasks completed",76,85],["Open issues",8,5]]},
+ inventory:{budget:180000,spent:126000,projects:1,revenue:0,kpis:[["Stock accuracy",96,98],["Low-stock SKUs",8,4],["Stock turnover",4.2,5]]},
+ finance:{budget:150000,spent:97000,projects:2,revenue:0,kpis:[["Expense reporting",100,100],["Receivables collected",72,85],["Reconciliation",88,100]]},
+ marketing:{budget:220000,spent:154000,projects:2,revenue:0,kpis:[["Campaign reach",82000,100000],["Qualified enquiries",118,140],["Cost per lead",420,350]]},
+ support:{budget:120000,spent:74000,projects:1,revenue:0,kpis:[["Tickets resolved",91,95],["First response (hrs)",2.4,2],["Customer satisfaction",89,92]]},
+ team:{budget:160000,spent:102000,projects:1,revenue:0,kpis:[["Training completion",78,90],["Attendance",96,98],["Open positions",2,1]]}
+};
+function deptNumbers(id){
+ const p=departmentProfiles[id]||departmentProfiles.sales;
+ const recorded=state.expenses.filter(x=>x.department===id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const projectList=state.projects.filter(x=>x.department===id);
+ const orderList=state.executiveOrders.filter(x=>x.department===id);
+ return {budget:p.budget,spent:p.spent+recorded,baseSpent:p.spent,recorded,projects:projectList.length||p.projects,projectList,orders:orderList};
+}
+function renderDepartments(){
+ const d=departments.find(x=>x.id===state.department)||departments[0];
+ const p=departmentProfiles[d.id], n=deptNumbers(d.id), pct=Math.min(100,n.spent/Math.max(1,n.budget)*100);
+ const kpis=p.kpis.map((k,i)=>{
+  const v=(state.kpiOverrides[d.id+"-"+i]!==undefined)?Number(state.kpiOverrides[d.id+"-"+i]):k[1];
+  const target=Number(k[2]),ratio=target?Math.min(100,v/target*100):0;
+  return `<div class="kpi"><small>${escapeHtml(k[0])}</small><strong>${escapeHtml(v.toLocaleString("en-BD"))}${String(k[1]).includes(".")?"":""}</strong><div class="small muted">Target: ${escapeHtml(target.toLocaleString("en-BD"))}</div><div class="progress" style="margin-top:8px"><span style="width:${ratio}%"></span></div><button class="btn sm" style="margin-top:9px" onclick="editKPI('${d.id}',${i})">Update metric</button></div>`;
+ }).join("");
+ const projects=n.projectList;
+ const expenseRows=state.expenses.filter(x=>x.department===d.id).slice(-6).reverse();
+ return pageHead("Department Workspaces","Detailed operating activity, financial accountability and measurable performance by department.",
+ `<button class="btn primary" onclick="openProjectForm('${d.id}')">+ Add project</button>`) +
+ `<div class="grid four section">${departments.map(x=>{const z=deptNumbers(x.id);return `<button class="card" style="text-align:left;cursor:pointer;border-color:${state.department===x.id?"var(--orange)":"var(--line)"}" onclick="selectDepartment('${x.id}')"><div class="between"><span class="iconbox">${x.icon}</span><span class="pill">${z.projects} projects</span></div><h3 style="margin-top:12px">${x.name}</h3><p class="small muted">${x.summary}</p><b>${money(z.spent)}</b><div class="small muted">Expense tracked</div></button>`}).join("")}</div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><div><h2>${d.icon} ${d.name} Department</h2><p class="muted">${d.summary}</p></div><span class="pill orange">Department detail</span></div>
+   <div class="kpi-grid">
+    <div class="kpi"><small>Allocated budget</small><strong>${money(n.budget)}</strong></div>
+    <div class="kpi"><small>Tracked expenses</small><strong>${money(n.spent)}</strong></div>
+    <div class="kpi"><small>Budget remaining</small><strong>${money(n.budget-n.spent)}</strong></div>
+    <div class="kpi"><small>Active projects</small><strong>${n.projects}</strong></div>
+   </div>
+   <div style="margin-top:16px"><div class="between"><b>Budget utilization</b><b>${pct.toFixed(1)}%</b></div><div class="progress" style="margin-top:8px"><span style="width:${pct}%"></span></div></div>
+   <hr><div class="between"><h3>Department activity</h3><button class="btn sm" onclick="openExpenseForm('${d.id}')">+ Record expense</button></div>
+   ${expenseRows.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>Expense</th><th>Category</th><th class="right">Amount</th></tr></thead><tbody>${expenseRows.map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${escapeHtml(x.desc)}</td><td>${escapeHtml(x.category||"General")}</td><td class="right">${money(x.amount)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No additional expenses recorded for this department yet.</div>`}
+  </div>
+  <div class="card"><div class="between"><h2>Department KPIs</h2><span class="pill">Editable demo metrics</span></div><p class="small muted">Update actual values as the department reports progress. Targets are illustrative.</p><div class="kpi-grid">${kpis}</div>
+   <hr><h3>Related solutions</h3><div class="stack">${relatedForDepartment(d.id).map(s=>`<div class="between"><div><b>${s.icon} ${escapeHtml(s.name)}</b><div class="small muted">${escapeHtml(s.price)} ${escapeHtml(s.unit||"")}</div></div><button class="btn sm" onclick="viewSolution('${s.id}')">Details</button></div>`).join("")}</div>
+  </div>
+ </div>
+ <div class="grid two">
+  <div class="card"><div class="between"><h2>Projects & initiatives</h2><button class="btn sm primary" onclick="openProjectForm('${d.id}')">+ New project</button></div>
+   ${projects.length?`<div class="table-wrap"><table><thead><tr><th>Project</th><th>Owner</th><th>Due date</th><th>Status</th></tr></thead><tbody>${projects.map(x=>`<tr><td><b>${escapeHtml(x.name)}</b><div class="small muted">${escapeHtml(x.description||"")}</div></td><td>${escapeHtml(x.owner||"—")}</td><td>${escapeHtml(x.due||"—")}</td><td><span class="status ${statusClass(x.status)}">${escapeHtml(x.status)}</span></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No projects added yet. Create a project to track ownership, deadlines and progress.</div>`}
+  </div>
+  <div class="card"><h2>Executive orders</h2><p class="small muted">Directives issued by the CEO for this department.</p>
+   ${n.orders.length?n.orders.map(o=>`<div class="action-panel"><div class="between"><b>${escapeHtml(o.title)}</b><span class="status ${statusClass(o.status)}">${escapeHtml(o.status)}</span></div><p class="small muted">${escapeHtml(o.directive)}</p><div class="between small"><span>Due: ${escapeHtml(o.due||"Not set")}</span><button class="btn sm" onclick="updateOrderStatus('${o.id}')">Update status</button></div></div>`).join(""):`<div class="empty">No executive orders assigned to this department.</div>`}
+  </div>
+ </div>`;
+}
+function statusClass(s){return s==="Completed"?"on-track":s==="At risk"?"at-risk":s==="Delayed"?"delayed":""}
+function relatedForDepartment(id){
+ const map={sales:["crm","orders"],operations:["businesscore","orders"],inventory:["inventory","orders"],finance:["reports","accountingpro"],marketing:["strategy","marketing"],support:["support","crm"],team:["businesscore","training"]};
+ return (map[id]||["businesscore"]).map(getSolution);
+}
+function selectDepartment(id){state.department=id;renderPage()}
+function toggleTask(id,checked){state.tasksDone[id]=checked;persist();toast(checked?"Task marked complete":"Task marked incomplete")}
+function editKPI(dept,index){
+ const d=departments.find(x=>x.id===dept), k=departmentProfiles[dept].kpis[index], current=state.kpiOverrides[dept+"-"+index]??k[1];
+ openModal(`<div class="modal-head"><div><h2>Update ${escapeHtml(d.name)} KPI</h2><p class="muted">${escapeHtml(k[0])}</p></div><button class="close" onclick="closeModal()">×</button></div><form id="kpiForm"><div class="field"><label>Actual value</label><input id="kpiValue" type="number" step="0.1" required value="${current}"></div><div class="notice">Target: ${escapeHtml(k[2])}. Values are saved as local demo data.</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save metric</button></div></form>`);
+ $("kpiForm").addEventListener("submit",e=>{e.preventDefault();state.kpiOverrides[dept+"-"+index]=Number($("kpiValue").value);persist();closeModal();renderPage();toast("Department KPI updated.");});
+}
+function openExpenseForm(dept){
+ openModal(`<div class="modal-head"><div><h2>Record department expense</h2><p class="muted">Assign this cost to a department for CEO reporting.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="deptExpenseForm"><div class="field"><label>Department</label><select id="expenseDept">${departments.map(d=>`<option value="${d.id}" ${d.id===dept?"selected":""}>${d.name}</option>`).join("")}</select></div><div class="field"><label>Expense description</label><input id="deptExpenseDesc" required placeholder="e.g. Campaign production"></div><div class="grid two"><div class="field"><label>Category</label><select id="deptExpenseCategory"><option>Payroll</option><option>Marketing</option><option>Operations</option><option>Technology</option><option>Travel</option><option>Procurement</option><option>General</option></select></div><div class="field"><label>Amount (BDT)</label><input id="deptExpenseAmount" type="number" min="1" required></div></div><div class="field"><label>Date</label><input id="deptExpenseDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save expense</button></div></form>`);
+ $("deptExpenseForm").addEventListener("submit",e=>{e.preventDefault();state.expenses.push({desc:$("deptExpenseDesc").value.trim(),amount:Number($("deptExpenseAmount").value),date:$("deptExpenseDate").value,department:$("expenseDept").value,category:$("deptExpenseCategory").value});persist();closeModal();renderPage();toast("Department expense saved.");});
+}
+function openProjectForm(dept){
+ openModal(`<div class="modal-head"><div><h2>Create department project</h2><p class="muted">Define ownership, timeline and delivery status.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="projectForm"><div class="field"><label>Project name</label><input id="projectName" required placeholder="e.g. Q4 customer acquisition"></div><div class="field"><label>Department</label><select id="projectDept">${departments.map(d=>`<option value="${d.id}" ${d.id===dept?"selected":""}>${d.name}</option>`).join("")}</select></div><div class="field"><label>Project description</label><textarea id="projectDesc" placeholder="Expected outcome and scope"></textarea></div><div class="grid two"><div class="field"><label>Project owner</label><input id="projectOwner" placeholder="Responsible person"></div><div class="field"><label>Budget (BDT)</label><input id="projectBudget" type="number" min="0" value="0"></div></div><div class="grid two"><div class="field"><label>Due date</label><input id="projectDue" type="date"></div><div class="field"><label>Status</label><select id="projectStatus"><option>Planned</option><option>In progress</option><option>At risk</option><option>Delayed</option><option>Completed</option></select></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save project</button></div></form>`);
+ $("projectForm").addEventListener("submit",e=>{e.preventDefault();state.projects.push({id:"PRJ-"+Date.now(),name:$("projectName").value.trim(),department:$("projectDept").value,description:$("projectDesc").value.trim(),owner:$("projectOwner").value.trim(),budget:Number($("projectBudget").value||0),due:$("projectDue").value,status:$("projectStatus").value});persist();closeModal();renderPage();toast("Project added to department.");});
+}
+function updateOrderStatus(id){
+ const o=state.executiveOrders.find(x=>x.id===id);if(!o)return;
+ const statuses=["Issued","In progress","At risk","Delayed","Completed"];
+ const next=statuses[(statuses.indexOf(o.status)+1)%statuses.length];o.status=next;persist();renderPage();toast("Executive order status updated to "+next+".");
+}
+
+/* Financial reports: practical base-level reporting, not full accounting software. */
+function financeNumbers(){
+ const sales=1250000,expenses=920000,profit=sales-expenses,receivables=180000;
+ return {sales,expenses,profit,receivables,cash:410000,previousSales:1100000,previousExpenses:870000};
+}
+function renderFinance(){
+ const n=financeNumbers();
+ const customIncome=state.income.reduce((a,x)=>a+Number(x.amount||0),0);
+ const customExpenses=state.expenses.reduce((a,x)=>a+Number(x.amount||0),0);
+ const sales=n.sales+customIncome,expenses=n.expenses+customExpenses,profit=sales-expenses;
+ return pageHead("Financial Reports","Useful business numbers for day-to-day decisions—not a full accounting system.",
+ `<button class="btn" onclick="exportFinanceCSV()">↓ Export CSV</button>`)+
+ `<div class="notice section"><b>Core reporting:</b> sales summary, expense tracking, estimated operating profit, receivables and cash-flow overview. These sample figures are illustrative and are not verified accounts. Advanced accounting is a separate premium upgrade.</div>
+ <div class="grid four section">
+  <div class="card"><div class="metric">${money(sales)}</div><div class="metric-label">Reported sales · demo</div><div class="small muted">Illustrative period total</div></div>
+  <div class="card"><div class="metric">${money(expenses)}</div><div class="metric-label">Reported expenses · demo</div><div class="small muted">Illustrative period total</div></div>
+  <div class="card"><div class="metric" style="color:${profit>=0?"var(--green)":"var(--red)"}">${money(profit)}</div><div class="metric-label">Estimated operating result</div><div class="small muted">Sales less reported expenses</div></div>
+  <div class="card"><div class="metric">${money(n.receivables)}</div><div class="metric-label">Customer payments due</div><div class="small muted">Illustrative outstanding balance</div></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><h2>Income vs expenses</h2><span class="pill">Demo data</span></div>
+   <div class="bar-row"><span>Sales</span><div class="bar-track"><span style="width:100%"></span></div><b>${money(sales)}</b></div>
+   <div class="bar-row"><span>Expenses</span><div class="bar-track"><span style="width:${Math.min(100,expenses/Math.max(1,sales)*100)}%;background:#91a0b4"></span></div><b>${money(expenses)}</b></div>
+   <hr><div class="between"><span class="muted">Estimated operating margin</span><b>${sales?((profit/sales)*100).toFixed(1):"0.0"}%</b></div>
+   <p class="small muted" style="margin-top:8px">This simplified estimate excludes any items not recorded in the demo, including tax, depreciation, financing and other adjustments.</p>
+  </div>
+  <div class="card"><h2>Cash-flow overview</h2><p class="muted">Illustrative snapshot, not a reconciled bank balance.</p>
+   <div class="between"><span>Estimated available cash</span><b>${money(n.cash)}</b></div><hr>
+   <div class="between"><span>Customer receivables</span><b>${money(n.receivables)}</b></div><hr>
+   <div class="between"><span>Less: reported expenses</span><b>${money(expenses)}</b></div>
+   <p class="small muted" style="margin-top:14px">Receivables are not the same as cash received. Verify records before making financial decisions.</p>
+  </div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><h2>Record a transaction</h2><p class="muted">Add a demo income or expense entry to see how simple reporting works.</p>
+   <form id="transactionForm">
+    <div class="field"><label>Entry type</label><select id="txnType"><option value="expense">Expense</option><option value="income">Other income</option></select></div>
+    <div class="field"><label>Description</label><input id="txnDesc" required placeholder="e.g. Packaging or service income"></div>
+    <div class="field"><label>Department (for expense reporting)</label><select id="txnDepartment"><option value="">Unassigned / General</option>${departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join("")}</select></div>
+    <div class="field"><label>Expense category</label><select id="txnCategory"><option>General</option><option>Payroll</option><option>Marketing</option><option>Operations</option><option>Technology</option><option>Travel</option><option>Procurement</option></select></div>
+    <div class="field"><label>Amount (BDT)</label><input id="txnAmount" required type="number" min="1" step="0.01" placeholder="5000"></div>
+    <div class="field"><label>Date</label><input id="txnDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
+    <button class="btn primary">Save demo entry</button>
+   </form>
+  </div>
+  <div class="card"><div class="between"><h2>Recent entries</h2><span class="pill">Local demo</span></div>
+   ${[...state.income.map(x=>({...x,type:"Income"})),...state.expenses.map(x=>({...x,type:"Expense"}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).length?
+    `<table><thead><tr><th>Date</th><th>Entry</th><th>Type</th><th class="right">Amount</th></tr></thead><tbody>${[...state.income.map(x=>({...x,type:"Income"})),...state.expenses.map(x=>({...x,type:"Expense"}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${escapeHtml(x.desc)}</td><td>${escapeHtml(x.type)}</td><td class="right">${money(x.amount)}</td></tr>`).join("")}</tbody></table>`
+    :`<div class="empty">No extra entries yet. Add an income or expense to begin.</div>`}
+  </div>
+ </div>
+ <div class="grid two section">
+   <div class="card"><span class="pill orange">PREMIUM NETWORK</span><h2 style="margin-top:10px">NineCube Merchant Club</h2><p class="muted">Connect with suppliers, manufacturers, distributors and cross-border traders. Access business intelligence and member opportunities.</p><button class="btn primary" onclick="navigate('club')">Explore Merchant Club →</button></div>
+   <div class="card"><span class="pill">OWNER ACCESS</span><h2 style="margin-top:10px">CEO Command Centre</h2><p class="muted">Review department budgets, expenses, projects, KPIs and executive directives from one place.</p><button class="btn" onclick="navigate('ceo')">Open command centre →</button></div>
+  </div>
+  <div class="card"><div class="between"><div><span class="pill orange">PREMIUM</span><h2 style="margin-top:10px">Advanced Accounting Management</h2><p class="muted">For merchants who need more comprehensive accounting controls than summary reporting.</p></div><div class="price">Premium</div></div>
+  <div class="grid three"><div><h3>Ledger & journals</h3><p class="small muted">Structured accounts, journal entries and ledger views.</p></div><div><h3>Reconciliation</h3><p class="small muted">More detailed reconciliation and control workflows.</p></div><div><h3>Advanced statements</h3><p class="small muted">Configured financial statements and accounting reports.</p></div></div>
+  <button class="btn primary" onclick="viewSolution('accountingpro')">Explore premium accounting →</button>
+ </div>`;
+}
+$("main").addEventListener("submit",function(e){
+ if(e.target.id==="transactionForm"){
+  e.preventDefault();
+  const type=$("txnType").value;
+  const item={desc:$("txnDesc").value.trim(),amount:Number($("txnAmount").value),date:$("txnDate").value,department:$("txnDepartment").value,category:$("txnCategory").value};
+  if(!item.desc||!item.amount||item.amount<=0){toast("Enter a description and a valid amount.");return}
+  (type==="income"?state.income:state.expenses).push(item);
+  persist();renderPage();toast("Demo transaction saved.");
+ }
+});
+function exportFinanceCSV(){
+ const n=financeNumbers();
+ const rows=[
+ ["Report","Value (BDT)"],["Illustrative sales",n.sales+state.income.reduce((a,x)=>a+Number(x.amount),0)],
+ ["Illustrative expenses",n.expenses+state.expenses.reduce((a,x)=>a+Number(x.amount),0)],
+ ["Estimated operating result",(n.sales+state.income.reduce((a,x)=>a+Number(x.amount),0))-(n.expenses+state.expenses.reduce((a,x)=>a+Number(x.amount),0))],
+ ["Customer payments due",n.receivables],["Illustrative available cash",n.cash],
+ ...state.income.map(x=>["Other income: "+x.desc,x.amount]),
+ ...state.expenses.map(x=>["Expense: "+x.desc,x.amount])
+ ];
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ninecube-financial-report-demo.csv";a.click();URL.revokeObjectURL(url);
+}
+
+/* Store Admin is deliberately separate from the CEO Dashboard. */
+function renderStore(){
+ return pageHead("Store Admin","Manage store products, orders and storefront settings in a separate workspace.",
+ `<button class="btn primary" onclick="openProductForm()">+ Add demo product</button>`)+
+ `<div class="notice section">Store Admin is for store operations. The CEO Dashboard is a separate owner-level view and is not linked from this screen. Store records shown here are demo-only.</div>
+ <div class="grid three section">
+  <div class="card"><div class="metric">${state.stock.length||24}</div><div class="metric-label">Demo products</div></div>
+  <div class="card"><div class="metric">${state.orders.length||38}</div><div class="metric-label">Demo orders</div></div>
+  <div class="card"><div class="metric">৳1.45L</div><div class="metric-label">Illustrative store sales</div></div>
+ </div>
+ <div class="grid two">
+  <div class="card"><div class="between"><h2>Product catalogue</h2><span class="pill">Demo</span></div>
+   ${state.stock.length?`<table><thead><tr><th>Product</th><th>SKU</th><th class="right">Price</th><th>Stock</th></tr></thead><tbody>${state.stock.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.sku||"—")}</td><td class="right">${money(x.price)}</td><td>${escapeHtml(x.qty)}</td></tr>`).join("")}</tbody></table>`:`<table><thead><tr><th>Product</th><th>SKU</th><th class="right">Price</th><th>Stock</th></tr></thead><tbody><tr><td>Leather Tote Bag</td><td>AL-101</td><td class="right">৳4,500</td><td>18</td></tr><tr><td>Classic Wallet</td><td>AL-102</td><td class="right">৳1,800</td><td>32</td></tr><tr><td>Crossbody Bag</td><td>AL-103</td><td class="right">৳3,200</td><td>9</td></tr></tbody></table>`}
+  </div>
+  <div class="card"><div class="between"><h2>Recent orders</h2><button class="btn sm" onclick="addDemoOrder()">+ Demo order</button></div>
+   <table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>
+   ${(state.orders.length?state.orders:[{id:"NC-1024",customer:"Demo Customer",status:"Processing",amount:4500},{id:"NC-1023",customer:"Demo Customer",status:"Delivered",amount:3200},{id:"NC-1022",customer:"Demo Customer",status:"Pending",amount:1800}]).slice(-6).reverse().map(x=>`<tr><td>${escapeHtml(x.id)}</td><td>${escapeHtml(x.customer)}</td><td><span class="pill">${escapeHtml(x.status)}</span></td><td class="right">${money(x.amount)}</td></tr>`).join("")}
+   </tbody></table>
+   <p class="small muted" style="margin-top:12px">These are illustrative order records, not live orders.</p>
+  </div>
+  <div class="card"><h2>Storefront content</h2><p class="muted">Review basic storefront information in this demo.</p><div class="field"><label>Store name</label><input id="storeName" value="${escapeHtml(state.user.businessName)}"></div><div class="field"><label>Store status</label><select><option>Draft / demo preview</option><option>Ready for review</option></select></div><button class="btn" onclick="saveStoreSettings()">Save demo settings</button></div>
+  <div class="card"><h2>Store settings</h2><div class="check-row"><span>✓</span><div><b>Product catalogue</b><div class="small muted">Manage product names, pricing and stock records.</div></div></div><div class="check-row"><span>✓</span><div><b>Order workflow</b><div class="small muted">Review order status and sample customer details.</div></div></div><div class="check-row"><span>i</span><div><b>Payment and delivery</b><div class="small muted">Real provider integrations require setup and verification.</div></div></div></div>
+ </div>`;
+}
+function openProductForm(){
+ openModal(`<div class="modal-head"><div><h2>Add demo product</h2><p class="muted">Add a product to this browser-based store preview.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="productForm"><div class="field"><label>Product name</label><input id="productName" required></div><div class="grid two"><div class="field"><label>SKU</label><input id="productSku"></div><div class="field"><label>Price (BDT)</label><input id="productPrice" type="number" min="0" required></div></div><div class="field"><label>Stock quantity</label><input id="productQty" type="number" min="0" required value="0"></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Add product</button></div></form>`);
+ $("productForm").addEventListener("submit",e=>{
+  e.preventDefault();state.stock.push({name:$("productName").value.trim(),sku:$("productSku").value.trim(),price:Number($("productPrice").value),qty:Number($("productQty").value)});
+  persist();closeModal();renderPage();toast("Demo product added.");
+ });
+}
+function addDemoOrder(){
+ state.orders.push({id:"NC-"+(1025+state.orders.length),customer:"Demo Customer",status:"Pending",amount:Math.floor(1000+Math.random()*5000)});
+ persist();renderPage();toast("Sample order added.");
+}
+function saveStoreSettings(){toast("Store settings saved in this screen's demo preview.");}
+
+/* CEO Command Centre: cross-department financials, projects, KPIs and executive orders. */
+function allDepartmentSummary(){
+ return departments.map(d=>{const n=deptNumbers(d.id),p=departmentProfiles[d.id];return {d,n,p};});
+}
+function renderCEO(){
+ const rows=allDepartmentSummary();
+ const totalBudget=rows.reduce((a,x)=>a+x.n.budget,0);
+ const totalSpend=rows.reduce((a,x)=>a+x.n.spent,0);
+ const projectCount=state.projects.length+rows.reduce((a,x)=>a+(state.projects.some(p=>p.department===x.d.id)?0:x.p.projects),0);
+ const activeOrders=state.executiveOrders.filter(x=>!["Completed"].includes(x.status)).length;
+ const expenseByDept=rows.map(x=>`<tr><td><b>${x.d.icon} ${x.d.name}</b></td><td class="right">${money(x.n.budget)}</td><td class="right">${money(x.n.spent)}</td><td class="right">${money(x.n.budget-x.n.spent)}</td><td>${Math.min(100,x.n.spent/Math.max(1,x.n.budget)*100).toFixed(1)}%</td><td><button class="btn sm" onclick="state.department='${x.d.id}';navigate('departments')">Details</button></td></tr>`).join("");
+ const projectRows=state.projects.slice(-8).reverse();
+ return pageHead("CEO Command Centre","A consolidated view of department performance, financial accountability, projects and executive directives.",
+ `<button class="btn primary" onclick="openExecutiveOrderForm()">+ Issue executive order</button>`) +
+ `<div class="notice section"><b>Illustrative management dashboard.</b> Sample departmental budgets and KPI baselines are placeholders. Entries created in this prototype are stored locally in this browser; no live accounting or operational systems are connected.</div>
+ <div class="grid four section">
+  <div class="card"><div class="metric">${money(totalBudget)}</div><div class="metric-label">Combined department budgets</div></div>
+  <div class="card"><div class="metric">${money(totalSpend)}</div><div class="metric-label">Tracked department expenses</div></div>
+  <div class="card"><div class="metric">${state.projects.length}</div><div class="metric-label">Projects created in workspace</div></div>
+  <div class="card"><div class="metric">${activeOrders}</div><div class="metric-label">Executive orders requiring attention</div></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><h2>Department expense allocation</h2><span class="pill">Budget control</span></div>
+   ${rows.map(x=>`<div style="margin:15px 0"><div class="between"><b>${x.d.name}</b><span class="small">${money(x.n.spent)} / ${money(x.n.budget)}</span></div><div class="progress" style="margin-top:7px"><span style="width:${Math.min(100,x.n.spent/Math.max(1,x.n.budget)*100)}%"></span></div></div>`).join("")}
+  </div>
+  <div class="card"><h2>CEO attention & controls</h2>
+   <div class="check-row"><span class="pill orange">01</span><div><b>Budget oversight</b><p class="small muted">Compare actual department expenses against allocated budgets.</p></div></div>
+   <div class="check-row"><span class="pill">02</span><div><b>Project delivery</b><p class="small muted">Review ownership, due dates, budgets and status of department projects.</p></div></div>
+   <div class="check-row"><span class="pill green">03</span><div><b>Executive direction</b><p class="small muted">Issue directives and monitor department acknowledgement and execution status.</p></div></div>
+   <button class="btn" onclick="navigate('finance')">Open consolidated financial reports →</button>
+  </div>
+ </div>
+ <div class="card section"><div class="between"><div><h2>Department-wise financial report</h2><p class="small muted">Budgets, recorded expenses and remaining allocation by department.</p></div><button class="btn sm" onclick="exportDepartmentCSV()">↓ Export report</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Department</th><th class="right">Budget</th><th class="right">Expenses</th><th class="right">Remaining</th><th>Utilization</th><th>Action</th></tr></thead><tbody>${expenseByDept}</tbody></table></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><h2>Projects portfolio</h2><button class="btn sm" onclick="openProjectForm(state.department)">+ Add project</button></div>
+   ${projectRows.length?`<div class="table-wrap"><table><thead><tr><th>Project</th><th>Department</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead><tbody>${projectRows.map(p=>`<tr><td><b>${escapeHtml(p.name)}</b><div class="small muted">${escapeHtml(p.description||"")}</div></td><td>${escapeHtml((departments.find(d=>d.id===p.department)||{}).name||"—")}</td><td>${escapeHtml(p.owner||"—")}</td><td>${escapeHtml(p.due||"—")}</td><td><span class="status ${statusClass(p.status)}">${escapeHtml(p.status)}</span></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No projects have been created yet. Add a project under the responsible department.</div>`}
+  </div>
+  <div class="card"><div class="between"><h2>Executive orders</h2><button class="btn sm primary" onclick="openExecutiveOrderForm()">+ Issue order</button></div>
+   ${state.executiveOrders.length?state.executiveOrders.slice().reverse().slice(0,8).map(o=>`<div class="action-panel"><div class="between"><b>${escapeHtml(o.title)}</b><span class="status ${statusClass(o.status)}">${escapeHtml(o.status)}</span></div><p class="small muted">${escapeHtml((departments.find(d=>d.id===o.department)||{}).name||"")} · Due ${escapeHtml(o.due||"not set")}</p><p class="small">${escapeHtml(o.directive)}</p><button class="btn sm" onclick="updateOrderStatus('${o.id}')">Advance status</button></div>`).join(""):`<div class="empty">No executive orders issued. Use this panel to communicate formal priorities and track execution.</div>`}
+  </div>
+ </div>
+ <div class="card"><div class="between"><div><h2>Department KPI monitor</h2><p class="small muted">Latest actual values against management targets. Open a department to update any metric.</p></div><span class="pill">Performance</span></div>
+  <div class="grid two">${rows.map(x=>`<div class="kpi"><div class="between"><b>${x.d.name}</b><button class="btn sm" onclick="state.department='${x.d.id}';navigate('departments')">Open department</button></div>${x.p.kpis.map((k,i)=>{const v=state.kpiOverrides[x.d.id+"-"+i]??k[1],target=k[2],ratio=Math.min(100,Number(v)/Math.max(1,Number(target))*100);return `<div style="margin-top:10px"><div class="between small"><span>${escapeHtml(k[0])}</span><b>${escapeHtml(v)} / ${escapeHtml(target)}</b></div><div class="progress" style="margin-top:5px"><span style="width:${ratio}%"></span></div></div>`}).join("")}</div>`).join("")}</div>
+ </div>`;
+}
+function openExecutiveOrderForm(){
+ openModal(`<div class="modal-head"><div><h2>Issue executive order</h2><p class="muted">Create a formal directive and assign an accountable department.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="executiveOrderForm"><div class="field"><label>Order title</label><input id="orderTitle" required placeholder="e.g. Improve delivery turnaround"></div><div class="field"><label>Responsible department</label><select id="orderDept">${departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join("")}</select></div><div class="field"><label>Executive directive</label><textarea id="orderDirective" required placeholder="Describe the expected action, outcome and accountability."></textarea></div><div class="grid two"><div class="field"><label>Priority</label><select id="orderPriority"><option>High</option><option>Medium</option><option>Low</option></select></div><div class="field"><label>Deadline</label><input id="orderDue" type="date"></div></div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Issue order</button></div></form>`);
+ $("executiveOrderForm").addEventListener("submit",e=>{e.preventDefault();state.executiveOrders.push({id:"EO-"+Date.now(),title:$("orderTitle").value.trim(),department:$("orderDept").value,directive:$("orderDirective").value.trim(),priority:$("orderPriority").value,due:$("orderDue").value,status:"Issued",createdAt:new Date().toISOString()});persist();closeModal();renderPage();toast("Executive order issued in the demo workspace.");});
+}
+function exportDepartmentCSV(){
+ const rows=[["Department","Budget BDT","Tracked expenses BDT","Remaining BDT","Utilization"]];
+ allDepartmentSummary().forEach(x=>rows.push([x.d.name,x.n.budget,x.n.spent,x.n.budget-x.n.spent,(x.n.spent/Math.max(1,x.n.budget)*100).toFixed(1)+"%"]));
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="ninecube-department-report-demo.csv";a.click();URL.revokeObjectURL(url);
+}
+
+/* NineCube Merchant Club: premium business network and business intelligence preview. */
+function renderClub(){
+ const applied=!!state.clubApplication;
+ return pageHead("NineCube Merchant Club","A premium business network for companies looking to build stronger commercial connections and make better-informed decisions.")+
+ `<div class="club-hero section"><span class="pill orange">PREMIUM MEMBERSHIP</span><h1 style="margin-top:13px">Business connections. Better intelligence. More opportunities.</h1><p>Join a curated business community of suppliers, manufacturers, wholesalers, distributors, importers, exporters and cross-border traders. Build relationships and access practical business intelligence from one membership.</p><div class="row"><button class="btn primary" onclick="openClubApplication()">${applied?"View membership application":"Apply for membership →"}</button><span class="tagline">Illustrative membership concept · final terms to be confirmed</span></div></div>
+ <div class="grid three section">
+  <div class="club-feature"><div class="iconbox">🤝</div><h3>Business network</h3><p class="small muted">Discover potential suppliers, manufacturers, distributors, buyers and service partners across relevant sectors.</p></div>
+  <div class="club-feature"><div class="iconbox">📊</div><h3>Business intelligence</h3><p class="small muted">Access sector snapshots, market signals, trade insights, pricing references and curated business briefs.</p></div>
+  <div class="club-feature"><div class="iconbox">🌍</div><h3>Trade opportunities</h3><p class="small muted">Explore sourcing connections, distribution opportunities and cross-border trade readiness resources.</p></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><div><span class="pill orange">CLUB MEMBERSHIP</span><h2 style="margin-top:10px">One network. Multiple business roles.</h2></div><div class="price">৳2,500<span>/month*</span></div></div>
+   <p class="muted">Indicative premium membership fee. The final pricing model, eligibility, verification process and service levels will be confirmed before launch.</p>
+   <ul><li>Business profile in the member directory</li><li>Access to supplier, manufacturer and trader connections</li><li>Business intelligence dashboard and periodic briefs</li><li>Member-only networking and opportunity listings</li><li>Cross-border trade resources and partner discovery</li><li>Priority access to selected NineCube business services</li></ul>
+   <div class="notice">*Illustrative pricing for this prototype, not a published commercial offer.</div>
+   <button class="btn primary" style="margin-top:13px" onclick="openClubApplication()">${applied?"Update application":"Apply to join the club"}</button>
+  </div>
+  <div class="card"><h2>Who can join?</h2><div class="stack">
+   ${[["🏭","Manufacturers","Factories, production businesses and private-label operators."],["📦","Suppliers & wholesalers","Raw materials, finished goods, components and bulk supply."],["🚚","Distributors & retailers","Businesses building sourcing, sales and distribution relationships."],["🌐","Importers & exporters","Cross-border traders seeking market access and trade connections."],["💼","Business service providers","Logistics, finance, technology and professional service firms."]].map(x=>`<div class="between"><div class="row"><span class="iconbox">${x[0]}</span><div><b>${x[1]}</b><div class="small muted">${x[2]}</div></div></div></div>`).join("")}
+  </div></div>
+ </div>
+ <div class="card section"><div class="between"><div><h2>Business Intelligence Desk</h2><p class="muted">A preview of the intelligence members could access through the club.</p></div><span class="pill orange">MEMBER ACCESS</span></div>
+  <div class="grid three">
+   <div class="kpi"><small>Sector pulse</small><div class="club-stat">Industry briefs</div><p class="small muted">Sector-level developments, demand signals and business updates.</p></div>
+   <div class="kpi"><small>Trade intelligence</small><div class="club-stat">Market insights</div><p class="small muted">Import/export context, market entry considerations and trade resources.</p></div>
+   <div class="kpi"><small>Commercial insights</small><div class="club-stat">Price references</div><p class="small muted">Indicative sourcing and pricing benchmarks where reliable data is available.</p></div>
+  </div>
+  <div class="notice" style="margin-top:14px">This is a product concept preview. No live market data, verified supplier listings, trade leads or intelligence feeds are connected in this prototype.</div>
+ </div>
+ <div class="grid two">
+  <div class="card"><h2>Member discovery categories</h2><p class="small muted">Example directory filters for a future verified member network.</p><div class="row">${["Suppliers","Manufacturers","Wholesalers","Distributors","Importers","Exporters","Cross-border traders","Service providers"].map(x=>`<span class="pill">${x}</span>`).join("")}</div></div>
+  <div class="card"><h2>Membership status</h2>${applied?`<span class="pill orange">Application saved · demo</span><p style="margin-top:12px"><b>${escapeHtml(state.clubApplication.company||"")}</b></p><p class="small muted">${escapeHtml(state.clubApplication.category||"")} · ${escapeHtml(state.clubApplication.interest||"")}</p><p class="small muted">Your interest has been saved locally. This is not a live approval or paid membership.</p>`:`<span class="pill">Not applied</span><p class="muted" style="margin-top:12px">Submit a membership interest form to preview the onboarding process.</p>`}<button class="btn" onclick="openClubApplication()" style="margin-top:8px">${applied?"Edit application":"Start application"}</button></div>
+ </div>`;
+}
+function openClubApplication(){
+ const a=state.clubApplication||{};
+ openModal(`<div class="modal-head"><div><h2>Merchant Club application</h2><p class="muted">Tell us about your business and the connections you are looking for.</p></div><button class="close" onclick="closeModal()">×</button></div>
+ <form id="clubForm"><div class="field"><label>Business name</label><input id="clubCompany" required value="${escapeHtml(a.company||state.user.businessName)}"></div><div class="grid two"><div class="field"><label>Business category</label><select id="clubCategory"><option ${a.category==="Supplier"?"selected":""}>Supplier</option><option ${a.category==="Manufacturer"?"selected":""}>Manufacturer</option><option ${a.category==="Wholesaler / Distributor"?"selected":""}>Wholesaler / Distributor</option><option ${a.category==="Importer / Exporter"?"selected":""}>Importer / Exporter</option><option ${a.category==="Cross-border trader"?"selected":""}>Cross-border trader</option><option ${a.category==="Business service provider"?"selected":""}>Business service provider</option><option ${a.category==="Other"?"selected":""}>Other</option></select></div><div class="field"><label>Primary market</label><select id="clubMarket"><option>Bangladesh</option><option>South Asia</option><option>Middle East</option><option>Europe</option><option>North America</option><option>Multiple markets</option></select></div></div><div class="field"><label>What are you looking for?</label><select id="clubInterest"><option>Find suppliers or manufacturers</option><option>Find buyers or distributors</option><option>Explore import / export opportunities</option><option>Access business intelligence</option><option>Build strategic business partnerships</option></select></div><div class="field"><label>Brief business introduction</label><textarea id="clubAbout" placeholder="Products, services, markets or business interests">${escapeHtml(a.about||"")}</textarea></div><div class="notice">Demo application only. No membership fee is charged and no application is submitted to a live service.</div><div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save application</button></div></form>`);
+ $("clubForm").addEventListener("submit",e=>{e.preventDefault();state.clubApplication={company:$("clubCompany").value.trim(),category:$("clubCategory").value,market:$("clubMarket").value,interest:$("clubInterest").value,about:$("clubAbout").value.trim(),date:new Date().toISOString()};persist();closeModal();renderPage();toast("Merchant Club application saved in the demo.");});
+}
+
+function renderActivation(){
+ const items=[
+  ["business","Confirm business profile","Review your business name and contact details."],
+  ["solution","Choose a solution","Explore the solution catalogue and decide what fits."],
+  ["setup","Complete setup requirements","Confirm product details, workflows and access requirements."],
+  ["confirm","Confirm activation","Explicitly confirm when setup is ready to proceed."]
+ ];
+ return pageHead("Activation Checklist","Exploration never activates a solution. Mark the steps you have completed.")+
+ `<div class="notice section">No solution will be marked active merely because you opened a detail page or selected a demo plan.</div>
+ <div class="card">${items.map(([id,title,desc],i)=>`<label class="check-row"><input type="checkbox" ${state.activation[id]?"checked":""} onchange="setActivation('${id}',this.checked)"><div style="flex:1"><b>${i+1}. ${title}</b><p class="small muted">${desc}</p></div><span class="pill ${state.activation[id]?"green":""}">${state.activation[id]?"Complete":"Pending"}</span></label>`).join("")}
+ <div class="modal-actions"><button class="btn primary" onclick="confirmActivation()">Review activation</button></div></div>
+ <div class="card section" style="margin-top:16px"><h2>Selected demo solutions</h2>${state.purchases.length?state.purchases.map(p=>`<div class="check-row"><div style="flex:1"><b>${escapeHtml(p.name)}</b><p class="small muted">${escapeHtml(p.status)} · ${fmtDate(p.date)}</p></div><span class="pill">Not activated</span></div>`).join(""):`<div class="empty">No solutions selected yet. You can browse without making a commitment.</div>`}</div>`;
+}
+function setActivation(id,val){state.activation[id]=val;persist();renderPage()}
+function confirmActivation(){
+ const ids=["business","solution","setup"];
+ if(!ids.every(x=>state.activation[x])){
+  toast("Complete the first three checklist steps before confirming.");return;
+ }
+ openModal(`<div class="modal-head"><div><h2>Confirm setup readiness</h2><p class="muted">This is an explicit confirmation step in the demo.</p></div><button class="close" onclick="closeModal()">×</button></div><div class="notice">Confirming this step only records your readiness in this prototype. It does not activate a live service, connect integrations or charge a payment method.</div><div class="modal-actions"><button class="btn" onclick="closeModal()">Not yet</button><button class="btn primary" onclick="state.activation.confirm=true;persist();closeModal();renderPage();toast('Demo readiness confirmation saved.')">Confirm readiness</button></div>`);
+}
+function renderAccount(){
+ const u=state.user;
+ return pageHead("My Account","Your free merchant account and workspace preferences.")+
+ `<div class="grid two"><div class="card"><h2>Business profile</h2><div class="field"><label>Full name</label><input value="${escapeHtml(u.fullName)}" disabled></div><div class="field"><label>Business name</label><input value="${escapeHtml(u.businessName)}" disabled></div><div class="field"><label>Email</label><input value="${escapeHtml(u.email)}" disabled></div><div class="field"><label>Phone</label><input value="${escapeHtml(u.phone)}" disabled></div><div class="field"><label>Business type</label><input value="${escapeHtml(u.businessType)}" disabled></div><span class="pill green">Free account</span></div>
+ <div class="card"><h2>My selections</h2>${state.purchases.length?state.purchases.map(p=>`<div class="check-row"><div style="flex:1"><b>${escapeHtml(p.name)}</b><p class="small muted">${escapeHtml(p.status)} · No real payment processed</p></div></div>`).join(""):`<div class="empty">You have not selected a solution. That's fine—registration is free.</div>`}<hr><h3>Custom solution requests</h3>${state.customRequests.length?state.customRequests.map(r=>`<div class="check-row"><div><b>${escapeHtml(r.name)}</b><p class="small muted">${escapeHtml(r.need)}</p></div></div>`).join(""):`<p class="small muted">No consultation requests saved in this demo.</p>`}</div></div>`;
+}
+
+loadSaved();
+if(state.user)showApp();
+</script>
+</body>
+</html>

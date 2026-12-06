@@ -1,0 +1,443 @@
+import { z } from "zod";
+import { writeAuditLog } from "../db/database.js";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import { computeDepartments } from "./ops.js";
+import { MERCHANT_CLUB_DIRECTORY } from "../shared/catalog.js";
+import { buildWorkspaceGuideReply } from "../shared/guide.js";
+import { toCsv, uid } from "../utils/security.js";
+
+const txnSchema = z.object({
+  entryType: z.enum(["income", "expense"]),
+  departmentId: z.string().nullable().optional(),
+  category: z.string().trim().min(2).max(60),
+  description: z.string().trim().min(2).max(200),
+  amountMinor: z.number().int().min(1),
+  entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+const clubSchema = z.object({
+  businessName: z.string().trim().min(2).max(140),
+  tradeRole: z.enum(["Manufacturer", "Supplier / Wholesaler", "Distributor / Retailer", "Importer / Exporter", "Service Provider"]),
+  marketFocus: z.string().trim().min(2).max(120),
+  primaryInterest: z.string().trim().min(2).max(200),
+  annualVolume: z.string().trim().max(80).default("")
+});
+
+function buildAttentionAlerts(db, tenantId) {
+  const alerts = [];
+  const depts = computeDepartments(db, tenantId);
+  for (const d of depts) {
+    const pct = d.budgetMinor > 0 ? (d.spentMinor / d.budgetMinor) * 100 : 0;
+    if (pct >= 100) {
+      alerts.push({ id: `bud-${d.id}`, severity: "critical", title: `${d.name} exceeded monthly budget (${pct.toFixed(0)}%)`, detail: `Spent ${d.spentMinor.toLocaleString()} of ${d.budgetMinor.toLocaleString()} BDT`, actionLabel: "Inspect team", route: "departments", meta: d.id });
+    } else if (pct >= 80) {
+      alerts.push({ id: `bud-${d.id}`, severity: "warn", title: `${d.name} at ${pct.toFixed(0)}% of budget`, detail: `Remaining headroom: ${d.remainingMinor.toLocaleString()} BDT`, actionLabel: "Inspect team", route: "departments", meta: d.id });
+    }
+    for (const k of d.kpis) {
+      const ratio = k.lowerIsBetter ? (k.target / Math.max(k.actual, 0.0001)) : (k.actual / Math.max(k.target, 0.0001));
+      if (ratio < 0.85) {
+        alerts.push({ id: `kpi-${d.id}-${k.index}`, severity: "critical", title: `${d.name}: ${k.label} behind target`, detail: `Current ${k.actual} vs goal ${k.lowerIsBetter ? "at most " : ""}${k.target}`, actionLabel: "Update KPI", route: "departments", meta: d.id });
+      }
+    }
+  }
+
+  const lowStock = db.prepare("SELECT COUNT(*) AS c FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point").get(tenantId).c;
+  if (lowStock > 0) {
+    alerts.push({ id: "inv-low", severity: "warn", title: `${lowStock} SKU${lowStock > 1 ? "s" : ""} below reorder point`, detail: "Atomic ledger recommends restock PO before weekend demand.", actionLabel: "Open stock", route: "store" });
+  }
+
+  const overdueInv = db.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(total_minor),0) AS tot FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tenantId);
+  if (overdueInv.c > 0) {
+    alerts.push({ id: "inv-over", severity: "critical", title: `${overdueInv.c} overdue invoice (${overdueInv.tot.toLocaleString()} BDT)`, detail: "Hosted payment link ready to remind customer.", actionLabel: "Open billing", route: "billing" });
+  }
+
+  const slowShip = db.prepare("SELECT COUNT(*) AS c, MAX(sla_days) AS max_sla FROM shipments WHERE tenant_id = ? AND sla_days > 2.5").get(tenantId);
+  if (slowShip.c > 0) {
+    alerts.push({ id: "shp-sla", severity: "warn", title: `Courier delivery time rising (${slowShip.max_sla} days)`, detail: "Chattogram route exceeding 2.5-day SLA benchmark.", actionLabel: "Review orders", route: "store" });
+  }
+
+  return alerts;
+}
+
+export function registerExecutiveRoutes(app, db) {
+  // ---------- MONEY & PROFIT (Owner-only!) ----------
+  app.get("/api/finance/summary", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const tid = req.auth.tenantId;
+    const incRow = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'income'").get(tid);
+    const expRow = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense'").get(tid);
+    const recRow = db.prepare("SELECT COALESCE(SUM(total_minor),0) AS t FROM invoices WHERE tenant_id = ? AND status IN ('Sent','Overdue')").get(tid);
+    const paidRow = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM payments WHERE tenant_id = ? AND status = 'Settled'").get(tid);
+    const entries = db.prepare("SELECT * FROM ledger_entries WHERE tenant_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 20").all(tid);
+    const depts = computeDepartments(db, tid).map((d) => ({ id: d.id, name: d.name, spentMinor: d.spentMinor, budgetMinor: d.budgetMinor }));
+
+    const salesMinor = incRow.t;
+    const expensesMinor = expRow.t;
+    const profitMinor = salesMinor - expensesMinor;
+    const marginPct = salesMinor > 0 ? (profitMinor / salesMinor) * 100 : 0;
+
+    return {
+      salesMinor,
+      expensesMinor,
+      profitMinor,
+      marginPct,
+      receivablesMinor: recRow.t,
+      settledPaymentsMinor: paidRow.t,
+      departmentSpend: depts,
+      entries
+    };
+  });
+
+  app.post("/api/finance/transactions", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = txnSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid transaction fields" });
+    const d = parsed.data;
+    const id = uid("led");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?)
+    `).run(id, req.auth.tenantId, d.entryType, d.departmentId || null, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "finance.transaction_recorded",
+      entityType: "ledger_entry",
+      entityId: id,
+      after: d
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM ledger_entries WHERE id = ?").get(id));
+  });
+
+  app.get("/api/finance/export.csv", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const rows = db.prepare("SELECT * FROM ledger_entries WHERE tenant_id = ? ORDER BY entry_date DESC").all(req.auth.tenantId);
+    const csv = toCsv([
+      ["Date", "Type", "Department", "Category", "Description", "Currency", "Amount"],
+      ...rows.map((r) => [r.entry_date, r.entry_type, r.department_id || "General", r.category, r.description, r.currency_code, r.amount_minor])
+    ]);
+    return reply.header("Content-Type", "text/csv; charset=utf-8").header("Content-Disposition", 'attachment; filename="ninecube-ledger.csv"').send(csv);
+  });
+
+  // ---------- LAYER 3 CONNECTORS HUB (Owner-only) ----------
+  app.get("/api/connectors", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const connectors = db.prepare("SELECT * FROM connectors WHERE tenant_id = ? ORDER BY provider ASC").all(req.auth.tenantId);
+    const recentEvents = db.prepare("SELECT * FROM raw_connector_events WHERE tenant_id = ? ORDER BY processed_at DESC LIMIT 12").all(req.auth.tenantId);
+    return { connectors, recentEvents };
+  });
+
+  app.post("/api/connectors/:provider/connect", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const provider = req.params.provider;
+    const accountLabel = String(req.body?.accountLabel || `${provider} Live Endpoint`).trim();
+    const con = db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, provider);
+    if (!con) return reply.code(404).send({ error: "Connector not found" });
+    const now = new Date().toISOString();
+    db.prepare("UPDATE connectors SET status = 'Connected', account_label = ?, last_sync_at = ? WHERE id = ?").run(accountLabel, now, con.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "connector.connected",
+      entityType: "connector",
+      entityId: con.id,
+      after: { provider, accountLabel }
+    });
+    return { ok: true, status: "Connected" };
+  });
+
+  app.post("/api/connectors/:provider/sync", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const provider = req.params.provider;
+    const con = db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, provider);
+    if (!con) return reply.code(404).send({ error: "Connector not found" });
+    if (con.status !== "Connected") return reply.code(400).send({ error: "Connector must be connected before syncing." });
+
+    const externalId = String(req.body?.externalEventId || `${provider.toLowerCase()}_evt_${Date.now()}`);
+    const now = new Date().toISOString();
+    const existing = db.prepare("SELECT id FROM raw_connector_events WHERE tenant_id = ? AND provider = ? AND external_event_id = ?").get(req.auth.tenantId, provider, externalId);
+    if (existing) {
+      return { ok: true, deduplicated: true, message: "Event already ingested idempotently." };
+    }
+
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare(`
+        INSERT INTO raw_connector_events (id, tenant_id, provider, external_event_id, event_type, payload_json, processed_at)
+        VALUES (?, ?, ?, ?, 'cce.sync.batch', ?, ?)
+      `).run(uid("cevt"), req.auth.tenantId, provider, externalId, JSON.stringify({ provider, syncedAt: now, records: 1 }), now);
+
+      db.prepare("UPDATE connectors SET last_sync_at = ?, events_synced = events_synced + 1 WHERE id = ?").run(now, con.id);
+
+      if (provider === "WooCommerce") {
+        const orderId = uid("ord");
+        const cnt = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ?").get(req.auth.tenantId).c;
+        const orderNumber = `WC-${2040 + cnt}`;
+        db.prepare(`
+          INSERT INTO orders (id, tenant_id, order_number, customer_name, customer_email, channel, status, currency_code, total_minor, payment_status, payment_gateway, items_json, created_at)
+          VALUES (?, ?, ?, 'WooCommerce Synced Buyer', 'wc-buyer@example.com', 'WooCommerce', 'Processing', 'BDT', 3800, 'Paid', 'SSLCommerz', ?, ?)
+        `).run(orderId, req.auth.tenantId, orderNumber, JSON.stringify([{ sku: "DT-102", name: "Classic Bi-Fold Wallet", qty: 2, price_minor: 1800 }]), now);
+        db.prepare(`
+          INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+          VALUES (?, ?, 'income', 'sales', 'WooCommerce Sync', ?, 'BDT', 3800, ?, ?, 'cce_v1', ?)
+        `).run(uid("led"), req.auth.tenantId, `CCE v1 synced ${orderNumber}`, now.slice(0, 10), orderId, now);
+      }
+
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "connector.synced",
+        entityType: "connector",
+        entityId: con.id,
+        after: { provider, externalId }
+      });
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+
+    return { ok: true, deduplicated: false, syncedAt: now };
+  });
+
+  app.post("/api/connectors/:provider/disconnect", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const con = db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.params.provider, req.auth.tenantId);
+    const row = con || db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, req.params.provider);
+    if (!row) return reply.code(404).send({ error: "Connector not found" });
+    db.prepare("UPDATE connectors SET status = 'Disconnected' WHERE id = ?").run(row.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "connector.disconnected",
+      entityType: "connector",
+      entityId: row.id,
+      before: { status: row.status },
+      after: { status: "Disconnected", provider: row.provider }
+    });
+    return { ok: true, status: "Disconnected" };
+  });
+
+  // ---------- LAYER 4 CMP EXECUTIVE COCKPIT (Owner-only) ----------
+  app.get("/api/cmp/overview", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const tid = req.auth.tenantId;
+    const incRow = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'income'").get(tid);
+    const expRow = db.prepare("SELECT COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense'").get(tid);
+    const ordStats = db.prepare("SELECT COUNT(*) AS count, COALESCE(SUM(total_minor),0) AS gmv FROM orders WHERE tenant_id = ?").get(tid);
+    const channels = db.prepare(`
+      SELECT channel, COUNT(*) AS orders, COALESCE(SUM(total_minor),0) AS revenue_minor
+      FROM orders WHERE tenant_id = ? GROUP BY channel ORDER BY revenue_minor DESC
+    `).all(tid);
+    const projects = db.prepare("SELECT * FROM projects WHERE tenant_id = ? ORDER BY created_at DESC").all(tid);
+    const executiveOrders = db.prepare("SELECT * FROM executive_orders WHERE tenant_id = ? ORDER BY created_at DESC").all(tid);
+    const alerts = buildAttentionAlerts(db, tid);
+    const depts = computeDepartments(db, tid);
+
+    const settledOrders = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ? AND payment_status = 'Paid'").get(tid).c;
+    const shippedOrders = db.prepare("SELECT COUNT(*) AS c FROM shipments WHERE tenant_id = ?").get(tid).c;
+
+    // 12-week deterministic trend ending at live revenue
+    const liveSales = incRow.t;
+    const weeklyTrend = [
+      { week: "W1", revenueMinor: 610000 },
+      { week: "W2", revenueMinor: 645000 },
+      { week: "W3", revenueMinor: 690000 },
+      { week: "W4", revenueMinor: 735000 },
+      { week: "W5", revenueMinor: 780000 },
+      { week: "W6", revenueMinor: 840000 },
+      { week: "W7", revenueMinor: 895000 },
+      { week: "W8", revenueMinor: 960000 },
+      { week: "W9", revenueMinor: 1040000 },
+      { week: "W10", revenueMinor: 1120000 },
+      { week: "W11", revenueMinor: 1210000 },
+      { week: "W12", revenueMinor: liveSales }
+    ];
+
+    return {
+      kpis: {
+        revenueMinor: liveSales,
+        expensesMinor: expRow.t,
+        netProfitMinor: liveSales - expRow.t,
+        netMarginPct: liveSales > 0 ? ((liveSales - expRow.t) / liveSales) * 100 : 0,
+        ordersCount: ordStats.count,
+        aovMinor: ordStats.count > 0 ? Math.round(ordStats.gmv / ordStats.count) : 0,
+        conversionRatePct: 2.18,
+        reconciliation: { totalOrders: ordStats.count, paidOrders: settledOrders, courierBooked: shippedOrders }
+      },
+      weeklyTrend,
+      channels,
+      alerts,
+      departments: depts,
+      projects,
+      executiveOrders
+    };
+  });
+
+  // ---------- MERCHANT CLUB ----------
+  app.get("/api/club", { preHandler: requireRole(["Staff", "Owner"]) }, async (req) => {
+    const application = db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId) || null;
+    return { application, directory: MERCHANT_CLUB_DIRECTORY, membershipFeeBDT: 2500 };
+  });
+
+  app.post("/api/club/apply", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = clubSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid Merchant Club application" });
+    const d = parsed.data;
+    const now = new Date().toISOString();
+    const existing = db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId);
+
+    if (existing) {
+      db.prepare(`
+        UPDATE club_applications SET business_name = ?, trade_role = ?, market_focus = ?, primary_interest = ?, annual_volume = ?, updated_at = ?
+        WHERE tenant_id = ?
+      `).run(d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now, req.auth.tenantId);
+    } else {
+      db.prepare(`
+        INSERT INTO club_applications (id, tenant_id, business_name, trade_role, market_focus, primary_interest, annual_volume, status, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending verification', ?)
+      `).run(uid("club"), req.auth.tenantId, d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now);
+    }
+
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "club.application_saved",
+      entityType: "club_application",
+      entityId: req.auth.tenantId,
+      after: d
+    });
+    return { application: db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId) };
+  });
+
+  app.post("/api/club/verify", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const existing = db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId);
+    if (!existing) return { ok: false, error: "Submit an application first." };
+    db.prepare("UPDATE club_applications SET status = 'Verified Member', updated_at = ? WHERE tenant_id = ?").run(new Date().toISOString(), req.auth.tenantId);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "club.verified",
+      entityType: "club_application",
+      entityId: existing.id,
+      after: { status: "Verified Member" }
+    });
+    return { application: db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId) };
+  });
+
+  // ---------- AUDIT LOGS (Owner-only) ----------
+  app.get("/api/audit-logs", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const logs = db.prepare("SELECT * FROM audit_logs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 80").all(req.auth.tenantId);
+    return {
+      logs: logs.map((l) => ({
+        ...l,
+        before: l.before_json ? JSON.parse(l.before_json) : null,
+        after: l.after_json ? JSON.parse(l.after_json) : null
+      }))
+    };
+  });
+
+  // ---------- ASK THE GUIDE (persisted, live metrics, role-safe actions) ----------
+  function parseJsonArray(value) {
+    try {
+      const parsed = JSON.parse(value || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  app.get("/api/guide/chat", { preHandler: requireAuth }, async (req) => {
+    const limit = Math.min(Math.max(Number(req.query?.limit) || 200, 1), 500);
+    const messages = db.prepare(`
+      SELECT * FROM (
+        SELECT * FROM guide_messages
+        WHERE tenant_id = ? AND user_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      ) ORDER BY created_at ASC
+    `).all(req.auth.tenantId, req.auth.userId, limit);
+
+    return {
+      context: {
+        role: req.auth.role,
+        fullName: req.auth.fullName,
+        tenantName: req.auth.businessName,
+        planTier: req.auth.planTier
+      },
+      messages: messages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        text: m.text,
+        createdAt: m.created_at,
+        actions: parseJsonArray(m.actions_json),
+        suggestions: parseJsonArray(m.suggestions_json)
+      }))
+    };
+  });
+
+  app.delete("/api/guide/chat", { preHandler: requireAuth }, async (req) => {
+    const result = db.prepare("DELETE FROM guide_messages WHERE tenant_id = ? AND user_id = ?").run(req.auth.tenantId, req.auth.userId);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "guide.conversation_cleared",
+      entityType: "guide_conversation",
+      entityId: req.auth.userId,
+      after: { deleted: result.changes }
+    });
+    return { ok: true, deleted: result.changes };
+  });
+
+  app.post("/api/guide/chat", { preHandler: requireAuth }, async (req, reply) => {
+    const text = String(req.body?.text || "").trim();
+    if (!text) return reply.code(400).send({ error: "Please enter a question." });
+    if (text.length > 1000) return reply.code(400).send({ error: "Please keep the question under 1,000 characters." });
+
+    const now = new Date().toISOString();
+    const tid = req.auth.tenantId;
+    const role = req.auth.role;
+
+    // Only query the live figures the signed-in role is allowed to see.
+    const canSeeStock = ["Owner", "Staff", "Inventory"].includes(role);
+    const canSeeMoney = ["Owner", "Staff"].includes(role);
+    const lowStockSkus = canSeeStock
+      ? db.prepare("SELECT sku, name, stock_qty FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point ORDER BY stock_qty ASC").all(tid)
+      : [];
+    const overdueCount = canSeeMoney
+      ? db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tid).c
+      : 0;
+
+    db.prepare(`
+      INSERT INTO guide_messages (id, tenant_id, user_id, role, text, actions_json, suggestions_json, created_at)
+      VALUES (?, ?, ?, 'user', ?, '[]', '[]', ?)
+    `).run(uid("gmsg"), tid, req.auth.userId, text, now);
+
+    const payload = buildWorkspaceGuideReply({
+      text,
+      role,
+      fullName: req.auth.fullName,
+      tenantName: req.auth.businessName,
+      planTier: req.auth.planTier,
+      lowStockSkus,
+      overdueCount
+    });
+
+    const botTime = new Date(Date.now() + 5).toISOString();
+    db.prepare(`
+      INSERT INTO guide_messages (id, tenant_id, user_id, role, text, actions_json, suggestions_json, created_at)
+      VALUES (?, ?, ?, 'bot', ?, ?, ?, ?)
+    `).run(uid("gmsg"), tid, req.auth.userId, payload.text, JSON.stringify(payload.actions), JSON.stringify(payload.suggestions), botTime);
+
+    return {
+      ok: true,
+      reply: {
+        role: "bot",
+        text: payload.text,
+        actions: payload.actions,
+        suggestions: payload.suggestions,
+        intent: payload.intent
+      }
+    };
+  });
+}

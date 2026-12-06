@@ -1,0 +1,683 @@
+import { z } from "zod";
+import { writeAuditLog } from "../db/database.js";
+import { requireAuth, requireRole } from "../middleware/auth.js";
+import { BUNDLED_TIERS, CUSTOM_SERVICES, DEPARTMENTS_BASE, GLOSSARY, SAAS_MODULES } from "../shared/catalog.js";
+import { toCsv, uid } from "../utils/security.js";
+
+const productSchema = z.object({
+  sku: z.string().trim().min(2).max(40),
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(500).default(""),
+  category: z.string().trim().max(60).default("Retail"),
+  priceMinor: z.number().int().min(0),
+  stockQty: z.number().int().min(0),
+  reorderPoint: z.number().int().min(0).default(10)
+});
+
+const adjustStockSchema = z.object({
+  deltaQty: z.number().int().refine((n) => n !== 0, "Delta cannot be zero"),
+  reason: z.enum(["restock", "rto_return", "qc_writeoff", "manual_adjustment"]),
+  referenceId: z.string().trim().max(80).default("")
+});
+
+const storeSettingsSchema = z.object({
+  businessName: z.string().trim().min(2).max(140),
+  storeStatus: z.enum(["Draft", "Ready for review", "Live"]),
+  defaultCurrency: z.enum(["BDT", "USD", "AED", "GBP", "EUR", "SGD"]).default("BDT")
+});
+
+const invoiceSchema = z.object({
+  customerName: z.string().trim().min(2).max(140),
+  customerEmail: z.string().trim().email().optional().or(z.literal("")),
+  customerAddress: z.string().trim().max(400).default(""),
+  currencyCode: z.enum(["BDT", "USD", "AED", "GBP", "EUR", "SGD"]).default("BDT"),
+  issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  discountMinor: z.number().int().min(0).default(0),
+  taxRateBps: z.number().int().min(0).max(5000).default(0),
+  note: z.string().trim().max(800).default(""),
+  status: z.enum(["Draft", "Sent"]).default("Sent"),
+  lineItems: z.array(z.object({
+    desc: z.string().trim().min(1).max(200),
+    qty: z.number().int().min(1).max(10000),
+    unitMinor: z.number().int().min(0)
+  })).min(1)
+});
+
+const expenseSchema = z.object({
+  description: z.string().trim().min(2).max(200),
+  category: z.string().trim().min(2).max(60),
+  amountMinor: z.number().int().min(1),
+  entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+const projectSchema = z.object({
+  departmentId: z.string().min(2),
+  name: z.string().trim().min(2).max(140),
+  description: z.string().trim().max(400).default(""),
+  ownerName: z.string().trim().max(100).default(""),
+  budgetMinor: z.number().int().min(0).default(0),
+  dueDate: z.string().max(20).default(""),
+  status: z.enum(["Planned", "In progress", "Needs attention", "Delayed", "Done"]).default("In progress")
+});
+
+const execOrderSchema = z.object({
+  departmentId: z.string().min(2),
+  title: z.string().trim().min(2).max(160),
+  directive: z.string().trim().min(4).max(800),
+  priority: z.enum(["Low", "Normal", "High", "Urgent"]).default("High"),
+  dueDate: z.string().max(20).default("")
+});
+
+export function computeDepartments(db, tenantId) {
+  return DEPARTMENTS_BASE.map((d) => {
+    const expRow = db.prepare(`
+      SELECT COALESCE(SUM(amount_minor), 0) AS total
+      FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ?
+    `).get(tenantId, d.id);
+    const kpis = db.prepare(`
+      SELECT kpi_index, label, actual_value, target_value, lower_is_better
+      FROM department_kpis WHERE tenant_id = ? AND department_id = ? ORDER BY kpi_index ASC
+    `).all(tenantId, d.id);
+    const projects = db.prepare(`
+      SELECT * FROM projects WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
+    `).all(tenantId, d.id);
+    const expenses = db.prepare(`
+      SELECT * FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 8
+    `).all(tenantId, d.id);
+    const instructions = db.prepare(`
+      SELECT * FROM executive_orders WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
+    `).all(tenantId, d.id);
+
+    const spentMinor = expRow.total;
+    return {
+      id: d.id,
+      name: d.name,
+      summary: d.summary,
+      budgetMinor: d.budgetMinor,
+      spentMinor,
+      remainingMinor: d.budgetMinor - spentMinor,
+      projectCount: projects.length,
+      kpis: kpis.map((k) => ({
+        index: k.kpi_index,
+        label: k.label,
+        actual: k.actual_value,
+        target: k.target_value,
+        lowerIsBetter: Boolean(k.lower_is_better)
+      })),
+      projects,
+      expenses,
+      instructions,
+      related: d.related
+    };
+  });
+}
+
+export function registerOpsRoutes(app, db) {
+  // ---------- STORE & INVENTORY ----------
+  app.get("/api/store/products", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req) => {
+    const products = db.prepare("SELECT * FROM products WHERE tenant_id = ? ORDER BY created_at ASC").all(req.auth.tenantId);
+    const ledger = db.prepare(`
+      SELECT il.*, p.sku, p.name AS product_name
+      FROM inventory_ledger il JOIN products p ON p.id = il.product_id
+      WHERE il.tenant_id = ? ORDER BY il.created_at DESC LIMIT 30
+    `).all(req.auth.tenantId);
+    return { products, ledger };
+  });
+
+  app.post("/api/store/products", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req, reply) => {
+    const parsed = productSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid product fields", issues: parsed.error.flatten() });
+    const d = parsed.data;
+    const id = uid("prd");
+    const now = new Date().toISOString();
+
+    try {
+      db.exec("BEGIN IMMEDIATE");
+      db.prepare(`
+        INSERT INTO products (id, tenant_id, sku, name, description, category, currency_code, price_minor, stock_qty, reorder_point, is_active, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, 1, ?)
+      `).run(id, req.auth.tenantId, d.sku, d.name, d.description, d.category, d.priceMinor, d.stockQty, d.reorderPoint, now);
+
+      db.prepare(`
+        INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
+        VALUES (?, ?, ?, ?, ?, 'restock', 'INITIAL', ?, ?)
+      `).run(uid("invl"), req.auth.tenantId, id, d.stockQty, d.stockQty, req.auth.userId, now);
+
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "product.created",
+        entityType: "product",
+        entityId: id,
+        after: d
+      });
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      if (String(err.message).includes("UNIQUE")) {
+        return reply.code(409).send({ error: `SKU '${d.sku}' already exists.` });
+      }
+      throw err;
+    }
+
+    return reply.code(201).send(db.prepare("SELECT * FROM products WHERE id = ?").get(id));
+  });
+
+  app.post("/api/store/products/:id/adjust", { preHandler: requireRole(["Inventory", "Owner"]) }, async (req, reply) => {
+    const parsed = adjustStockSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid adjustment payload" });
+    const { deltaQty, reason, referenceId } = parsed.data;
+
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const product = db.prepare("SELECT * FROM products WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+      if (!product) {
+        db.exec("ROLLBACK");
+        return reply.code(404).send({ error: "Product not found" });
+      }
+      const nextQty = product.stock_qty + deltaQty;
+      if (nextQty < 0) {
+        db.exec("ROLLBACK");
+        return reply.code(409).send({ error: "Stock balance cannot go below 0." });
+      }
+      const now = new Date().toISOString();
+      db.prepare("UPDATE products SET stock_qty = ? WHERE id = ?").run(nextQty, product.id);
+      db.prepare(`
+        INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(uid("invl"), req.auth.tenantId, product.id, deltaQty, nextQty, reason, referenceId || null, req.auth.userId, now);
+
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "inventory.adjusted",
+        entityType: "product",
+        entityId: product.id,
+        before: { stockQty: product.stock_qty },
+        after: { stockQty: nextQty, deltaQty, reason }
+      });
+      db.exec("COMMIT");
+      return reply.send({ ok: true, stockQty: nextQty });
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+  });
+
+  app.patch("/api/store/settings", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const parsed = storeSettingsSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid shop settings" });
+    const { businessName, storeStatus, defaultCurrency } = parsed.data;
+    const before = db.prepare("SELECT business_name, store_status, default_currency FROM tenants WHERE id = ?").get(req.auth.tenantId);
+    db.prepare(`
+      UPDATE tenants SET business_name = ?, store_status = ?, default_currency = ? WHERE id = ?
+    `).run(businessName, storeStatus, defaultCurrency, req.auth.tenantId);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "store.settings_updated",
+      entityType: "tenant",
+      entityId: req.auth.tenantId,
+      before,
+      after: { businessName, storeStatus, defaultCurrency }
+    });
+    return { ok: true, businessName, storeStatus, defaultCurrency };
+  });
+
+  app.get("/api/store/orders", { preHandler: requireRole(["Inventory", "Staff", "Owner", "Customer"]) }, async (req) => {
+    let orders;
+    if (req.auth.role === "Customer") {
+      orders = db.prepare("SELECT * FROM orders WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?)) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.userId, req.auth.email);
+    } else {
+      orders = db.prepare("SELECT * FROM orders WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+    }
+    const shipments = db.prepare("SELECT * FROM shipments WHERE tenant_id = ?").all(req.auth.tenantId);
+    const shipMap = new Map(shipments.map((s) => [s.order_id, s]));
+    return {
+      orders: orders.map((o) => ({
+        ...o,
+        items: JSON.parse(o.items_json || "[]"),
+        shipment: shipMap.get(o.id) || null
+      }))
+    };
+  });
+
+  app.post("/api/store/orders/:id/dispatch", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req, reply) => {
+    const { carrier = "Steadfast", zone = "Dhaka Metro" } = req.body || {};
+    const order = db.prepare("SELECT * FROM orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!order) return reply.code(404).send({ error: "Order not found" });
+
+    const existing = db.prepare("SELECT * FROM shipments WHERE order_id = ?").get(order.id);
+    if (existing) return reply.send({ ok: true, shipment: existing });
+
+    const now = new Date().toISOString();
+    const trackingCode = `${carrier === "DHL" ? "DHL" : "SF"}-${Math.floor(100000 + Math.random() * 899999)}`;
+    const shipmentId = uid("shp");
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare(`
+        INSERT INTO shipments (id, tenant_id, order_id, carrier, tracking_code, zone, status, sla_days, booked_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'Booked', ?, ?)
+      `).run(shipmentId, req.auth.tenantId, order.id, carrier, trackingCode, zone, zone === "Dhaka Metro" ? 1.2 : 2.8, now);
+      db.prepare("UPDATE orders SET status = 'Shipped' WHERE id = ?").run(order.id);
+
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "shipment.booked",
+        entityType: "shipment",
+        entityId: shipmentId,
+        after: { orderNumber: order.order_number, carrier, trackingCode, zone }
+      });
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    return reply.code(201).send({ ok: true, shipment: db.prepare("SELECT * FROM shipments WHERE id = ?").get(shipmentId) });
+  });
+
+  // ---------- BILLING & INVOICES ----------
+  app.get("/api/invoices", { preHandler: requireRole(["Staff", "Owner", "Customer"]) }, async (req) => {
+    let rows;
+    if (req.auth.role === "Customer") {
+      rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email);
+    } else {
+      rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+    }
+    const subscriptions = req.auth.role === "Customer"
+      ? []
+      : db.prepare("SELECT * FROM subscriptions WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+
+    return {
+      invoices: rows.map((r) => ({ ...r, lineItems: JSON.parse(r.line_items_json || "[]") })),
+      subscriptions
+    };
+  });
+
+  app.post("/api/invoices", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const parsed = invoiceSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid invoice fields", issues: parsed.error.flatten() });
+    const d = parsed.data;
+    const subtotalMinor = d.lineItems.reduce((sum, li) => sum + li.qty * li.unitMinor, 0);
+    const taxableBase = Math.max(0, subtotalMinor - d.discountMinor);
+    const taxMinor = Math.round((taxableBase * d.taxRateBps) / 10000);
+    const totalMinor = taxableBase + taxMinor;
+    const count = db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(req.auth.tenantId).c;
+    const invoiceNumber = `INV-${1001 + count}`;
+    const id = uid("inv");
+    const payToken = uid("payt");
+    const now = new Date().toISOString();
+
+    db.prepare(`
+      INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, req.auth.tenantId, invoiceNumber, payToken, d.customerName, d.customerEmail || "", d.customerAddress, d.currencyCode, subtotalMinor, d.discountMinor, d.taxRateBps, taxMinor, totalMinor, d.status, d.issueDate, d.dueDate, JSON.stringify(d.lineItems), d.note, now);
+
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "invoice.created",
+      entityType: "invoice",
+      entityId: id,
+      after: { invoiceNumber, customerName: d.customerName, totalMinor, status: d.status }
+    });
+
+    const created = db.prepare("SELECT * FROM invoices WHERE id = ?").get(id);
+    return reply.code(201).send({ ...created, lineItems: JSON.parse(created.line_items_json) });
+  });
+
+  app.post("/api/invoices/:id/send", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+    if (inv.status !== "Draft") return reply.code(400).send({ error: "Only Draft invoices can be sent." });
+    db.prepare("UPDATE invoices SET status = 'Sent' WHERE id = ?").run(inv.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "invoice.sent",
+      entityType: "invoice",
+      entityId: inv.id,
+      before: { status: "Draft" },
+      after: { status: "Sent", payUrl: `/pay/i/${inv.pay_token}` }
+    });
+    return { ok: true, status: "Sent", payUrl: `/pay/i/${inv.pay_token}` };
+  });
+
+  app.post("/api/invoices/:id/remind", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+    if (inv.status === "Paid" || inv.status === "Void") return reply.code(400).send({ error: "Cannot remind Paid/Void invoices." });
+    const now = new Date().toISOString();
+    db.prepare("UPDATE invoices SET reminder_count = reminder_count + 1, last_reminded_at = ? WHERE id = ?").run(now, inv.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "invoice.reminder_queued",
+      entityType: "invoice",
+      entityId: inv.id,
+      after: { reminderCount: inv.reminder_count + 1, channel: "Email + WhatsApp", payUrl: `/pay/i/${inv.pay_token}` }
+    });
+    return { ok: true, reminderCount: inv.reminder_count + 1, lastRemindedAt: now };
+  });
+
+  app.post("/api/invoices/:id/pay", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const { gateway = "Bank" } = req.body || {};
+    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+    if (inv.status === "Paid") return reply.send({ ok: true, status: "Paid" });
+    if (inv.status === "Void") return reply.code(400).send({ error: "Cannot record payment for a voided invoice." });
+    const now = new Date().toISOString();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare("UPDATE invoices SET status = 'Paid', paid_at = ? WHERE id = ?").run(now, inv.id);
+      db.prepare(`
+        INSERT INTO payments (id, tenant_id, invoice_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
+      `).run(uid("pay"), req.auth.tenantId, inv.id, gateway, `${gateway.toUpperCase()}-${inv.invoice_number}`, inv.currency_code, inv.total_minor, now);
+      db.prepare(`
+        INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+        VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, ?, ?)
+      `).run(uid("led"), req.auth.tenantId, `${inv.invoice_number} (${inv.customer_name})`, inv.total_minor, now.slice(0, 10), inv.id, req.auth.userId, now);
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "invoice.payment_recorded",
+        entityType: "invoice",
+        entityId: inv.id,
+        before: { status: inv.status },
+        after: { status: "Paid", gateway, totalMinor: inv.total_minor }
+      });
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    return { ok: true, status: "Paid" };
+  });
+
+  // Strictly Owner-only voiding (RBAC test target!)
+  app.post("/api/invoices/:id/void", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+    db.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "invoice.voided",
+      entityType: "invoice",
+      entityId: inv.id,
+      before: { status: inv.status },
+      after: { status: "Void" }
+    });
+    return { ok: true, status: "Void" };
+  });
+
+  app.get("/api/invoices/export.csv", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY issue_date DESC").all(req.auth.tenantId);
+    const csv = toCsv([
+      ["Invoice", "Customer", "Issue Date", "Due Date", "Status", "Currency", "Total"],
+      ...rows.map((r) => [r.invoice_number, r.customer_name, r.issue_date, r.due_date, r.status, r.currency_code, r.total_minor])
+    ]);
+    return reply.header("Content-Type", "text/csv; charset=utf-8").header("Content-Disposition", 'attachment; filename="ninecube-invoices.csv"').send(csv);
+  });
+
+  // ---------- TEAMS & BUDGETS ----------
+  app.get("/api/departments", { preHandler: requireRole(["Staff", "Owner"]) }, async (req) => {
+    return { departments: computeDepartments(db, req.auth.tenantId) };
+  });
+
+  app.post("/api/departments/:id/expenses", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const parsed = expenseSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid expense payload" });
+    const d = parsed.data;
+    const id = uid("led");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
+      VALUES (?, ?, 'expense', ?, ?, ?, 'BDT', ?, ?, ?, ?)
+    `).run(id, req.auth.tenantId, req.params.id, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "department.expense_recorded",
+      entityType: "ledger_entry",
+      entityId: id,
+      after: { departmentId: req.params.id, amountMinor: d.amountMinor, description: d.description }
+    });
+    return reply.code(201).send({ ok: true, id });
+  });
+
+  app.patch("/api/departments/:id/kpis/:index", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const val = Number(req.body?.actualValue);
+    if (!Number.isFinite(val)) return reply.code(400).send({ error: "Invalid KPI numeric value" });
+    const idx = Number(req.params.index);
+    const existing = db.prepare(`
+      SELECT * FROM department_kpis WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
+    `).get(req.auth.tenantId, req.params.id, idx);
+    if (!existing) return reply.code(404).send({ error: "KPI not found" });
+    db.prepare(`
+      UPDATE department_kpis SET actual_value = ? WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
+    `).run(val, req.auth.tenantId, req.params.id, idx);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "kpi.updated",
+      entityType: "department_kpi",
+      entityId: `${req.params.id}:${idx}`,
+      before: { actualValue: existing.actual_value },
+      after: { actualValue: val }
+    });
+    return { ok: true, actualValue: val };
+  });
+
+  app.post("/api/projects", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const parsed = projectSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid project payload" });
+    const d = parsed.data;
+    const id = uid("prj");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(id, req.auth.tenantId, d.departmentId, d.name, d.description, d.ownerName, d.budgetMinor, d.dueDate, d.status, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "project.created",
+      entityType: "project",
+      entityId: id,
+      after: d
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM projects WHERE id = ?").get(id));
+  });
+
+  app.patch("/api/projects/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const status = String(req.body?.status || "");
+    if (!["Planned", "In progress", "Needs attention", "Delayed", "Done"].includes(status)) {
+      return reply.code(400).send({ error: "Invalid project status" });
+    }
+    const existing = db.prepare("SELECT * FROM projects WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!existing) return reply.code(404).send({ error: "Project not found" });
+    db.prepare("UPDATE projects SET status = ? WHERE id = ?").run(status, existing.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "project.status_updated",
+      entityType: "project",
+      entityId: existing.id,
+      before: { status: existing.status },
+      after: { status }
+    });
+    return { ok: true, status };
+  });
+
+  app.post("/api/executive-orders", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = execOrderSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Invalid instruction payload" });
+    const d = parsed.data;
+    const id = uid("ordx");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', ?)
+    `).run(id, req.auth.tenantId, d.departmentId, d.title, d.directive, d.priority, d.dueDate, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "executive_order.issued",
+      entityType: "executive_order",
+      entityId: id,
+      after: d
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM executive_orders WHERE id = ?").get(id));
+  });
+
+  app.patch("/api/executive-orders/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const status = String(req.body?.status || "");
+    if (!["Sent", "In progress", "Stuck", "Done"].includes(status)) {
+      return reply.code(400).send({ error: "Invalid instruction status" });
+    }
+    const existing = db.prepare("SELECT * FROM executive_orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!existing) return reply.code(404).send({ error: "Instruction not found" });
+    db.prepare("UPDATE executive_orders SET status = ? WHERE id = ?").run(status, existing.id);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "executive_order.status_updated",
+      entityType: "executive_order",
+      entityId: existing.id,
+      before: { status: existing.status },
+      after: { status }
+    });
+    return { ok: true, status };
+  });
+
+  // ---------- HELP DESK TICKETS ----------
+  app.get("/api/tickets", { preHandler: requireRole(["Staff", "Owner", "Customer"]) }, async (req) => {
+    if (req.auth.role === "Customer") {
+      return { tickets: db.prepare("SELECT * FROM tickets WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email) };
+    }
+    return { tickets: db.prepare("SELECT * FROM tickets WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId) };
+  });
+
+  app.post("/api/tickets", { preHandler: requireAuth }, async (req, reply) => {
+    const subject = String(req.body?.subject || "").trim();
+    const orderNumber = String(req.body?.orderNumber || "").trim();
+    if (subject.length < 4) return reply.code(400).send({ error: "Subject must be at least 4 characters." });
+    const count = db.prepare("SELECT COUNT(*) AS c FROM tickets WHERE tenant_id = ?").get(req.auth.tenantId).c;
+    const id = uid("tck");
+    const num = `TCK-${301 + count}`;
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO tickets (id, tenant_id, ticket_number, customer_name, customer_email, order_number, subject, status, assigned_to, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'Open', 'Nadia Karim', ?)
+    `).run(id, req.auth.tenantId, num, req.auth.fullName, req.auth.email, orderNumber, subject, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "ticket.created",
+      entityType: "ticket",
+      entityId: id,
+      after: { ticketNumber: num, subject }
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM tickets WHERE id = ?").get(id));
+  });
+
+  app.patch("/api/tickets/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const status = String(req.body?.status || "");
+    if (!["Open", "In Progress", "Resolved"].includes(status)) return reply.code(400).send({ error: "Invalid ticket status" });
+    db.prepare("UPDATE tickets SET status = ? WHERE id = ? AND tenant_id = ?").run(status, req.params.id, req.auth.tenantId);
+    return { ok: true, status };
+  });
+
+  // ---------- SOLUTIONS, QUOTES & ONBOARDING ----------
+  app.get("/api/solutions", async () => {
+    return { saas: SAAS_MODULES, custom: CUSTOM_SERVICES, bundles: BUNDLED_TIERS, glossary: GLOSSARY };
+  });
+
+  app.post("/api/subscriptions", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const { solutionId, solutionName, planName, priceMinor = 0, preferredMethod = "Bank transfer" } = req.body || {};
+    if (!solutionId || !solutionName) return reply.code(400).send({ error: "Missing solution selection" });
+    const id = uid("sub");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, created_at)
+      VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', ?)
+    `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "subscription.selected",
+      entityType: "subscription",
+      entityId: id,
+      after: { solutionName, planName, preferredMethod }
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM subscriptions WHERE id = ?").get(id));
+  });
+
+  app.get("/api/service-requests", { preHandler: requireRole(["Staff", "Owner"]) }, async (req) => {
+    return {
+      requests: db.prepare("SELECT * FROM service_requests WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId)
+    };
+  });
+
+  app.post("/api/service-requests", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
+    const { serviceId, serviceName, preferredChannel = "WhatsApp", notes } = req.body || {};
+    if (!serviceId || !notes || String(notes).trim().length < 4) {
+      return reply.code(400).send({ error: "Please describe what you need help with." });
+    }
+    const id = uid("req");
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
+    `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now);
+    writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "service_request.submitted",
+      entityType: "service_request",
+      entityId: id,
+      after: { serviceName, preferredChannel }
+    });
+    return reply.code(201).send(db.prepare("SELECT * FROM service_requests WHERE id = ?").get(id));
+  });
+
+  app.patch("/api/onboarding/activation", { preHandler: requireAuth }, async (req) => {
+    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const current = tState ? JSON.parse(tState.activation_json) : {};
+    const updated = { ...current, ...(req.body || {}) };
+    db.prepare("UPDATE tenant_state SET activation_json = ? WHERE tenant_id = ?").run(JSON.stringify(updated), req.auth.tenantId);
+    return { activation: updated };
+  });
+
+  app.post("/api/onboarding/dismiss-help", { preHandler: requireAuth }, async (req) => {
+    const key = String(req.body?.key || "");
+    if (!key) return { ok: false };
+    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const dismissed = tState ? JSON.parse(tState.dismissed_json) : {};
+    dismissed[key] = true;
+    db.prepare("UPDATE tenant_state SET dismissed_json = ? WHERE tenant_id = ?").run(JSON.stringify(dismissed), req.auth.tenantId);
+    return { dismissed };
+  });
+}

@@ -1,0 +1,556 @@
+import React, { useEffect, useState } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Compass,
+  Link2,
+  Plug,
+  RefreshCw,
+  ShoppingBag,
+  Sparkles,
+  Unplug
+} from "lucide-react";
+import { api, AuthUser, CurrencyCode, formatDate, formatMoney } from "../lib/api";
+import { ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+
+export function HomePage({
+  user,
+  currency,
+  activation,
+  dismissed,
+  onDismiss,
+  onNavigate
+}: {
+  user: AuthUser;
+  currency: CurrencyCode;
+  activation: Record<string, boolean>;
+  dismissed: Record<string, boolean>;
+  onDismiss: (key: string) => void;
+  onNavigate: (page: string, opts?: { cat?: string; tab?: string }) => void;
+}) {
+  const [cmp, setCmp] = useState<any>(null);
+  const [orders, setOrders] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (user.role === "Owner") {
+      api("/api/cmp/overview").then(setCmp).catch(() => {});
+    }
+    if (["Owner", "Staff", "Inventory", "Customer"].includes(user.role)) {
+      api("/api/store/orders").then((r) => setOrders(r.orders || [])).catch(() => {});
+    }
+    if (["Owner", "Staff", "Customer"].includes(user.role)) {
+      api("/api/invoices").then((r) => setInvoices(r.invoices || [])).catch(() => {});
+    }
+  }, [user.role]);
+
+  const stepsDone = Object.values(activation).filter(Boolean).length;
+  const pct = Math.round((stepsDone / 4) * 100);
+
+  const goals = [
+    { title: "Sell online", sub: "Products, stock & SSR storefront", show: ["Owner", "Staff", "Inventory"].includes(user.role), go: () => onNavigate("store") },
+    { title: "Send an invoice", sub: "Hosted pay link & settlement", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("billing") },
+    { title: "Executive CMP cockpit", sub: "Consolidated revenue & alerts", show: user.role === "Owner", go: () => onNavigate("cmp") },
+    { title: "Money & profit", sub: "SQL ledger & department spend", show: user.role === "Owner", go: () => onNavigate("finance") },
+    { title: "Manage teams & budgets", sub: "7 departments, KPIs & projects", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("departments") },
+    { title: "Connect existing tools", sub: "WooCommerce, Stripe, Steadfast", show: user.role === "Owner", go: () => onNavigate("connectors") },
+    { title: "Merchant Club", sub: "Verified B2B trade network", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("club") },
+    { title: "Find tools & services", sub: "8 SaaS + 14 Enablement services", show: ["Owner", "Staff"].includes(user.role), go: () => onNavigate("solutions") },
+    { title: "Ask the Guide", sub: "Live metrics & 1-click actions", show: true, go: () => onNavigate("assistant") }
+  ].filter((g) => g.show);
+
+  const paidTotal = invoices.filter((i) => i.status === "Paid").reduce((s, i) => s + i.total_minor, 0);
+  const outstanding = invoices.filter((i) => i.status === "Sent" || i.status === "Overdue").reduce((s, i) => s + i.total_minor, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E3E0DB] pb-4">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Workspace overview</h1>
+          <p className="mt-1 text-[14px] text-[#55514F]">
+            {user.businessName} · Signed in as <span className="font-medium text-[#1E1B1C]">{user.fullName}</span> ({user.role})
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href={`/shop/${user.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#E3E0DB] bg-white px-3.5 text-[13.5px] font-medium hover:bg-[#EFECE7]"
+          >
+            <ShoppingBag className="h-4 w-4 text-[#A85F00]" strokeWidth={1.5} />
+            Open SSR storefront
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </div>
+
+      {!dismissed.home && (
+        <PlainWordsCallout
+          text="Your sidebar and actions automatically match your role permissions. Every order, stock movement, invoice payment, and connector sync is recorded in PostgreSQL/SQLite with an audit trail."
+          onDismiss={() => onDismiss("home")}
+        />
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="nc-neu-card flex items-center gap-5 rounded-2xl p-5 lg:col-span-5">
+          <div className="nc-neu-inset flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#F59626] text-[15px] font-semibold font-mono-num">
+            {pct}%
+          </div>
+          <div>
+            <div className="text-[12px] font-medium text-[#A85F00]">Activation checklist ({stepsDone}/4)</div>
+            <h2 className="mt-0.5 text-[16px] font-semibold">Launch readiness</h2>
+            <p className="mt-1 text-[13px] text-[#55514F]">Complete profile, solutions, SKU setup, and final sign-off.</p>
+            <button type="button" onClick={() => onNavigate("activation")} className="nc-neu-accent nc-btn-press mt-2 min-h-9 rounded-lg px-3.5 text-[13px] font-semibold text-[#1E1B1C]">
+              Open checklist
+            </button>
+          </div>
+        </div>
+
+        <div className="nc-neu-card rounded-2xl p-5 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">Needs attention</h2>
+            <span className="font-mono-num text-[12px] text-[#6B6C6E]">
+              {cmp?.alerts?.length ? `${cmp.alerts.length} active signals` : `${orders.length} active orders`}
+            </span>
+          </div>
+          <div className="mt-3 divide-y divide-[#E3E0DB]">
+            {cmp?.alerts?.slice(0, 3).map((a: any) => (
+              <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]">
+                <div className="flex items-center gap-2.5">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${a.severity === "critical" ? "bg-[#C24444]" : "bg-[#F59626]"}`} />
+                  <span>{a.title}</span>
+                </div>
+                <button type="button" onClick={() => onNavigate(a.route)} className="min-h-9 shrink-0 rounded-lg border border-[#E3E0DB] px-3 text-[12.5px] font-medium hover:bg-[#EFECE7]">
+                  {a.actionLabel}
+                </button>
+              </div>
+            )) || (
+              <div className="py-3 text-[13.5px] text-[#55514F]">
+                {user.role === "Customer"
+                  ? `You have ${orders.length} order(s) and ${invoices.length} invoice(s) linked to your account.`
+                  : "All assigned queues are healthy. Select a workspace module below to begin."}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Live SQL Figures */}
+      {user.role !== "Inventory" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="nc-neu-card rounded-2xl p-5">
+            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
+            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+              {formatMoney(cmp ? cmp.kpis.revenueMinor : paidTotal, currency)}
+            </div>
+          </div>
+          <div className="nc-neu-card rounded-2xl p-5">
+            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
+            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+              {formatMoney(cmp ? cmp.kpis.netProfitMinor : outstanding, currency)}
+            </div>
+          </div>
+          <div className="nc-neu-card rounded-2xl p-5">
+            <div className="text-[12.5px] text-[#6B6C6E]">Total orders</div>
+            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
+          </div>
+          <div className="nc-neu-card rounded-2xl p-5">
+            <div className="text-[12.5px] text-[#6B6C6E]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
+            <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+              {cmp ? `${cmp.kpis.netMarginPct.toFixed(1)}%` : user.role}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <h2 className="text-[17px] font-semibold">What would you like to do?</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {goals.map((g) => (
+            <button
+              key={g.title}
+              type="button"
+              onClick={g.go}
+              className="nc-neu-card nc-transition nc-btn-press flex min-h-16 items-center justify-between gap-3 rounded-2xl p-4 text-left hover:border-[#F59626]"
+            >
+              <div>
+                <div className="font-semibold text-[#1E1B1C]">{g.title}</div>
+                <div className="text-[12.5px] text-[#55514F]">{g.sub}</div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#6B6C6E]" strokeWidth={1.5} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- LAYER 4 DARK CMP EXECUTIVE COCKPIT (Owner / MD Only) ----------
+export function CmpCockpitPage({
+  currency,
+  onNavigate,
+  onToast
+}: {
+  currency: CurrencyCode;
+  onNavigate: (page: string) => void;
+  onToast: (msg: string) => void;
+}) {
+  const [data, setData] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [directive, setDirective] = useState({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
+
+  const load = () => {
+    api("/api/cmp/overview")
+      .then((res) => { setData(res); setErr(null); })
+      .catch((e) => setErr(e.message));
+  };
+
+  useEffect(() => { load(); }, []);
+
+  async function submitDirective(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/api/executive-orders", { method: "POST", body: JSON.stringify(directive) });
+      onToast("Executive instruction issued and logged.");
+      setModalOpen(false);
+      setDirective({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
+      load();
+    } catch (e: any) {
+      onToast(e.message);
+    }
+  }
+
+  if (err) {
+    return (
+      <div className="rounded-xl border border-[#C24444]/30 bg-[#FCEBEB] p-6 text-[#C24444]">
+        <h2 className="font-semibold">Restricted Executive Surface</h2>
+        <p className="mt-1 text-[14px]">{err}</p>
+      </div>
+    );
+  }
+  if (!data) return <div className="py-12 text-center text-[#6B6C6E]">Loading Layer 4 CMP Cockpit...</div>;
+
+  const { kpis, weeklyTrend, channels, alerts, departments, projects, executiveOrders } = data;
+  const maxTrend = Math.max(...weeklyTrend.map((w: any) => w.revenueMinor), 1);
+  const totalChannelRev = channels.reduce((s: number, c: any) => s + c.revenue_minor, 0) || 1;
+
+  return (
+    <div className="nc-glass-dark space-y-6 rounded-2xl p-5 text-[#F3EFEA] sm:p-7">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(239,233,222,0.09)] pb-5">
+        <div>
+          <div className="flex items-center gap-2 text-[12px] text-[#F59626]">
+            <Activity className="h-3.5 w-3.5" /> Layer 4 · Executive CMP Cockpit
+          </div>
+          <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.02em]">Owner's overview</h1>
+          <p className="mt-1 text-[13.5px] text-[#B5AEA7]">
+            Consolidated multi-currency performance, 3-way settlement check, and live anomaly alerts.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={load} className="nc-neu-dark-card inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-[13px] hover:border-[#F59626]">
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh SQL
+          </button>
+          <button type="button" onClick={() => setModalOpen(true)} className="nc-neu-accent nc-btn-press inline-flex min-h-11 items-center rounded-xl px-4 text-[13.5px] font-semibold text-[#141112]">
+            + Issue instruction
+          </button>
+        </div>
+      </div>
+
+      {/* Headline KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="nc-neu-dark-card rounded-2xl p-4">
+          <div className="text-[12.5px] text-[#8E8780]">Consolidated revenue</div>
+          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{formatMoney(kpis.revenueMinor, currency)}</div>
+          <div className="mt-1 text-[12px] text-[#4CC38A]">Net margin: {kpis.netMarginPct.toFixed(1)}%</div>
+        </div>
+        <div className="nc-neu-dark-card rounded-2xl p-4">
+          <div className="text-[12.5px] text-[#8E8780]">Orders &amp; AOV</div>
+          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{kpis.ordersCount}</div>
+          <div className="font-mono-num mt-1 text-[12px] text-[#B5AEA7]">AOV {formatMoney(kpis.aovMinor, currency)}</div>
+        </div>
+        <div className="nc-neu-dark-card rounded-2xl p-4">
+          <div className="text-[12.5px] text-[#8E8780]">3-way settlement match</div>
+          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">
+            {kpis.reconciliation.paidOrders}/{kpis.reconciliation.totalOrders}
+          </div>
+          <div className="mt-1 text-[12px] text-[#B5AEA7]">{kpis.reconciliation.courierBooked} parcels booked</div>
+        </div>
+        <div className="nc-neu-dark-card rounded-2xl p-4">
+          <div className="text-[12.5px] text-[#8E8780]">Active projects</div>
+          <div className="font-mono-num mt-1.5 text-[24px] font-semibold">{projects.length}</div>
+          <div className="mt-1 text-[12px] text-[#B5AEA7]">{executiveOrders.filter((o: any) => o.status !== "Done").length} open instructions</div>
+        </div>
+      </div>
+
+      {/* Main 2/3 Trend Chart + 1/3 Needs Attention Triage */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">12-week revenue trend</h2>
+            <span className="font-mono-num text-[12px] text-[#8E8780]">{currency}</span>
+          </div>
+          <div className="mt-4">
+            <svg viewBox="0 0 600 200" className="w-full" role="img" aria-label="12 week revenue bars">
+              {weeklyTrend.map((w: any, idx: number) => {
+                const bh = Math.max(8, (w.revenueMinor / maxTrend) * 155);
+                const x = idx * 49 + 8;
+                const isLast = idx === weeklyTrend.length - 1;
+                return (
+                  <g key={w.week}>
+                    <rect x={x} y={165 - bh} width="34" height={bh} rx="5" fill={isLast ? "#F59626" : "#2D282A"}>
+                      <title>{w.week}: {formatMoney(w.revenueMinor, currency)}</title>
+                    </rect>
+                    <text x={x + 17} y="188" textAnchor="middle" fontSize="11" fill="#8E8780">{w.week}</text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="mt-4 border-t border-[rgba(239,233,222,0.09)] pt-4">
+            <div className="mb-2.5 text-[13px] font-medium text-[#B5AEA7]">Sales channel attribution</div>
+            <div className="space-y-2.5">
+              {channels.map((ch: any) => {
+                const pct = Math.round((ch.revenue_minor / totalChannelRev) * 100);
+                return (
+                  <div key={ch.channel} className="grid grid-cols-12 items-center gap-3 text-[13px]">
+                    <span className="col-span-4 truncate">{ch.channel}</span>
+                    <div className="col-span-5 h-2 overflow-hidden rounded-full bg-[#262223]">
+                      <div className="h-full bg-[#F59626]" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="font-mono-num col-span-3 text-right text-[#B5AEA7]">{pct}% · {formatMoney(ch.revenue_minor, currency)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">Needs attention</h2>
+            <span className="rounded-md bg-[#262223] px-2 py-0.5 font-mono-num text-[12px] text-[#F59626]">{alerts.length}</span>
+          </div>
+          <div className="mt-3 divide-y divide-[rgba(239,233,222,0.08)]">
+            {alerts.length ? alerts.map((a: any) => (
+              <div key={a.id} className="flex items-start justify-between gap-3 py-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className={`mt-0.5 h-4 w-4 shrink-0 ${a.severity === "critical" ? "text-[#E55353]" : "text-[#F59626]"}`} />
+                  <div>
+                    <div className="text-[13.5px] font-medium">{a.title}</div>
+                    <div className="text-[12px] text-[#8E8780]">{a.detail}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(a.route)}
+                  className="min-h-9 shrink-0 rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#262223] px-2.5 text-[12px] font-medium hover:border-[#F59626]"
+                >
+                  {a.actionLabel}
+                </button>
+              </div>
+            )) : (
+              <div className="py-6 text-center text-[13.5px] text-[#8E8780]">All thresholds on track.</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Team spend & open directives */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold">Department spend vs budget</h2>
+            <button type="button" onClick={() => onNavigate("departments")} className="text-[12.5px] text-[#F59626] hover:underline">Manage teams</button>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-[rgba(239,233,222,0.09)] text-[#8E8780]">
+                <tr><th className="py-2">Team</th><th className="py-2 text-right">Budget</th><th className="py-2 text-right">Spent</th><th className="py-2 text-right">Projects</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[rgba(239,233,222,0.06)]">
+                {departments.map((d: any) => (
+                  <tr key={d.id}>
+                    <td className="py-2.5 font-medium">{d.name}</td>
+                    <td className="font-mono-num py-2.5 text-right text-[#B5AEA7]">{formatMoney(d.budgetMinor, currency)}</td>
+                    <td className="font-mono-num py-2.5 text-right">{formatMoney(d.spentMinor, currency)}</td>
+                    <td className="font-mono-num py-2.5 text-right text-[#B5AEA7]">{d.projectCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="nc-neu-dark-card rounded-2xl p-5 lg:col-span-5">
+          <h2 className="text-[16px] font-semibold">Executive instructions</h2>
+          <div className="mt-3 space-y-2.5">
+            {executiveOrders.map((o: any) => (
+              <div key={o.id} className="rounded-lg border border-[rgba(239,233,222,0.08)] bg-[#262223] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-[#F3EFEA]">{o.title}</span>
+                  <span className="rounded-md bg-[#141112] px-2 py-0.5 text-[11px] text-[#F59626]">{o.status}</span>
+                </div>
+                <p className="mt-1 text-[12.5px] text-[#B5AEA7]">{o.directive}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <ModalDialog open={modalOpen} onOpenChange={setModalOpen} title="Issue executive instruction" description="Assigned directly to a department team and logged in audit_logs.">
+        <form onSubmit={submitDirective} className="space-y-4">
+          <div>
+            <label htmlFor="eo-dept" className="mb-1 block text-[13px] font-medium">Department</label>
+            <select id="eo-dept" value={directive.departmentId} onChange={(e) => setDirective({ ...directive, departmentId: e.target.value })} className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3">
+              {departments.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="eo-title" className="mb-1 block text-[13px] font-medium">Instruction title</label>
+            <input id="eo-title" required value={directive.title} onChange={(e) => setDirective({ ...directive, title: e.target.value })} placeholder="Tighten Dhaka courier dispatch SLA" className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3" />
+          </div>
+          <div>
+            <label htmlFor="eo-body" className="mb-1 block text-[13px] font-medium">Directive details</label>
+            <textarea id="eo-body" required rows={3} value={directive.directive} onChange={(e) => setDirective({ ...directive, directive: e.target.value })} className="w-full rounded-lg border border-[#D9D5D0] p-3" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setModalOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4">Cancel</button>
+            <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Send instruction</button>
+          </div>
+        </form>
+      </ModalDialog>
+    </div>
+  );
+}
+
+// ---------- LAYER 3 CONNECTORS HUB (Owner-only) ----------
+export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) {
+  const [connectors, setConnectors] = useState<any[]>([]);
+  const [events, setEvents] = useState<any[]>([]);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);
+
+  const load = () => {
+    api("/api/connectors").then((r) => { setConnectors(r.connectors || []); setEvents(r.recentEvents || []); }).catch((e) => onToast(e.message));
+  };
+  useEffect(() => { load(); }, []);
+
+  async function runAction(provider: string, action: "connect" | "sync" | "disconnect") {
+    setBusyProvider(provider);
+    try {
+      const res = await api(`/api/connectors/${encodeURIComponent(provider)}/${action}`, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+      onToast(
+        action === "sync"
+          ? res.deduplicated ? "Event deduplicated cleanly." : `${provider} synced new batch into CMP & Ledger.`
+          : `${provider} ${action}ed.`
+      );
+      load();
+    } catch (e: any) {
+      onToast(e.message);
+    } finally {
+      setBusyProvider(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-[#E3E0DB] pb-4">
+        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Connectors Hub (Layer 3 · CCE v1)</h1>
+        <p className="mt-1 text-[14px] text-[#55514F]">
+          Link existing storefronts, payment gateways, and couriers without migrating away from what already works.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {connectors.map((c) => {
+          const isConnected = c.status === "Connected";
+          return (
+            <div key={c.id} className="nc-neu-card flex flex-col justify-between rounded-2xl p-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#1E1B1C]">{c.provider}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-[11.5px] font-medium ${isConnected ? "bg-[#E6F5ED] text-[#1E8A5C]" : "bg-[#EFECE7] text-[#55514F]"}`}>
+                    {c.status}
+                  </span>
+                </div>
+                <div className="mt-1 text-[12.5px] text-[#6B6C6E]">{c.category}</div>
+                <div className="font-mono-num mt-3 rounded-lg bg-[#F7F5F2] px-3 py-2 text-[12px] text-[#55514F]">
+                  {c.account_label || "Not configured"}
+                </div>
+                <div className="mt-3 flex items-center justify-between text-[12px] text-[#6B6C6E]">
+                  <span>Events synced: <strong className="font-mono-num text-[#1E1B1C]">{c.events_synced}</strong></span>
+                  <span>{c.last_sync_at ? formatDate(c.last_sync_at) : "Never"}</span>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {isConnected ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyProvider === c.provider}
+                      onClick={() => runAction(c.provider, "sync")}
+                      className="min-h-11 flex-1 rounded-lg bg-[#F59626] px-3 text-[13px] font-semibold text-[#1E1B1C] hover:bg-[#D97E0F]"
+                    >
+                      <RefreshCw className="mr-1 inline h-3.5 w-3.5" /> Sync now
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyProvider === c.provider}
+                      onClick={() => runAction(c.provider, "disconnect")}
+                      className="min-h-11 rounded-lg border border-[#E3E0DB] px-3 text-[13px] font-medium text-[#C24444] hover:bg-[#FCEBEB]"
+                    >
+                      <Unplug className="mr-1 inline h-3.5 w-3.5" /> Disconnect
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busyProvider === c.provider}
+                    onClick={() => runAction(c.provider, "connect")}
+                    className="min-h-11 w-full rounded-lg bg-[#1E1B1C] px-3 text-[13px] font-medium text-white hover:bg-[#322D2E]"
+                  >
+                    <Plug className="mr-1.5 inline h-3.5 w-3.5" /> Connect {c.provider}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-xl border border-[#E3E0DB] bg-white p-5">
+        <h2 className="text-[16px] font-semibold">Recent CCE v1 ingestion log (idempotent)</h2>
+        {events.length ? (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-[#E3E0DB] text-[#6B6C6E]">
+                <tr><th className="py-2">Provider</th><th className="py-2">External event ID</th><th className="py-2">Type</th><th className="py-2">Processed at</th></tr>
+              </thead>
+              <tbody className="divide-y divide-[#E3E0DB]">
+                {events.map((ev) => (
+                  <tr key={ev.id}>
+                    <td className="py-2.5 font-medium">{ev.provider}</td>
+                    <td className="font-mono-num py-2.5 text-[12px]">{ev.external_event_id}</td>
+                    <td className="py-2.5">{ev.event_type}</td>
+                    <td className="font-mono-num py-2.5 text-[12px] text-[#6B6C6E]">{ev.processed_at}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mt-2 text-[13.5px] text-[#6B6C6E]">Trigger "Sync now" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
+        )}
+      </div>
+    </div>
+  );
+}

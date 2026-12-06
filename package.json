@@ -1,0 +1,17 @@
+{
+  "name": "ninecube-digital-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NineCube Digital — International Business Enablement, 4-Layer CMP & Merchant Network",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build": "npm --workspace=apps/web run build && npm --workspace=apps/api run build",
+    "start": "npm --workspace=apps/api run start",
+    "test": "npm --workspace=apps/api test"
+  }
+}

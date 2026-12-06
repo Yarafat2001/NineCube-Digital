@@ -1,0 +1,550 @@
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import { DEPARTMENTS_BASE } from "../shared/catalog.js";
+import { hashPassword, uid } from "../utils/security.js";
+
+export function createDatabase(dbPath = ":memory:") {
+  if (dbPath !== ":memory:") {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+  const db = new DatabaseSync(dbPath);
+  db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA foreign_keys = ON;");
+  db.exec("PRAGMA busy_timeout = 5000;");
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS tenants (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      business_name TEXT NOT NULL,
+      business_type TEXT NOT NULL,
+      stage TEXT NOT NULL DEFAULT 'Already selling',
+      default_currency TEXT NOT NULL DEFAULT 'BDT',
+      plan_tier TEXT NOT NULL DEFAULT 'Professional',
+      store_status TEXT NOT NULL DEFAULT 'Live',
+      is_sandbox INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT UNIQUE NOT NULL,
+      phone TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS memberships (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('Guest','Customer','Staff','Inventory','Owner')),
+      department_id TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (tenant_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS products (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      sku TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'Retail',
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      price_minor INTEGER NOT NULL CHECK (price_minor >= 0),
+      stock_qty INTEGER NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
+      reorder_point INTEGER NOT NULL DEFAULT 10,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      UNIQUE (tenant_id, sku)
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_ledger (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      product_id TEXT NOT NULL,
+      delta_qty INTEGER NOT NULL,
+      balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+      reason TEXT NOT NULL,
+      reference_id TEXT,
+      actor_user_id TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS orders (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      order_number TEXT NOT NULL,
+      customer_id TEXT,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT,
+      customer_phone TEXT,
+      channel TEXT NOT NULL DEFAULT 'Storefront',
+      status TEXT NOT NULL DEFAULT 'Pending',
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      total_minor INTEGER NOT NULL CHECK (total_minor >= 0),
+      payment_status TEXT NOT NULL DEFAULT 'Unpaid',
+      payment_gateway TEXT NOT NULL DEFAULT 'COD',
+      items_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (tenant_id, order_number)
+    );
+
+    CREATE TABLE IF NOT EXISTS invoices (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      invoice_number TEXT NOT NULL,
+      pay_token TEXT UNIQUE NOT NULL,
+      order_id TEXT,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT,
+      customer_address TEXT DEFAULT '',
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      subtotal_minor INTEGER NOT NULL DEFAULT 0,
+      discount_minor INTEGER NOT NULL DEFAULT 0,
+      tax_rate_bps INTEGER NOT NULL DEFAULT 0,
+      tax_minor INTEGER NOT NULL DEFAULT 0,
+      total_minor INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'Draft',
+      issue_date TEXT NOT NULL,
+      due_date TEXT NOT NULL,
+      line_items_json TEXT NOT NULL,
+      note TEXT DEFAULT '',
+      reminder_count INTEGER NOT NULL DEFAULT 0,
+      last_reminded_at TEXT,
+      paid_at TEXT,
+      created_at TEXT NOT NULL,
+      UNIQUE (tenant_id, invoice_number)
+    );
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      invoice_id TEXT,
+      order_id TEXT,
+      gateway TEXT NOT NULL,
+      gateway_ref TEXT NOT NULL,
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      amount_minor INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Settled',
+      settled_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS shipments (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      order_id TEXT NOT NULL,
+      carrier TEXT NOT NULL,
+      tracking_code TEXT NOT NULL,
+      zone TEXT NOT NULL DEFAULT 'Dhaka Metro',
+      status TEXT NOT NULL DEFAULT 'Booked',
+      sla_days REAL NOT NULL DEFAULT 1.5,
+      booked_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_entries (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      entry_type TEXT NOT NULL CHECK (entry_type IN ('income','expense')),
+      department_id TEXT,
+      category TEXT NOT NULL,
+      description TEXT NOT NULL,
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+      entry_date TEXT NOT NULL,
+      reference_id TEXT,
+      created_by TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS projects (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      department_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      owner_name TEXT NOT NULL DEFAULT '',
+      budget_minor INTEGER NOT NULL DEFAULT 0,
+      due_date TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'In progress',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS executive_orders (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      department_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      directive TEXT NOT NULL,
+      priority TEXT NOT NULL DEFAULT 'High',
+      due_date TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Sent',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS department_kpis (
+      tenant_id TEXT NOT NULL,
+      department_id TEXT NOT NULL,
+      kpi_index INTEGER NOT NULL,
+      label TEXT NOT NULL,
+      actual_value REAL NOT NULL,
+      target_value REAL NOT NULL,
+      lower_is_better INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (tenant_id, department_id, kpi_index)
+    );
+
+    CREATE TABLE IF NOT EXISTS connectors (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      category TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Available',
+      account_label TEXT DEFAULT '',
+      last_sync_at TEXT,
+      events_synced INTEGER NOT NULL DEFAULT 0,
+      config_json TEXT DEFAULT '{}',
+      UNIQUE (tenant_id, provider)
+    );
+
+    CREATE TABLE IF NOT EXISTS raw_connector_events (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      external_event_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      processed_at TEXT NOT NULL,
+      UNIQUE (tenant_id, provider, external_event_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS service_requests (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT,
+      requester_name TEXT NOT NULL,
+      requester_email TEXT NOT NULL,
+      requester_phone TEXT DEFAULT '',
+      business_name TEXT DEFAULT '',
+      service_id TEXT NOT NULL,
+      service_name TEXT NOT NULL,
+      preferred_channel TEXT NOT NULL DEFAULT 'WhatsApp',
+      notes TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Submitted',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      solution_id TEXT NOT NULL,
+      solution_name TEXT NOT NULL,
+      plan_name TEXT NOT NULL,
+      currency_code TEXT NOT NULL DEFAULT 'BDT',
+      price_minor INTEGER NOT NULL DEFAULT 0,
+      preferred_method TEXT NOT NULL DEFAULT 'Bank transfer',
+      status TEXT NOT NULL DEFAULT 'Selected',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS club_applications (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT UNIQUE NOT NULL,
+      business_name TEXT NOT NULL,
+      trade_role TEXT NOT NULL,
+      market_focus TEXT NOT NULL,
+      primary_interest TEXT NOT NULL,
+      annual_volume TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Pending verification',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tickets (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      ticket_number TEXT NOT NULL,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT DEFAULT '',
+      order_number TEXT DEFAULT '',
+      subject TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Open',
+      assigned_to TEXT DEFAULT 'Customer Help',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS guide_messages (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('user','bot')),
+      text TEXT NOT NULL,
+      actions_json TEXT DEFAULT '[]',
+      suggestions_json TEXT DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tenant_state (
+      tenant_id TEXT PRIMARY KEY,
+      activation_json TEXT NOT NULL,
+      dismissed_json TEXT NOT NULL,
+      billing_settings_json TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      actor_user_id TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      before_json TEXT,
+      after_json TEXT,
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  return db;
+}
+
+export function writeAuditLog(db, { tenantId, actorUserId, actorRole, action, entityType, entityId, before = null, after = null }) {
+  db.prepare(`
+    INSERT INTO audit_logs (id, tenant_id, actor_user_id, actor_role, action, entity_type, entity_id, before_json, after_json, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    uid("aud"),
+    tenantId,
+    actorUserId,
+    actorRole,
+    action,
+    entityType,
+    entityId,
+    before ? JSON.stringify(before) : null,
+    after ? JSON.stringify(after) : null,
+    new Date().toISOString()
+  );
+}
+
+export function seedTenantWorkspace(db, {
+  tenantId,
+  slug,
+  businessName,
+  businessType = "Fashion / Lifestyle",
+  stage = "Already selling",
+  isSandbox = false,
+  actorUserId = "usr_owner_demo",
+  createDemoUsers = false
+}) {
+  const now = new Date().toISOString();
+  const expiresAt = isSandbox ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null;
+
+  db.prepare(`
+    INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?, 'BDT', 'Professional', 'Live', ?, ?, ?)
+  `).run(tenantId, slug, businessName, businessType, stage, isSandbox ? 1 : 0, expiresAt, now);
+
+  if (createDemoUsers) {
+    const pwHash = hashPassword("NineCube2026!");
+    const demoUsers = [
+      { id: "usr_owner_demo", email: "owner@dhakathread.com", phone: "+880 1711 000101", name: "Tariq Rahman", role: "Owner", dept: null },
+      { id: "usr_staff_demo", email: "staff@dhakathread.com", phone: "+880 1711 000102", name: "Nadia Karim", role: "Staff", dept: "operations" },
+      { id: "usr_inv_demo", email: "inventory@dhakathread.com", phone: "+880 1711 000103", name: "Rafiq Hasan", role: "Inventory", dept: "inventory" },
+      { id: "usr_cust_demo", email: "customer@dhakathread.com", phone: "+880 1711 000104", name: "Amina Chowdhury", role: "Customer", dept: null }
+    ];
+    for (const u of demoUsers) {
+      db.prepare(`
+        INSERT OR IGNORE INTO users (id, email, phone, full_name, password_hash, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(u.id, u.email, u.phone, u.name, pwHash, now);
+      db.prepare(`
+        INSERT OR IGNORE INTO memberships (id, tenant_id, user_id, role, department_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(uid("mem"), tenantId, u.id, u.role, u.dept, now);
+    }
+  }
+
+  // Products & atomic inventory ledger
+  const seedProducts = [
+    { id: uid("prd"), sku: "DT-101", name: "Leather Tote Bag", desc: "Full-grain vegetable-tanned leather work tote", cat: "Bags", price: 4500, qty: 18, reorder: 10 },
+    { id: uid("prd"), sku: "DT-102", name: "Classic Bi-Fold Wallet", desc: "Hand-stitched slim RFID wallet", cat: "Accessories", price: 1800, qty: 32, reorder: 12 },
+    { id: uid("prd"), sku: "DT-103", name: "Crossbody Messenger", desc: "Everyday travel messenger with brass clasp", cat: "Bags", price: 3200, qty: 7, reorder: 10 },
+    { id: uid("prd"), sku: "DT-104", name: "Jamdani Heritage Shawl", desc: "Artisan-woven cotton-silk shawl", cat: "Apparel", price: 5400, qty: 5, reorder: 8 },
+    { id: uid("prd"), sku: "DT-105", name: "Canvas Weekender Duffle", desc: "Cabin-ready waxed canvas travel bag", cat: "Bags", price: 6200, qty: 14, reorder: 6 }
+  ];
+
+  for (const p of seedProducts) {
+    db.prepare(`
+      INSERT INTO products (id, tenant_id, sku, name, description, category, currency_code, price_minor, stock_qty, reorder_point, is_active, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, 1, ?)
+    `).run(p.id, tenantId, p.sku, p.name, p.desc, p.cat, p.price, p.qty, p.reorder, now);
+
+    db.prepare(`
+      INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
+      VALUES (?, ?, ?, ?, ?, 'initial_seed', 'SEED', ?, ?)
+    `).run(uid("invl"), tenantId, p.id, p.qty, p.qty, actorUserId, now);
+  }
+
+  // Orders & shipments
+  const ord1 = uid("ord");
+  const ord2 = uid("ord");
+  const ord3 = uid("ord");
+  const seedOrders = [
+    { id: ord1, num: "NC-1022", cid: "usr_cust_demo", cname: "Amina Chowdhury", cemail: "customer@dhakathread.com", ch: "Storefront", status: "Delivered", total: 4500, payStatus: "Paid", gw: "SSLCommerz", items: [{ sku: "DT-101", name: "Leather Tote Bag", qty: 1, price_minor: 4500 }] },
+    { id: ord2, num: "NC-1023", cid: "usr_cust_demo", cname: "Amina Chowdhury", cemail: "customer@dhakathread.com", ch: "WooCommerce", status: "Shipped", total: 3200, payStatus: "Paid", gw: "Stripe", items: [{ sku: "DT-103", name: "Crossbody Messenger", qty: 1, price_minor: 3200 }] },
+    { id: ord3, num: "NC-1024", cid: null, cname: "Sylhet Gift House", cemail: "orders@sylhetgift.bd", ch: "Storefront", status: "Pending", total: 5400, payStatus: "Unpaid", gw: "COD", items: [{ sku: "DT-104", name: "Jamdani Heritage Shawl", qty: 1, price_minor: 5400 }] }
+  ];
+  for (const o of seedOrders) {
+    db.prepare(`
+      INSERT INTO orders (id, tenant_id, order_number, customer_id, customer_name, customer_email, customer_phone, channel, status, currency_code, total_minor, payment_status, payment_gateway, items_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, '+880 1711 000104', ?, ?, 'BDT', ?, ?, ?, ?, ?)
+    `).run(o.id, tenantId, o.num, o.cid, o.cname, o.cemail, o.ch, o.status, o.total, o.payStatus, o.gw, JSON.stringify(o.items), now);
+  }
+
+  db.prepare(`
+    INSERT INTO shipments (id, tenant_id, order_id, carrier, tracking_code, zone, status, sla_days, booked_at)
+    VALUES (?, ?, ?, 'Steadfast', 'SF-882410', 'Dhaka Metro', 'Delivered', 1.2, ?),
+           (?, ?, ?, 'Steadfast', 'SF-882495', 'Chattogram', 'In Transit', 3.4, ?)
+  `).run(uid("shp"), tenantId, ord1, now, uid("shp"), tenantId, ord2, now);
+
+  // Seed 4 realistic invoices (with hosted pay tokens)
+  const seedInvoices = [
+    {
+      num: "INV-1001", token: `pay_${tenantId.slice(-4)}_1001`, cust: "Gulshan Boutique", email: "accounts@gulshanboutique.bd",
+      status: "Paid", issue: "2026-11-04", due: "2026-11-18",
+      items: [{ desc: "Leather Tote Bag (Wholesale x8)", qty: 8, unitMinor: 4200 }, { desc: "Packaging & Tags", qty: 1, unitMinor: 12600 }],
+      subtotal: 46200, total: 46200, paidAt: "2026-11-12T10:20:00Z"
+    },
+    {
+      num: "INV-1002", token: `pay_${tenantId.slice(-4)}_1002`, cust: "Dhaka Fashion Hub", email: "finance@dhakafashion.com",
+      status: "Sent", issue: "2026-11-28", due: "2026-12-12",
+      items: [{ desc: "Crossbody Messenger (Wholesale x20)", qty: 20, unitMinor: 3000 }, { desc: "Express Courier Dispatch", qty: 1, unitMinor: 10000 }],
+      subtotal: 70000, total: 70000, paidAt: null
+    },
+    {
+      num: "INV-1003", token: `pay_${tenantId.slice(-4)}_1003`, cust: "Sylhet Gift House", email: "billing@sylhetgift.bd",
+      status: "Overdue", issue: "2026-11-08", due: "2026-11-22",
+      items: [{ desc: "Jamdani Heritage Shawl (x8)", qty: 8, unitMinor: 5000 }, { desc: "Gift Box Finishing", qty: 8, unitMinor: 1000 }],
+      subtotal: 48000, total: 48000, paidAt: null
+    },
+    {
+      num: "INV-1004", token: `pay_${tenantId.slice(-4)}_1004`, cust: "Chattogram Retail", email: "ap@ctgretail.com",
+      status: "Draft", issue: "2026-12-03", due: "2026-12-17",
+      items: [{ desc: "Classic Bi-Fold Wallet (x15)", qty: 15, unitMinor: 1500 }, { desc: "Display Counter Tray", qty: 1, unitMinor: 2500 }],
+      subtotal: 25000, total: 25000, paidAt: null
+    }
+  ];
+
+  for (const inv of seedInvoices) {
+    const invId = uid("inv");
+    db.prepare(`
+      INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at, paid_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'House 14, Road 11, Banani, Dhaka', 'BDT', ?, 0, 0, 0, ?, ?, ?, ?, ?, 'Thank you for your business. Pay securely via link.', ?, ?)
+    `).run(invId, tenantId, inv.num, inv.token, inv.cust, inv.email, inv.subtotal, inv.total, inv.status, inv.issue, inv.due, JSON.stringify(inv.items), now, inv.paidAt);
+
+    if (inv.status === "Paid") {
+      db.prepare(`
+        INSERT INTO payments (id, tenant_id, invoice_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
+        VALUES (?, ?, ?, 'SSLCommerz', ?, 'BDT', ?, 'Settled', ?)
+      `).run(uid("pay"), tenantId, invId, `SSL-${inv.num}`, inv.total, inv.paidAt);
+    }
+  }
+
+  // Ledger entries (Real SQL Money & Profit—replaces static cash: 410000!)
+  const seedLedger = [
+    { type: "income", dept: "sales", cat: "Storefront Sales", desc: "November storefront & marketplace settlements", amt: 1250000, date: "2026-11-30" },
+    { type: "income", dept: "sales", cat: "Invoice Settlement", desc: "INV-1001 Gulshan Boutique settled", amt: 46200, date: "2026-11-12" },
+    { type: "expense", dept: "sales", cat: "Salaries", desc: "Sales commissions & showroom staffing", amt: 168000, date: "2026-11-28" },
+    { type: "expense", dept: "operations", cat: "Operations", desc: "Steadfast dispatch & warehouse fulfillment", amt: 214000, date: "2026-11-29" },
+    { type: "expense", dept: "inventory", cat: "Buying stock", desc: "Leather hide & brass hardware restock", amt: 126000, date: "2026-11-25" },
+    { type: "expense", dept: "finance", cat: "General", desc: "Audit, gateway fees & accounting software", amt: 97000, date: "2026-11-26" },
+    { type: "expense", dept: "marketing", cat: "Marketing", desc: "Meta & Google Search acquisition campaigns", amt: 154000, date: "2026-11-27" },
+    { type: "expense", dept: "support", cat: "General", desc: "Customer support desk & returns handling", amt: 74000, date: "2026-11-24" },
+    { type: "expense", dept: "team", cat: "Salaries", desc: "Admin & staff training workshops", amt: 102000, date: "2026-11-28" }
+  ];
+  for (const e of seedLedger) {
+    db.prepare(`
+      INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?)
+    `).run(uid("led"), tenantId, e.type, e.dept, e.cat, e.desc, e.amt, e.date, actorUserId, now);
+  }
+
+  // Department KPIs & real Projects (fixes Proto B's contradictory project counts!)
+  for (const d of DEPARTMENTS_BASE) {
+    d.kpis.forEach(([label, actual, target, lower], idx) => {
+      db.prepare(`
+        INSERT INTO department_kpis (tenant_id, department_id, kpi_index, label, actual_value, target_value, lower_is_better)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(tenantId, d.id, idx, label, actual, target, lower ? 1 : 0);
+    });
+  }
+
+  const seedProjects = [
+    { dept: "sales", name: "Eid Collection Wholesale Outreach", desc: "Onboard 15 regional retail partners", owner: "Nadia Karim", budget: 45000, due: "2026-12-20", status: "In progress" },
+    { dept: "operations", name: "Chattogram Hub SLA Tightening", desc: "Reduce Chattogram delivery average under 2.0 days", owner: "Rafiq Hasan", budget: 30000, due: "2026-12-15", status: "Needs attention" },
+    { dept: "inventory", name: "Q4 Barcode & Reorder Audit", desc: "Tag all SKUs with reorder thresholds", owner: "Rafiq Hasan", budget: 18000, due: "2026-12-18", status: "In progress" }
+  ];
+  for (const p of seedProjects) {
+    db.prepare(`
+      INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(uid("prj"), tenantId, p.dept, p.name, p.desc, p.owner, p.budget, p.due, p.status, now);
+  }
+
+  // Executive instructions
+  db.prepare(`
+    INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
+    VALUES (?, ?, 'operations', 'Audit Chattogram courier delays', 'Split urgent Chattogram orders between Steadfast and DHL until SLA drops below 2.0 days.', 'High', '2026-12-10', 'In progress', ?),
+           (?, ?, 'inventory', 'Restock DT-103 and DT-104 immediately', 'Raise purchase order for 40 units each before weekend campaign.', 'High', '2026-12-09', 'Sent', ?)
+  `).run(uid("ordx"), tenantId, now, uid("ordx"), tenantId, now);
+
+  // Layer 3 Connectors (CCE v1)
+  const seedConnectors = [
+    { provider: "WooCommerce", category: "Storefront", status: "Connected", label: "dhakathread.com/wp-json/wc/v3", lastSync: now, events: 142 },
+    { provider: "SSLCommerz", category: "Payment Gateway", status: "Connected", label: "BDT Merchant Sandbox #NC-881", lastSync: now, events: 89 },
+    { provider: "Stripe", category: "International Gateway", status: "Connected", label: "USD / AED / GBP Connect", lastSync: now, events: 34 },
+    { provider: "Steadfast", category: "Courier & Fulfillment", status: "Connected", label: "API Key ••••74F2", lastSync: now, events: 67 },
+    { provider: "Shopify", category: "Storefront (Week 3-4)", status: "Available", label: "Ready for CCE v1 OAuth", lastSync: null, events: 0 }
+  ];
+  for (const c of seedConnectors) {
+    db.prepare(`
+      INSERT INTO connectors (id, tenant_id, provider, category, status, account_label, last_sync_at, events_synced)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(uid("con"), tenantId, c.provider, c.category, c.status, c.label, c.lastSync, c.events);
+  }
+
+  // Support tickets
+  db.prepare(`
+    INSERT INTO tickets (id, tenant_id, ticket_number, customer_name, customer_email, order_number, subject, status, assigned_to, created_at)
+    VALUES (?, ?, 'TCK-301', 'Amina Chowdhury', 'customer@dhakathread.com', 'NC-1023', 'Requesting Chattogram courier tracking update', 'Open', 'Nadia Karim', ?),
+           (?, ?, 'TCK-302', 'Gulshan Boutique', 'accounts@gulshanboutique.bd', 'NC-1022', 'VAT invoice PDF copy confirmed', 'Resolved', 'Nadia Karim', ?)
+  `).run(uid("tck"), tenantId, now, uid("tck"), tenantId, now);
+
+  // Tenant onboarding & billing settings
+  db.prepare(`
+    INSERT INTO tenant_state (tenant_id, activation_json, dismissed_json, billing_settings_json)
+    VALUES (?, ?, '{}', ?)
+  `).run(
+    tenantId,
+    JSON.stringify({ business: true, solution: true, setup: false, confirm: false }),
+    JSON.stringify({
+      legalName: businessName,
+      taxId: "BIN-00481920-0102",
+      invoicePrefix: "INV",
+      defaultDueDays: 14,
+      footerNote: "Payable via hosted Stripe / SSLCommerz link or bank transfer."
+    })
+  );
+
+  // Seed initial audit log
+  writeAuditLog(db, {
+    tenantId,
+    actorUserId,
+    actorRole: "Owner",
+    action: "tenant.provisioned",
+    entityType: "tenant",
+    entityId: tenantId,
+    after: { businessName, slug, isSandbox }
+  });
+}

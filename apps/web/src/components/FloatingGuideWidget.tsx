@@ -1,0 +1,951 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  CheckCheck,
+  CornerDownLeft,
+  ExternalLink,
+  GripVertical,
+  Loader2,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  Send,
+  Sparkles,
+  Trash2,
+  X
+} from "lucide-react";
+import { api, AuthUser } from "../lib/api";
+import {
+  canAccessWorkspaceRoute,
+  fallbackGuestReply,
+  formatGuideTime,
+  guestWelcome,
+  GUIDE_MAX_LENGTH,
+  GuideAction,
+  GuideMsg,
+  guidePrompts,
+  normalizeGuideMessage,
+  workspaceWelcome
+} from "../lib/guide";
+import { CubeMark } from "./CubeMark";
+
+const GUEST_STORAGE_KEY = "nc_guide_guest_v1";
+const GUIDE_POS_KEY = "nc_guide_pos_v1";
+
+type GuidePos = { x: number; y: number };
+
+function readGuidePos(): GuidePos | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(GUIDE_POS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Number.isFinite(parsed?.x) && Number.isFinite(parsed?.y)
+      ? { x: parsed.x, y: parsed.y }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveGuidePos(pos: GuidePos) {
+  try {
+    window.localStorage.setItem(GUIDE_POS_KEY, JSON.stringify(pos));
+  } catch {
+    // Position persistence is optional; dragging still works in memory.
+  }
+}
+
+function clampGuidePos(x: number, y: number, width: number, height: number): GuidePos {
+  const margin = 8;
+  const maxX = Math.max(margin, window.innerWidth - width - margin);
+  const maxY = Math.max(margin, window.innerHeight - height - margin);
+  return {
+    x: Math.min(Math.max(x, margin), maxX),
+    y: Math.min(Math.max(y, margin), maxY)
+  };
+}
+
+function readGuestMessages(): GuideMsg[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(GUEST_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(normalizeGuideMessage).filter((m) => m.text) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeGuestMessages(messages: GuideMsg[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(messages.slice(-40)));
+  } catch {
+    // Storage can be blocked; the conversation still works in memory.
+  }
+}
+
+function initials(name?: string) {
+  const parts = String(name || "You").trim().split(/\s+/);
+  return `${parts[0]?.[0] || "Y"}${parts[1]?.[0] || ""}`.toUpperCase();
+}
+
+function TypingDots() {
+  return (
+    <span className="flex items-center gap-1 py-0.5" aria-label="Guide is typing">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#A85F00]"
+          style={{ animationDelay: `${i * 140}ms`, animationDuration: "900ms" }}
+        />
+      ))}
+    </span>
+  );
+}
+
+export function FloatingGuideWidget({
+  user,
+  onNavigateWorkspace,
+  onGoAuth,
+  onTrySandbox,
+  onOpenFullPage,
+  onToast
+}: {
+  user: AuthUser | null;
+  onNavigateWorkspace?: (page: string) => void;
+  onGoAuth?: () => void;
+  onTrySandbox?: () => Promise<void>;
+  onOpenFullPage?: () => void;
+  onToast?: (msg: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<GuideMsg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [pos, setPos] = useState<GuidePos | null>(readGuidePos);
+  const [autoPos, setAutoPos] = useState<GuidePos | null>(null);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastUserTextRef = useRef("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const posRef = useRef<GuidePos | null>(pos);
+  const dragRef = useRef<{
+    pointerId: number;
+    dx: number;
+    dy: number;
+    width: number;
+    height: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const sessionKey = user?.userId || "guest";
+  const sessionKeyRef = useRef(sessionKey);
+
+  useEffect(() => {
+    posRef.current = pos;
+  }, [pos]);
+
+  // Keep a saved position inside the viewport after the panel resizes.
+  useLayoutEffect(() => {
+    if (expanded) return;
+    const el = rootRef.current;
+    const p = posRef.current;
+    if (!el || !p) return;
+    const rect = el.getBoundingClientRect();
+    const next = clampGuidePos(p.x, p.y, rect.width, rect.height);
+    if (next.x !== p.x || next.y !== p.y) {
+      setPos(next);
+      saveGuidePos(next);
+    }
+  }, [open, expanded]);
+
+  // Keep the widget on screen when the window is resized.
+  useEffect(() => {
+    if (expanded) return;
+    const onResize = () => {
+      const el = rootRef.current;
+      const p = posRef.current;
+      if (!el || !p) return;
+      const rect = el.getBoundingClientRect();
+      const next = clampGuidePos(p.x, p.y, rect.width, rect.height);
+      if (next.x !== p.x || next.y !== p.y) setPos(next);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [expanded]);
+
+  useEffect(() => {
+    if (pos || expanded || window.matchMedia("(max-width: 767px)").matches) {
+      setAutoPos(null);
+      return;
+    }
+    if (open) return;
+
+    let frame = 0;
+    const updatePosition = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const launcher = rootRef.current;
+        const avoid = document.querySelector<HTMLElement>("[data-guide-avoid]");
+        if (!launcher || !avoid) {
+          setAutoPos((current) => current ? null : current);
+          return;
+        }
+
+        const rect = launcher.getBoundingClientRect();
+        const avoidRect = avoid.getBoundingClientRect();
+        const defaultX = window.innerWidth - rect.width - 20;
+        const defaultY = window.innerHeight - rect.height - 20;
+        const overlapsDefault =
+          avoidRect.bottom > 0 &&
+          avoidRect.top < window.innerHeight &&
+          defaultX < avoidRect.right &&
+          defaultX + rect.width > avoidRect.left &&
+          defaultY < avoidRect.bottom &&
+          defaultY + rect.height > avoidRect.top;
+
+        if (!overlapsDefault) {
+          setAutoPos((current) => current ? null : current);
+          return;
+        }
+
+        const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        const next = clampGuidePos(
+          defaultX,
+          headerBottom + 12,
+          rect.width,
+          rect.height
+        );
+        setAutoPos((current) =>
+          current?.x === next.x && current.y === next.y ? current : next
+        );
+      });
+    };
+
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, { passive: true });
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updatePosition);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [expanded, open, pos]);
+
+  function startDrag(e: React.PointerEvent<HTMLElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    // Drag only from the grip/handle (or the panel header), never from a control.
+    if (target.closest("button, a, input, textarea, select") && !target.closest("[data-drag-handle]")) {
+      return;
+    }
+    const el = rootRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: e.pointerId,
+      dx: e.clientX - rect.left,
+      dy: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false
+    };
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // Pointer capture is best-effort.
+    }
+    e.preventDefault();
+  }
+
+  function moveDrag(e: React.PointerEvent<HTMLElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.startX) < 3 && Math.abs(e.clientY - drag.startY) < 3) return;
+      drag.moved = true;
+    }
+    setPos(
+      clampGuidePos(
+        e.clientX - drag.dx,
+        e.clientY - drag.dy,
+        drag.width,
+        drag.height
+      )
+    );
+  }
+
+  function endDrag(e: React.PointerEvent<HTMLElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(drag.pointerId);
+    } catch {
+      // Pointer capture is best-effort.
+    }
+    if (!drag.moved) return;
+    // A drag must not also open the panel.
+    suppressClickRef.current = true;
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 400);
+    setPos((current) => {
+      if (current) saveGuidePos(current);
+      return current;
+    });
+  }
+
+  useEffect(() => {
+    sessionKeyRef.current = sessionKey;
+  }, [sessionKey]);
+
+  // Reset the conversation when the signed-in identity changes (guest → role).
+  useEffect(() => {
+    setInput("");
+    setError(null);
+    setNotice(null);
+    setExpanded(false);
+    if (user) {
+      setMessages([]);
+      setHistoryLoaded(false);
+    } else {
+      const stored = readGuestMessages();
+      setMessages(stored.length ? stored : [guestWelcome()]);
+      setHistoryLoaded(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionKey]);
+
+  // Persist guest conversations for the browser session.
+  useEffect(() => {
+    if (user || !historyLoaded) return;
+    writeGuestMessages(messages);
+  }, [messages, user, historyLoaded]);
+
+  // Load persisted workspace history the first time the panel opens.
+  useEffect(() => {
+    if (!open || !user || historyLoaded) return;
+    let cancelled = false;
+    setLoadingHistory(true);
+    setError(null);
+    api<{ messages: any[] }>("/api/guide/chat")
+      .then((r) => {
+        if (cancelled) return;
+        const list = (r.messages || []).map(normalizeGuideMessage).filter((m) => m.text);
+        setMessages(list.length ? list : [workspaceWelcome(user.role, user.businessName || "your workspace")]);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setError("Could not load your saved conversation. You can still ask a question.");
+        setMessages([workspaceWelcome(user.role, user.businessName || "your workspace")]);
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoadingHistory(false);
+        setHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, user?.userId, historyLoaded]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages, busy, open, loadingHistory, expanded]);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 120);
+    return () => clearTimeout(t);
+  }, [open, expanded]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (expanded) setExpanded(false);
+      else setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, expanded]);
+
+  // Full-screen mode owns the viewport: lock page scroll behind the panel.
+  useEffect(() => {
+    if (!expanded) return;
+    const bodyPrevious = document.body.style.overflow;
+    const htmlPrevious = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = bodyPrevious;
+      document.documentElement.style.overflow = htmlPrevious;
+    };
+  }, [expanded]);
+
+  // Always reopen as the compact floating panel after it is dismissed.
+  useEffect(() => {
+    if (!open) setExpanded(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 2800);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  // Auto-grow the composer without a layout jump.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
+  }, [input, open]);
+
+  async function handleSend(raw: string) {
+    const text = raw.trim().slice(0, GUIDE_MAX_LENGTH);
+    if (!text || busy || clearing) return;
+
+    const requestSession = sessionKey;
+    setInput("");
+    setError(null);
+    setNotice(null);
+    lastUserTextRef.current = text;
+    setMessages((prev) => [...prev, { role: "user", text, createdAt: new Date().toISOString() }]);
+    setBusy(true);
+
+    try {
+      const res = await api<{ reply: any }>(user ? "/api/guide/chat" : "/api/guide/public", {
+        method: "POST",
+        body: JSON.stringify({ text })
+      });
+      if (sessionKeyRef.current !== requestSession) return;
+      setMessages((prev) => [...prev, normalizeGuideMessage(res.reply)]);
+    } catch (err: any) {
+      if (sessionKeyRef.current !== requestSession) return;
+      if (user) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "bot",
+            text:
+              err?.message && !/request failed|failed to fetch|network/i.test(err.message)
+                ? `I couldn't complete that check: ${err.message}`
+                : "I couldn't reach the Guide service. Check your connection and try again.",
+            actions: [{ label: "Retry", route: "retry" }],
+            error: true,
+            createdAt: new Date().toISOString()
+          }
+        ]);
+      } else {
+        // The public endpoint is stateless; a local, catalog-accurate answer
+        // keeps the widget useful if the API is briefly unavailable.
+        const fb = fallbackGuestReply(text);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "bot",
+            text: fb.text,
+            actions: fb.actions,
+            suggestions: fb.suggestions,
+            createdAt: new Date().toISOString()
+          }
+        ]);
+      }
+    } finally {
+      if (sessionKeyRef.current === requestSession) setBusy(false);
+    }
+  }
+
+  async function handleClear() {
+    if (!canClear) return;
+    setError(null);
+    setInput("");
+    if (user) {
+      // Reset the screen immediately so the action always has a visible result,
+      // then delete the persisted history. Sending is paused until the delete
+      // settles so a fresh message can never be removed by the clear request.
+      setMessages([workspaceWelcome(user.role, user.businessName || "your workspace")]);
+      setNotice("Conversation cleared.");
+      setClearing(true);
+      try {
+        await api("/api/guide/chat", { method: "DELETE" });
+      } catch {
+        onToast?.("Cleared on screen, but saved history could not be deleted.");
+      } finally {
+        setClearing(false);
+      }
+    } else {
+      writeGuestMessages([]);
+      setMessages([guestWelcome()]);
+      setNotice("Conversation cleared.");
+    }
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
+  function handleAction(action: GuideAction) {
+    const route = action.route;
+
+    if (route === "retry") {
+      if (lastUserTextRef.current) void handleSend(lastUserTextRef.current);
+      return;
+    }
+    if (route === "sandbox") {
+      setOpen(false);
+      const p = onTrySandbox?.();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      return;
+    }
+    if (route === "auth") {
+      setOpen(false);
+      onGoAuth?.();
+      return;
+    }
+    if (route.startsWith("#")) {
+      setOpen(false);
+      const el = document.querySelector(route);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.location.hash = route;
+      return;
+    }
+    if (route.startsWith("/")) {
+      window.location.href = route;
+      return;
+    }
+    if (user && onNavigateWorkspace && canAccessWorkspaceRoute(user.role, route)) {
+      setOpen(false);
+      onNavigateWorkspace(route);
+      return;
+    }
+    if (!user && onGoAuth) {
+      setOpen(false);
+      onGoAuth();
+      return;
+    }
+    onToast?.("That action is not available for your current role.");
+  }
+
+  const prompts = guidePrompts(user?.role);
+  const lastBotIndex = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === "bot") return i;
+    }
+    return -1;
+  })();
+  const canClear = messages.length > 1 && !busy && !clearing && !loadingHistory;
+  const lastBotSuggestions =
+    lastBotIndex >= 0 ? messages[lastBotIndex].suggestions || [] : [];
+  const showQuickPrompts = !loadingHistory && lastBotSuggestions.length === 0;
+  const effectivePos = pos ?? autoPos;
+
+  return (
+    <div
+      ref={rootRef}
+      className={`no-print fixed z-40 ${
+        open && expanded
+          ? "inset-x-0 top-0 flex h-[100dvh] items-center justify-center p-0 sm:p-4 lg:p-6"
+          : effectivePos
+            ? ""
+            : "bottom-20 right-4 md:bottom-5 md:right-5"
+      }`}
+      style={open && expanded ? undefined : effectivePos ? { left: effectivePos.x, top: effectivePos.y } : undefined}
+    >
+      {open && expanded && (
+        <div
+          aria-hidden="true"
+          onClick={() => setExpanded(false)}
+          className="absolute inset-0 bg-[#141112]/55 backdrop-blur-[2px]"
+        />
+      )}
+      {open ? (
+        <section
+          role="dialog"
+          aria-modal={expanded || undefined}
+          aria-label="NineCube Guide assistant"
+          className={`nc-glass-light relative z-10 flex flex-col overflow-hidden shadow-2xl ${
+            expanded
+              ? "h-full w-full max-w-[1120px] rounded-none sm:rounded-2xl"
+              : "h-[min(600px,calc(100dvh-6.5rem))] w-[min(392px,calc(100vw-1.5rem))] rounded-2xl"
+          }`}
+        >
+          {/* Header — drag handle while floating, static while full screen */}
+          <div
+            onPointerDown={expanded ? undefined : startDrag}
+            onPointerMove={expanded ? undefined : moveDrag}
+            onPointerUp={expanded ? undefined : endDrag}
+            onPointerCancel={expanded ? undefined : endDrag}
+            title={expanded ? undefined : "Drag to move"}
+            className={`nc-glass-dark flex select-none items-center justify-between gap-2 border-b-2 border-[#F59626] text-[#F3EFEA] ${
+              expanded
+                ? "px-4 py-3 sm:px-5"
+                : "cursor-grab touch-none px-3.5 py-3 active:cursor-grabbing"
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              {!expanded && (
+                <span
+                  data-drag-handle
+                  aria-hidden="true"
+                  className="flex h-9 w-4 shrink-0 cursor-grab items-center justify-center text-[#7A736C] active:cursor-grabbing"
+                >
+                  <GripVertical className="h-4 w-4" strokeWidth={2} />
+                </span>
+              )}
+              <span
+                className={`flex shrink-0 items-center justify-center rounded-xl bg-[#262122] ${
+                  expanded ? "h-10 w-10" : "h-9 w-9"
+                }`}
+              >
+                <CubeMark size={expanded ? 22 : 20} darkPanel />
+              </span>
+              <div className="min-w-0">
+                <div
+                  className={`truncate font-semibold leading-tight ${
+                    expanded ? "text-[15px]" : "text-[14px]"
+                  }`}
+                >
+                  NineCube Guide
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#B5AEA7]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CC38A]" />
+                  <span className="truncate">
+                    {user ? `${user.role} · ${user.businessName}` : "Platform & onboarding assistant"}
+                    {expanded ? " · full screen" : ""}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-label={expanded ? "Exit full screen" : "Open full screen"}
+                title={expanded ? "Exit full screen (Esc)" : "Open full screen"}
+                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+              >
+                {expanded ? (
+                  <Minimize2 className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <Maximize2 className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </button>
+              {expanded && onOpenFullPage && user && canAccessWorkspaceRoute(user.role, "assistant") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setExpanded(false);
+                    onOpenFullPage();
+                  }}
+                  aria-label="Open the full Guide page"
+                  title="Open the dedicated Guide page"
+                  className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+                >
+                  <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={!canClear}
+                aria-label="Clear conversation"
+                title={canClear ? "Clear conversation" : "No conversation to clear"}
+                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setExpanded(false);
+                }}
+                aria-label="Close Guide"
+                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+
+          {notice && (
+            <div
+              role="status"
+              className="flex items-center gap-1.5 border-b border-[#F59626]/25 bg-[#FFF8EF] px-3.5 py-1.5 text-[11px] font-medium text-[#A85F00]"
+            >
+              <CheckCheck className="h-3 w-3 shrink-0" strokeWidth={2.4} />
+              {notice}
+            </div>
+          )}
+
+          {/* Messages */}
+          <div
+            ref={scrollRef}
+            aria-live="polite"
+            className={`nc-thin-scroll flex-1 overflow-y-auto ${
+              expanded ? "px-4 py-5 sm:px-8" : "px-3 py-3"
+            }`}
+          >
+            <div className={`space-y-3 ${expanded ? "mx-auto w-full max-w-[860px]" : ""}`}>
+            {loadingHistory && (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2 text-[12px] text-[#8E8780]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your conversation…
+                </div>
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className="h-14 animate-pulse rounded-xl border border-[#E3E0DB] bg-white/70"
+                    style={{ width: i === 1 ? "72%" : "86%" }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {!loadingHistory &&
+              messages.map((m, idx) => {
+                const isLastBot = m.role === "bot" && idx === lastBotIndex;
+                const actions = (m.actions || []).filter(
+                  (a) => !user || canAccessWorkspaceRoute(user.role, a.route)
+                );
+                return (
+                  <React.Fragment key={m.id || `${m.role}-${idx}`}>
+                    <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                      {m.role === "bot" && (
+                        <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#141112]">
+                          <CubeMark size={14} darkPanel />
+                        </span>
+                      )}
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[12.8px] leading-relaxed ${
+                          m.role === "user"
+                            ? "rounded-br-md bg-[#1E1B1C] text-white"
+                            : m.error
+                              ? "rounded-bl-md border border-[#C24444]/25 bg-[#FCEBEB] text-[#7A2323]"
+                              : m.welcome
+                                ? "rounded-bl-md border border-[#F59626]/35 bg-[#FFF8EF] text-[#1E1B1C]"
+                                : "rounded-bl-md border border-[#E3E0DB] bg-white text-[#1E1B1C]"
+                        }`}
+                      >
+                        {m.welcome && (
+                          <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A85F00]">
+                            <Sparkles className="h-3 w-3" /> Guide
+                          </div>
+                        )}
+                        <p className="m-0 whitespace-pre-wrap">{m.text}</p>
+
+                        {actions.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {actions.map((a) => (
+                              <button
+                                key={`${a.label}-${a.route}`}
+                                type="button"
+                                onClick={() => handleAction(a)}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#FFF3E3] px-2.5 text-[11.5px] font-semibold text-[#A85F00] transition-colors hover:bg-[#FFE6C2]"
+                              >
+                                {a.label}
+                                <ArrowRight className="h-3 w-3" strokeWidth={2} />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {m.createdAt && !m.welcome && (
+                          <div className="mt-1 flex items-center justify-end gap-1 text-[9.5px] text-[#B5AEA7]">
+                            {m.role === "user" && <CheckCheck className="h-2.5 w-2.5" />}
+                            {formatGuideTime(m.createdAt)}
+                          </div>
+                        )}
+                      </div>
+                      {m.role === "user" && (
+                        <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#EAE5DC] text-[9.5px] font-semibold text-[#55514F]">
+                          {initials(user?.fullName)}
+                        </span>
+                      )}
+                    </div>
+
+                    {isLastBot && !busy && m.suggestions && m.suggestions.length > 0 && (
+                      <div className="ml-8 flex flex-wrap gap-1.5">
+                        {m.suggestions.slice(0, 4).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => void handleSend(s)}
+                            className="rounded-full border border-[#E3E0DB] bg-white/80 px-2.5 py-1 text-[10.8px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C]"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+
+            {busy && (
+              <div className="flex items-end gap-2">
+                <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#141112]">
+                  <CubeMark size={14} darkPanel />
+                </span>
+                <div className="rounded-2xl rounded-bl-md border border-[#E3E0DB] bg-white px-3.5 py-3">
+                  <TypingDots />
+                </div>
+              </div>
+            )}
+
+            {error && !loadingHistory && (
+              <div className="rounded-lg border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 text-[11.5px] text-[#7A2323]">
+                {error}
+              </div>
+            )}
+            </div>
+          </div>
+
+          {/* Quick prompts — hidden when the latest reply already offers suggestions */}
+          {showQuickPrompts && (
+            <div
+              className={`nc-no-scrollbar overflow-x-auto border-t border-[#E3E0DB] bg-white/70 ${
+                expanded ? "px-4 py-2.5 sm:px-8" : "px-3 py-2"
+              }`}
+            >
+              <div className={`flex gap-1.5 ${expanded ? "mx-auto w-full max-w-[860px]" : ""}`}>
+                {prompts.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => void handleSend(q)}
+                    disabled={busy || clearing}
+                    className="shrink-0 rounded-md border border-[#E3E0DB] bg-[#F7F5F2] px-2.5 py-1.5 text-[10.8px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C] disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSend(input);
+            }}
+            className="border-t border-[#E3E0DB] bg-white p-2.5"
+          >
+            <div className={expanded ? "mx-auto w-full max-w-[860px]" : ""}>
+            <div className="flex items-end gap-2 rounded-xl border border-[#D9D5D0] bg-white px-2.5 py-1.5 transition-colors focus-within:border-[#F59626]">
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                maxLength={GUIDE_MAX_LENGTH}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleSend(input);
+                  }
+                }}
+                placeholder={
+                  user
+                    ? user.role === "Customer"
+                      ? "Ask about orders, invoices or support…"
+                      : "Ask about stock, invoices, orders…"
+                    : "Ask about plans, connectors, the Club…"
+                }
+                aria-label="Ask NineCube Guide"
+                className="max-h-24 min-h-[30px] flex-1 resize-none bg-transparent py-1 text-[13px] leading-relaxed outline-none placeholder:text-[#A8A29B]"
+              />
+              <button
+                type="submit"
+                disabled={busy || clearing || !input.trim()}
+                aria-label="Send message"
+                className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F59626] text-[#1E1B1C] transition-colors hover:bg-[#D97E0F] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.9} />
+                ) : (
+                  <Send className="h-4 w-4" strokeWidth={1.9} />
+                )}
+              </button>
+            </div>
+            <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-[#8E8780]">
+              <span className="flex items-center gap-1">
+                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for a new line
+              </span>
+              {input.length > GUIDE_MAX_LENGTH * 0.8 && (
+                <span className="font-mono-num">
+                  {input.length}/{GUIDE_MAX_LENGTH}
+                </span>
+              )}
+            </div>
+            </div>
+          </form>
+        </section>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            if (suppressClickRef.current) {
+              suppressClickRef.current = false;
+              return;
+            }
+            // On phones the floating card is cramped; open the assistant as a
+            // full-screen sheet. Desktop keeps the compact panel and can expand.
+            setExpanded(window.matchMedia("(max-width: 639px)").matches);
+            setOpen(true);
+          }}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          aria-label="Open NineCube Guide assistant"
+          title="Click to open · drag the grip to move"
+          className="nc-glass-dark nc-transition nc-btn-press flex min-h-12 items-center gap-2.5 rounded-xl px-4 text-[13.5px] font-medium text-[#F3EFEA] hover:border-[#F59626]"
+        >
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59626] text-[#141112]">
+            <MessageSquare className="h-4 w-4" strokeWidth={2} />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#4CC38A] ring-2 ring-[#141112]" />
+          </span>
+          <span className="flex flex-col items-start leading-none">
+            <span className="text-[13.5px] font-semibold">Ask Guide</span>
+            <span className="mt-1 hidden text-[10px] font-normal text-[#8E8780] sm:block">
+              {user
+                ? user.role === "Customer"
+                  ? "Orders · invoices · support"
+                  : "Stock · invoices · live checks"
+                : "Plans · platform · onboarding"}
+            </span>
+          </span>
+          <span
+            data-drag-handle
+            aria-hidden="true"
+            title="Drag to move"
+            className="ml-0.5 flex h-8 w-5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-[#6B6661] active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" strokeWidth={2} />
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}

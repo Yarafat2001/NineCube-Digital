@@ -1,0 +1,485 @@
+﻿import React, { useState, useRef, useEffect } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Boxes,
+  Building2,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  Globe2,
+  GraduationCap,
+  Handshake,
+  Headset,
+  Image as ImageIcon,
+  KeyRound,
+  Layers,
+  LayoutDashboard,
+  Lock,
+  Megaphone,
+  Menu,
+  Network,
+  PackageCheck,
+  Plug,
+  Receipt,
+  ScrollText,
+  Search,
+  Share2,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  TrendingUp,
+  User,
+  Users,
+  Workflow,
+  X
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { api, CurrencyCode, formatMoney } from "../lib/api";
+import { CubeMark } from "./CubeMark";
+
+/* ------------------------------------------------------------------ */
+/* Constants                                                          */
+/* ------------------------------------------------------------------ */
+
+const LAYERS = [
+  { id: "ops", name: "Operations" },
+  { id: "connectors", name: "Connectors" },
+  { id: "cmp", name: "Commerce Management Platform" }
+];
+
+/* ------------------------------------------------------------------ */
+/* PublicLanding component                                              */
+/* ------------------------------------------------------------------ */
+
+export function PublicLanding({
+  onGoLogin,
+  onTrySandbox,
+  onToast
+}: {
+  onGoLogin: () => void;
+  onTrySandbox: () => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const [currency, setCurrency] = useState<CurrencyCode>("BDT");
+  const [activeLayer, setActiveLayer] = useState<"ops" | "connectors" | "cmp">("ops");
+  const [capTab, setCapTab] = useState<"saas" | "services">("saas");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [contactDone, setContactDone] = useState<string | null>(null);
+  const [newsletter, setNewsletter] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    businessName: "",
+    planTier: "Growth",
+    notes: ""
+  });
+
+  // Active navbar link tracking - hash-based
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const setActiveFromHash = () => {
+      const links = nav.querySelectorAll('a');
+      // Remove nc-nav-active from all links first
+      links.forEach((link) => link.classList.remove("nc-nav-active"));
+      // Set active based on current hash
+      const hash = window.location.hash || "#top";
+      links.forEach((link) => {
+        if (link.getAttribute("href") === hash) {
+          link.classList.add("nc-nav-active");
+        }
+      });
+    };
+
+    // Run on mount
+    setActiveFromHash();
+
+    // Also handle hash changes
+    const handleHashChange = () => {
+      setActiveFromHash();
+    };
+    window.addEventListener("hashchange", handleHashChange);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener("hashchange", handleHashChange);
+    };
+  }, []);
+
+  async function submitContact(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await api<{ referenceId: string; message: string }>("/api/contact", {
+        method: "POST",
+        body: JSON.stringify(form)
+      });
+      setContactDone(res.referenceId);
+      onToast(res.message);
+      setForm({ name: "", email: "", phone: "", businessName: "", planTier: "Growth", notes: "" });
+    } catch (err: any) {
+      onToast("Error submitting request. Please try again.");
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="nc-landing min-h-screen bg-[#F3F0EA] text-[#1E1B1C]">
+      {/* Announcement */}
+      <div className="bg-[#141112] text-[#EFE9DE]">
+        <div className="mx-auto flex nc-container items-center justify-between gap-4 px-5 py-2 nc-text-xs tracking-[0.01em] lg:px-8">
+          <p className="flex items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-[#F59626]" strokeWidth={1.6} />
+            Now onboarding founding brands â€” book a 45-minute walkthrough
+          </p>
+          <div className="hidden items-center gap-5 text-[#B5AEA7] sm:flex">
+            <span>24-hour sandbox</span>
+            <span className="h-3 w-px bg-white/15" />
+            <span>6 currencies</span>
+            <span className="h-3 w-px bg-white/15" />
+            <span>5-role RBAC</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Header */}
+      <header className="nc-glass-light sticky top-0 z-40 rounded-none border-x-0 border-t-0">
+        <div className="mx-auto flex nc-header-row nc-container items-center justify-between gap-4 px-5 lg:px-8">
+          <a href="#top" className="flex items-center gap-2 text-[#1E1B1C] no-underline">
+            <CubeMark size={28} />
+            <span className="flex flex-col leading-none">
+              <span className="nc-brand font-semibold tracking-[-0.02em]">NineCube Digital</span>
+              <span className="mt-0.5 nc-brand-sub font-medium uppercase tracking-[0.16em] text-[#8E8780]">
+                Enablement Â· CMP Â· Club
+              </span>
+            </span>
+          </a>
+
+          <nav className="hidden items-center gap-6 nc-nav text-[#55514F] xl:flex" ref={navRef}>
+            <a href="#solutions" className="nc-transition hover:text-[#1E1B1C]">Solutions</a>
+            <a href="#platform" className="nc-transition hover:text-[#1E1B1C]">Platform</a>
+            <a href="#demo" className="nc-transition hover:text-[#1E1B1C]">Live demo</a>
+            <a href="#club" className="nc-transition hover:text-[#1E1B1C]">Merchant Club</a>
+            <a href="#plans" className="nc-transition hover:text-[#1E1B1C]">Plans</a>
+          </nav>
+
+          <div className="hidden items-center gap-2 xl:flex">
+            <CurrencyPicker id="nav-currency" value={currency} onChange={setCurrency} />
+            <button
+              type="button"
+              onClick={onGoLogin}
+              aria-label="Sign in or switch roles"
+              className="nc-transition nc-icon-btn flex items-center justify-center rounded-lg text-[#55514F] hover:bg-[#EAE5DC]/70 hover:text-[#1E1B1C]"
+            >
+              <User className="h-4 w-4" strokeWidth={1.6} />
+            </button>
+            <button
+              type="button"
+              onClick={onGoLogin}
+              className="nc-transition nc-nav-control rounded-lg px-3 nc-btn-label font-medium text-[#55514F] hover:bg-[#EAE5DC]/70 hover:text-[#1E1B1C]"
+            >
+              Sign in
+            </button>
+            <a
+              href="#contact"
+              className="nc-neu-accent nc-transition inline-flex nc-nav-control items-center whitespace-nowrap rounded-lg px-4 nc-btn-label font-semibold text-[#1E1B1C]"
+            >
+              Book a walkthrough
+            </a>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Toggle menu"
+            aria-expanded={mobileMenu}
+            onClick={() => setMobileMenu(!mobileMenu)}
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E3E0DB] bg-white xl:hidden"
+          >
+            {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+
+        {mobileMenu && (
+          <div className="border-t border-[#E3E0DB] bg-white px-5 py-4 xl:hidden">
+            <div className="flex flex-col gap-1">
+              <a href="#solutions" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Solutions</a>
+              <a href="#platform" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Platform</a>
+              <a href="#demo" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Live demo</a>
+              <a href="#club" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Merchant Club</a>
+              <a href="#plans" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Plans</a>
+              <a href="/shop/dhaka-thread" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center nc-body">Open demo storefront</a>
+              <div className="my-2 flex items-center gap-2 rounded-lg border border-[#E3E0DB] p-1">
+                <span className="pl-2 nc-text-xs text-[#8E8780]">Currency</span>
+                <CurrencyPicker id="mobile-currency" value={currency} onChange={setCurrency} />
+              </div>
+              <button type="button" onClick={onGoLogin} className="mt-1 nc-control-h rounded-lg border border-[#E3E0DB] bg-[#F7F5F2] font-medium">
+                Sign in &amp; switch roles
+              </button>
+              <a href="#contact" onClick={() => { setMobileMenu(false); }} className="flex nc-control-h items-center justify-center rounded-lg bg-[#F59626] font-semibold text-[#1E1B1C]">
+                Book a walkthrough
+              </a>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Hero */}
+      <section id="top" className="mx-auto nc-container px-5 pb-14 pt-10 lg:px-8 lg:pt-14">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-6 xl:col-span-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E3E0DB] bg-white/80 px-3 py-1.5 nc-text-xs font-semibold uppercase tracking-[0.14em] text-[#55514F]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59626]" />
+              International business enablement Â· CMP Â· B2B
+            </div>
+
+            <h1 className="font-display nc-h1 mt-5 text-[#1E1B1C]">
+              Run the whole business.
+              <br />
+              <span className="italic text-[#8A5A3B]">Record every number.</span>
+            </h1>
+
+            <p className="nc-lead mt-5 max-w-[48ch] text-[#55514F]">
+              NineCube unites your storefront, stock ledger, invoices, seven departments and executive cockpit â€” then connects you to a verified cross-border merchant network. Every sale, settlement and stock movement lands in one auditable ledger.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a
+                href="#contact"
+                className="nc-neu-accent nc-transition nc-btn-press inline-flex nc-control-h-lg items-center justify-center gap-2 rounded-xl px-5 nc-btn-label font-semibold text-[#1E1B1C]"
+              >
+                Book a walkthrough <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
+              </a>
+              <button
+                type="button"
+                onClick={onTrySandbox}
+                className="nc-neu-btn nc-transition nc-btn-press inline-flex nc-control-h-lg items-center justify-center rounded-xl px-5 nc-btn-label font-medium text-[#1E1B1C]"
+              >
+                Launch 24-hour sandbox
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 nc-body-sm text-[#55514F]">
+              <a href="/shop/dhaka-thread" className="inline-flex items-center gap-1 font-medium text-[#A85F00] hover:underline">
+                Explore a live storefront <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </a>
+              <span className="hidden h-3 w-px bg-[#D9D5D0] sm:block" />
+              <span className="flex items-center gap-1.5">
+                <BadgeCheck className="h-4 w-4 text-[#1E8A5C]" strokeWidth={1.6} /> 5 roles Â· 6 currencies Â· zero oversells
+              </span>
+            </div>
+
+            <dl className="mt-8 grid grid-cols-2 gap-x-4 gap-y-5 border-t border-[#E3E0DB] pt-6 nc-body-sm sm:grid-cols-4">
+              {[
+                { k: "8", v: "SaaS modules" },
+                { k: "14", v: "Services" },
+                { k: "7", v: "Departments" },
+                { k: "6", v: "Currencies" }
+              ].map((s) => (
+                <div key={s.v}>
+                  <dt className="font-display nc-stat leading-none text-[#1E1B1C]">{s.k}</dt>
+                  <dd className="mt-1 nc-text-xs uppercase tracking-[0.12em] text-[#8E8780]">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="lg:col-span-6 xl:col-span-7">
+            <div className="relative overflow-hidden rounded-[26px] bg-[#EAE5DC] shadow-[0_30px_70px_-30px_rgba(30,27,28,0.35)]">
+              <img
+                src="/images/hero-lifestyle.jpg"
+                alt="A merchant operating a NineCube-powered storefront in Dhaka"
+                className="aspect-[5/6] w-full object-cover object-center sm:aspect-[6/5] lg:aspect-[6/5] lg:max-h-[640px] xl:max-h-[700px]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#141112]/75 via-[#141112]/10 to-transparent" />
+
+              <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-2 rounded-full bg-white/92 px-3 py-1.5 nc-text-xs font-semibold text-[#1E1B1C] shadow-sm backdrop-blur">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1E8A5C] opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1E8A5C]" />
+                  </span>
+                  Live demo tenant Â· Dhaka Thread &amp; Co.
+                </span>
+                <span className="rounded-full bg-[#141112]/75 px-3 py-1.5 nc-text-xs font-medium text-[#F3EFEA] backdrop-blur">
+                  Verified NineCube storefront
+                </span>
+              </div>
+
+              <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-[#141112]/88 nc-card-sm text-[#F3EFEA] shadow-lg backdrop-blur">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="nc-eyebrow text-[#F59626]">
+                    CMP preview Â· owner&apos;s overview
+                  </span>
+                  <span className="font-mono-num nc-text-xs text-[#4CC38A]">â— Live SQL</span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {[
+                    { label: "Revenue Â· 30d", value: formatMoney(4812400, currency) },
+                    { label: "Orders", value: "3,146" },
+                    { label: "Avg order value", value: formatMoney(1529, currency) },
+                    { label: "Net margin", value: "26.4%" }
+                  ].map((k) => (
+                    <div key={k.label} className="nc-neu-dark-card rounded-lg p-2.5">
+                      <div className="nc-text-xs text-[#8E8780]">{k.label}</div>
+                      <div className="font-mono-num mt-1 nc-body font-medium text-[#F3EFEA]">{k.value}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2">
+                  <span className="nc-text-xs text-[#B5AEA7]">12-week revenue trend</span>
+                  <svg viewBox="0 0 220 36" className="h-8 w-[52%]" role="img" aria-label="Twelve week revenue trend">
+                    <polyline
+                      fill="none"
+                      stroke="#F59626"
+                      strokeWidth="2"
+                      strokeLinejoin="round"
+                      points="4,30 24,27 44,26 64,22 84,24 104,18 124,15 144,16 164,10 184,7 204,5 216,2"
+                    />
+                    <circle cx="216" cy="2" r="2.6" fill="#F59626" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Partner strip */}
+      <section className="border-y border-[#E3E0DB] bg-white/55">
+        <div className="mx-auto flex nc-container flex-col items-center gap-4 px-5 py-5 xl:flex-row xl:justify-between lg:px-8">
+          <span className="nc-eyebrow text-[#8E8780]">Payments &amp; logistics partners</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 nc-body-sm font-semibold tracking-[0.06em] text-[#55514F]">
+            <span>SSLCOMMERZ</span>
+            <span>STRIPE</span>
+            <span>bKash</span>
+            <span>STEADFAST</span>
+            <span>WOOCOMMERCE</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Solutions */}
+      <section id="solutions" className="mx-auto nc-container nc-section lg:px-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">8 SaaS modules</div>
+            <h2 className="font-display nc-h2 mt-2">Full-featured platform</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              NineCube includes eight core SaaS modules that cover every aspect of B2B commerce â€” from inventory and invoicing to analytics and customer management.
+            </p>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">14 done-for-you services</div>
+            <h2 className="font-display nc-h2 mt-2">Professional services</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              Our expert team helps you implement, integrate, and optimize NineCube for your specific business needs.
+            </p>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">4-layer CMP</div>
+            <h2 className="font-display nc-h2 mt-2">Commerce management platform</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              A 4-layer platform for stock, invoices, departments and connectors â€” with full audit trails and role-based access control.
+            </p>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">Merchant Club</div>
+            <h2 className="font-display nc-h2 mt-2">B2B network</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              A members-only B2B network connecting verified manufacturers, suppliers, distributors, importers/exporters and service providers.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Demo */}
+      <section id="demo" className="mx-auto nc-container nc-section lg:px-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">Dhaka Thread &amp; Co.</div>
+            <h2 className="font-display nc-h2 mt-2">Live demo storefront</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              A verified B2B storefront running on NineCube, demonstrating all features with real product data and inventory.
+            </p>
+            <a href="/shop/dhaka-thread" className="mt-3 inline-flex nc-nav-control items-center justify-center rounded-lg px-3 nc-btn-label font-medium text-[#1E1B1C]">
+              Open the shop
+            </a>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">5-role RBAC</div>
+            <h2 className="font-display nc-h2 mt-2">Role-based access</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              Five distinct roles (Owner, Staff, Inventory, Customer, Guest) with granular permissions for data access and actions.
+            </p>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">6 currencies</div>
+            <h2 className="font-display nc-h2 mt-2">Multi-currency support</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              Six currencies (BDT, USD, AED, GBP, EUR, SGD) with automatic conversion and regional pricing.
+            </p>
+          </div>
+          <div className="border-y border-[#E3E0DB] bg-[#EDE8DF]/70 nc-section px-5 pb-10">
+            <div className="nc-eyebrow text-[#A85F00]">24-hour sandbox</div>
+            <h2 className="font-display nc-h2 mt-2">Sandbox environment</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              24-hour free sandbox to test NineCube before committing â€” connect your storefront and explore all features.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Platform */}
+      <section id="platform" className="mx-auto nc-container nc-section lg:px-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="nc-eyebrow text-[#A85F00]">Commerce flow</div>
+            <h2 className="font-display nc-h2 mt-2">End-to-end commerce</h2>
+            <p className="nc-lead mt-3 text-[#55514F]">
+              NineCube orchestrates your entire commerce workflow â€” from product catalog and inventory management to order processing and invoicing.
+            </p>
+            <div className="mt-6 space-y-2.5 nc-body-sm text-[#55514F]">
+              <div className="flex items-center gap-2"><CalendarCheck className="h-4 w-4 text-[#1E8A5C]" />  Order management & fulfillment</div>
+              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-[#1E8A5C]" />  SSLCommerz, Stripe & bKash integration</div>
+              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-[#1E8A5C]" />  Automated invoicing & delivery notes</div>
+              <div className="flex items-center gap-2"><Check className="h-4 w-4 text-[#1E8A5C]" />  Real-time stock level updates</div>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <div className="relative overflow-hidden rounded-[26px] bg-[#EAE5DC] shadow-[0_30px_70px_-30px_rgba(30,27,28,0.35)]">
+              <img
+                src="/images/platform-illustration.jpg"
+                alt="NineCube commerce platform illustration"
+                className="aspect-[4/3] w-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#141112]/70 via-transparent to-transparent" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Club */}
+      <section id="club" className="mx-auto nc-container nc-section lg:px-8 text-[#F3EFEA]">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14 lg:px-8">
+          <div className="lg:col-span-6">
+            <div className="nc-eyebrow text-[#F59626]">Pillar 4 Â· Merchant Club</div>
+            <h2 className="font-display nc-h2 mt-2">
+              Trade beyond your own four walls.
+            </h2>
+            <p className="nc-lead mt-4 text-[#B5AEA7]">
+              A members-only B2B network connecting verified manufacturers, suppliers, distributors, importers/exporters and service providers â€” with market intelligence briefs and cross-border sourcing introductions.
+            </p>
+            <div className="mt-6 flex flex-wrap items-end gap-6">
+              <div>
+                <div className="font-mono-num nc-price font-semibold text-[#F3EFEA]">
+                  {formatMoney(2500, currency)}

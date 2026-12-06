@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#231F20">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Nine-Cube | Merchant Workspace</title>
+<style>
+:root{
+  --orange:#F59626;--orange-d:#D97E0F;--orange-t:#A85F00;--orange-bg:#FFF3E3;
+  --ink:#231F20;--ink2:#2E2A2B;--gray:#87888A;--muted:#6B6C6E;
+  --bg:#F6F5F3;--white:#fff;--line:#E9E6E2;
+  --green:#1E8A5C;--green-bg:#E6F5ED;--red:#C24444;--red-bg:#FCEBEB;
+  --radius:14px;--shadow:0 6px 24px rgba(35,31,32,.07)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",Inter,system-ui,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h1,h2,h3,h4,p{margin-top:0}
+h1{font-size:28px;line-height:1.2;margin-bottom:8px;letter-spacing:-.5px}
+h2{font-size:21px;margin-bottom:8px;letter-spacing:-.3px}
+h3{font-size:16px;margin-bottom:6px}
+p{margin-bottom:12px}
+ul{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+:focus-visible{outline:3px solid #F5962680;outline-offset:2px}
+
+/* Buttons & forms */
+.btn{border:1px solid #D9D5D0;background:#fff;padding:11px 16px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.2s;font-size:14px}
+.btn:hover{border-color:var(--orange);background:#FFFAF3}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+.btn.primary:hover{background:var(--orange-d);border-color:var(--orange-d);transform:translateY(-1px);box-shadow:0 8px 18px rgba(245,150,38,.3)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.field label{font-weight:700;font-size:13px}
+.field input,.field select,.field textarea,.control{width:100%;border:1.5px solid #DDD9D4;background:#fff;padding:12px 13px;border-radius:10px}
+.field input:focus,.field select:focus,.field textarea:focus,.control:focus{border-color:var(--orange);outline:none;box-shadow:0 0 0 3px rgba(245,150,38,.15)}
+.field textarea{resize:vertical;min-height:95px}
+.field .help{font-size:12px;color:var(--muted)}
+
+/* Layout bits */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);min-width:0}
+.card.flat{box-shadow:none}
+.grid{display:grid;gap:16px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:12px}
+.section{margin-bottom:26px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#EFEDEA;color:#5B5C5E;font-size:11.5px;font-weight:700;white-space:nowrap}
+.pill.orange{background:var(--orange-bg);color:var(--orange-t)}
+.pill.green{background:var(--green-bg);color:var(--green)}
+.pill.red{background:var(--red-bg);color:var(--red)}
+.pill.dark{background:var(--ink);color:#fff}
+.iconbox{width:44px;height:44px;display:grid;place-items:center;background:var(--orange-bg);border-radius:12px;font-size:22px;flex-shrink:0}
+.metric{font-size:27px;font-weight:800;letter-spacing:-.8px;margin:6px 0 2px}
+.metric-label{color:var(--muted);font-size:13px}
+.price{font-size:20px;font-weight:800}
+.price span{font-size:12.5px;font-weight:500;color:var(--muted)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;background:#FAF9F7}
+td.right,th.right{text-align:right}
+.progress{height:9px;background:#EEEAE5;border-radius:10px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--orange);border-radius:10px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.progress.green span{background:var(--green)}.progress.red span{background:var(--red)}
+.status{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:#EFEDEA;color:#5B5C5E}
+.status.good{background:var(--green-bg);color:var(--green)}
+.status.warn{background:var(--orange-bg);color:var(--orange-t)}
+.status.bad{background:var(--red-bg);color:var(--red)}
+select.inline{border:1.5px solid #DDD9D4;border-radius:8px;padding:6px 8px;font-size:12.5px;background:#fff}
+
+/* Plain-words help */
+.plain{display:flex;gap:12px;align-items:flex-start;background:#FFF9EF;border:1px solid #F6DDB5;border-radius:12px;padding:13px 15px;margin-bottom:22px}
+.plain .bulb{font-size:20px;line-height:1.2}
+.plain p{margin:0;font-size:14px;color:#5B4520}
+.plain button{margin-left:auto;border:0;background:transparent;color:var(--orange-t);font-weight:700;font-size:12.5px;white-space:nowrap}
+.notice{background:#F3F1EE;border:1px solid var(--line);padding:11px 14px;border-radius:10px;color:#5B5C5E;font-size:13px}
+.action-panel{border-left:4px solid var(--orange);padding:11px 14px;background:#FFFAF3;border-radius:0 10px 10px 0;margin:10px 0}
+.tip{border-bottom:1.5px dotted var(--orange);cursor:help;position:relative}
+.tip::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) scale(.96);width:max-content;max-width:240px;background:var(--ink);color:#fff;padding:9px 11px;border-radius:9px;font-size:12.5px;font-weight:500;line-height:1.45;opacity:0;pointer-events:none;transition:.15s;z-index:60;text-align:left}
+.tip:hover::after,.tip:focus::after{opacity:1;transform:translateX(-50%) scale(1)}
+
+/* Top bar & nav */
+.topbar{height:68px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:16px;border-bottom:3px solid var(--orange);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:11px}
+.logo svg{width:38px;height:39px;flex-shrink:0}
+.logo b{display:block;font-size:15px;letter-spacing:-.2px;line-height:1.1}
+.logo b .n{color:var(--orange)}
+.logo small{display:block;font-size:10px;letter-spacing:2.2px;color:#B5B1AE;text-transform:uppercase;margin-top:3px}
+.topbar .btn{background:transparent;border-color:#5A5557;color:#fff}
+.topbar .btn:hover{border-color:var(--orange);background:#3A3536}
+.app{display:flex;min-height:calc(100vh - 71px)}
+.sidebar{width:248px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:71px;height:calc(100vh - 71px);overflow-y:auto}
+.nav-label{font-size:11px;font-weight:800;letter-spacing:1px;color:#A09B96;padding:14px 11px 6px}
+.navbtn{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;padding:11px;border-radius:10px;text-align:left;color:#55514F;margin:2px 0;font-weight:650;font-size:14px}
+.navbtn:hover{background:#F6F2EC}
+.navbtn.active{background:var(--orange-bg);color:var(--orange-t)}
+.navbtn .nav-icon{width:24px;text-align:center;font-size:17px}
+.main{flex:1;min-width:0;padding:28px;max-width:1500px;margin:0 auto;width:100%;animation:fadeUp .35s ease}
+.pagehead{margin-bottom:22px}
+.pagehead p{color:var(--muted);margin-bottom:0;max-width:720px}
+.mobile-nav{display:none}
+
+/* Registration */
+#registration{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;background:#fff}
+.reg-left{background:var(--ink);color:#fff;padding:7vh 6vw;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.reg-left::before{content:"";position:absolute;width:520px;height:520px;border:1px solid rgba(245,150,38,.25);border-radius:50%;right:-200px;top:-180px}
+.reg-left::after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(245,150,38,.18);border-radius:50%;left:-120px;bottom:-100px}
+.reg-left>*{position:relative;z-index:2}
+.reg-left h1{font-size:clamp(32px,4vw,50px);max-width:540px;line-height:1.1;margin:34px 0 16px}
+.reg-left h1 em{font-style:normal;color:var(--orange)}
+.reg-left>div>p{max-width:470px;color:#D5D1CE;font-size:16px}
+.reg-points{display:grid;gap:16px;margin-top:30px}
+.reg-point{display:flex;gap:13px;align-items:flex-start}
+.reg-point i{width:30px;height:30px;border-radius:50%;background:var(--orange);color:var(--ink);display:grid;place-items:center;font-style:normal;font-weight:900;flex-shrink:0}
+.reg-point b{display:block}
+.reg-point span{color:#B9B5B2;font-size:14px}
+.reg-cube{width:120px;animation:float 6s ease-in-out infinite;--cube-dark:#3A3536}
+.reg-area{padding:40px 5vw;display:flex;align-items:center;justify-content:center}
+.reg-form{width:100%;max-width:480px}
+.steps{display:flex;align-items:center;gap:8px;margin:14px 0 22px}
+.steps .dot{width:30px;height:30px;border-radius:50%;background:#EEEAE5;color:var(--muted);display:grid;place-items:center;font-weight:800;font-size:13px;transition:.3s}
+.steps .dot.on{background:var(--orange);color:var(--ink)}
+.steps .dot.done{background:var(--green);color:#fff}
+.steps .bar{flex:1;height:3px;background:#EEEAE5;border-radius:3px;overflow:hidden}
+.steps .bar span{display:block;height:100%;width:0;background:var(--orange);transition:width .4s}
+.type-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}
+.type-tile{position:relative}
+.type-tile input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.type-tile span{display:flex;align-items:center;gap:9px;padding:12px;border:1.5px solid #DDD9D4;border-radius:11px;font-weight:650;font-size:13.5px;transition:.2s;background:#fff}
+.type-tile input:checked+span{border-color:var(--orange);background:var(--orange-bg);box-shadow:0 0 0 3px rgba(245,150,38,.15)}
+.type-tile input:focus-visible+span{outline:3px solid #F5962680}
+
+/* Modals, toast */
+.modal-backdrop{position:fixed;inset:0;background:rgba(35,31,32,.62);z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;animation:fade .2s}
+.modal{background:#fff;border-radius:18px;width:min(660px,100%);max-height:92vh;overflow-y:auto;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.3);animation:pop .25s ease}
+.modal.wide{width:min(880px,100%)}
+.modal-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;margin-bottom:16px}
+.close{border:0;background:#F0EDE9;border-radius:10px;width:36px;height:36px;font-size:20px;flex-shrink:0}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:20px}
+#toastRoot{position:fixed;right:18px;bottom:18px;z-index:120;max-width:380px}
+.toast{background:var(--ink);color:#fff;padding:13px 17px;border-radius:12px;border-left:5px solid var(--orange);box-shadow:0 12px 40px rgba(0,0,0,.25);animation:pop .25s ease;font-size:14px}
+
+/* Goals, solutions */
+.goal{display:flex;gap:13px;align-items:center;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:15px;transition:.2s;width:100%}
+.goal:hover{border-color:var(--orange);transform:translateY(-3px);box-shadow:var(--shadow)}
+.goal b{display:block;font-size:15px}
+.goal span.s{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid #DDD9D4;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:650}
+.chip:hover{border-color:var(--orange)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tabs{display:inline-flex;background:#EAE6E1;border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:0;background:transparent;padding:10px 18px;border-radius:9px;font-weight:700;font-size:14px;color:#55514F}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.solution-card{display:flex;flex-direction:column;gap:7px;transition:.25s;position:relative}
+.solution-card:hover{transform:translateY(-5px);border-color:#F4D2A5}
+.solution-card p{color:var(--muted);font-size:14px;flex:1;margin-bottom:4px}
+.solution-icon{font-size:28px}
+.rec{position:absolute;top:-10px;right:14px}
+.plan{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;position:relative}
+.plan.pop{border-color:var(--orange);background:#FFFCF7}
+
+/* Visuals */
+.ring{width:84px;height:84px;flex-shrink:0}
+.donut{width:150px;height:150px;flex-shrink:0}
+.chart{width:100%;height:auto}
+.chart rect{transform-box:fill-box;transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.legend{display:grid;gap:7px;font-size:13px;flex:1;min-width:150px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.legend b{margin-left:auto}
+.bar-row{display:grid;grid-template-columns:110px 1fr 90px;align-items:center;gap:10px;margin:13px 0;font-size:13.5px}
+.bar-track{height:11px;background:#EEEAE5;border-radius:9px;overflow:hidden}
+.bar-track span{height:100%;display:block;background:var(--orange);border-radius:9px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.verdict{border-radius:16px;padding:22px 24px;color:#fff;background:linear-gradient(120deg,#231F20,#3A3435);position:relative;overflow:hidden}
+.verdict::after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(245,150,38,.3);border-radius:50%;right:-70px;top:-100px}
+.verdict h2{color:#fff;font-size:24px;margin-bottom:6px;position:relative;z-index:2}
+.verdict p{color:#D9D5D2;margin:0;position:relative;z-index:2}
+.verdict .big{color:var(--orange)}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px;background:#FCFBFA}
+.kpi small{color:var(--muted);font-size:12.5px}
+.kpi strong{display:block;font-size:20px;margin:3px 0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.deptcard{text-align:left;cursor:pointer;transition:.2s;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:16px;display:block;width:100%}
+.deptcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.deptcard.on{border-color:var(--orange);background:#FFFCF7}
+.club-hero{background:linear-gradient(120deg,#231F20,#3C3536);color:#fff;border-radius:16px;padding:28px;position:relative;overflow:hidden}
+.club-hero::after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(245,150,38,.3);border-radius:50%;right:-80px;top:-120px}
+.club-hero>*{position:relative;z-index:2}
+.club-hero p{color:#D9D5D2;max-width:680px}
+.check-row{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
+.check-row input{margin-top:5px;accent-color:var(--orange);width:18px;height:18px}
+.chatbox{background:#FAF9F7;border:1px solid var(--line);border-radius:12px;padding:14px;min-height:230px;max-height:380px;overflow:auto}
+.chat-message{max-width:92%;padding:11px 13px;border-radius:12px;margin-bottom:10px;font-size:14px;white-space:pre-wrap;animation:pop .2s}
+.chat-message.bot{background:#fff;border:1px solid var(--line)}
+.chat-message.user{background:var(--ink);color:#fff;margin-left:auto}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tipbar{display:flex;gap:10px;align-items:center;font-size:13.5px;color:#5B4520;background:#FFF9EF;border:1px dashed #E8C98F;border-radius:12px;padding:11px 14px}
+.tipbar span#tipText{transition:opacity .3s}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+@media(max-width:1100px){
+ .grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sidebar{width:215px}.main{padding:22px}
+ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #registration{grid-template-columns:1fr}
+ .reg-left{padding:26px 24px}.reg-left h1{margin-top:22px;font-size:32px}
+ .reg-points,.reg-cube{display:none}
+ .reg-area{padding:28px 20px}
+ .app{display:block}.sidebar{display:none}
+ .main{padding:18px 14px 96px}
+ .topbar{height:62px;padding:0 14px}.logo small,#headerBusiness{display:none}
+ .grid.two,.grid.three,.grid.four,.kpi-grid{grid-template-columns:1fr}
+ .mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fff;border-top:1px solid var(--line);display:flex;overflow-x:auto;padding:6px;gap:3px}
+ .mobile-nav .navbtn{font-size:10.5px;min-width:78px;flex-direction:column;gap:2px;padding:7px 5px;text-align:center;margin:0;justify-content:center;align-items:center}
+ .bar-row{grid-template-columns:90px 1fr 70px}
+ .metric{font-size:24px}
+ .tip::after{max-width:190px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== PROFESSIONAL THEME + BILLING ===== */
+:root{--bg:#F4F3F1;--line:#E3E0DB;--radius:10px;--shadow:0 1px 2px rgba(35,31,32,.05),0 6px 18px rgba(35,31,32,.04)}
+body{font-family:"DM Sans","Segoe UI",system-ui,sans-serif;font-size:14.5px;-webkit-font-smoothing:antialiased}
+h1{font-size:24px;font-weight:700;letter-spacing:-.4px}
+h2{font-size:16.5px;font-weight:700;letter-spacing:-.2px}
+h3{font-size:14.5px;font-weight:700}
+.pagehead{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.btn{border-radius:8px;font-weight:600;font-size:13.5px;padding:9px 15px;box-shadow:0 1px 1px rgba(35,31,32,.04)}
+.btn:hover{background:#FAF8F5;border-color:#C9C3BB}
+.btn.primary{box-shadow:none}
+.btn.primary:hover{transform:none;box-shadow:none;background:var(--orange-d);border-color:var(--orange-d)}
+.btn.sm{padding:6px 11px;font-size:12.5px}
+.card{border-radius:10px;padding:20px;box-shadow:var(--shadow)}
+.pill,.status{border-radius:6px;font-weight:600}
+.pill{padding:3px 9px;font-size:11px}
+.iconbox{width:38px;height:38px;border-radius:9px;background:#F5F0E8;color:var(--orange-t);border:1px solid #EDE3D3}
+.solution-icon{width:40px;height:40px;display:grid;place-items:center;font-size:20px;background:#F5F0E8;border:1px solid #EDE3D3;border-radius:9px;color:var(--orange-t)}
+.ico{display:inline-flex;width:1.2em;height:1.2em;vertical-align:-.2em;flex-shrink:0}
+.ico svg{width:100%;height:100%}
+.iconbox .ico{width:19px;height:19px}
+.solution-icon .ico{width:21px;height:21px}
+.navbtn .nav-icon .ico{width:18px;height:18px}
+.topbar{height:62px;border-bottom:2px solid var(--orange);padding:0 28px}
+.sidebar{top:62px;height:calc(100vh - 62px);background:#FBFAF8;width:240px}
+.app{min-height:calc(100vh - 62px)}
+.navbtn{border-radius:8px;font-weight:600;font-size:13.5px;color:#5A5655}
+.navbtn:hover{background:#F1EEE9}
+.navbtn.active{background:#fff;color:var(--ink);box-shadow:inset 3px 0 0 var(--orange),0 1px 3px rgba(35,31,32,.08)}
+.navbtn.active .nav-icon{color:var(--orange-t)}
+.nav-label{font-size:10.5px;letter-spacing:1.5px}
+.metric{font-size:24px;font-weight:700;letter-spacing:-.6px}
+.metric-label{font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;font-weight:600}
+th{background:#F7F6F3;font-size:11px;letter-spacing:.6px;font-weight:700;border-bottom:1px solid #DDD9D3}
+td{padding:12px 10px}
+tbody tr:hover td{background:#FCFBF9}
+.plain{background:#F8F7F4;border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:8px;padding:12px 14px}
+.plain .bulb{color:var(--orange-t);font-size:18px}
+.plain p{color:#4B4846;font-size:13.5px}
+.tipbar{background:#F8F7F4;border:1px solid var(--line);color:#4B4846;border-radius:8px}
+.tipbar .ico{color:var(--orange-t)}
+.notice{background:#F8F7F4;border-radius:8px}
+.verdict{border-radius:10px}
+.solution-card:hover,.goal:hover,.deptcard:hover{transform:none;border-color:#CFC8BE;box-shadow:0 6px 22px rgba(35,31,32,.08)}
+.modal{border-radius:12px}
+.tabs{background:#ECE9E4;border-radius:9px}
+.tabs button{border-radius:7px;font-weight:600;font-size:13.5px}
+.chip{font-weight:600;font-size:12.5px;padding:6px 13px}
+.toast{border-radius:8px}
+.reg-point i{border-radius:6px}
+
+/* Billing */
+.grid.wide2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.pagehead h1{margin-bottom:6px}
+.li-head,.li-row{display:grid;grid-template-columns:1fr 84px 128px 36px;gap:8px;align-items:center}
+.li-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px}
+.li-row{margin-bottom:8px}
+.li-row .close{width:34px;height:34px}
+.invoice-doc{background:#fff;padding:34px;border:1px solid var(--line);border-radius:8px;font-size:13.5px}
+.inv-head{display:flex;justify-content:space-between;gap:20px;margin-bottom:24px;flex-wrap:wrap}
+.inv-title{font-size:24px;font-weight:700;letter-spacing:3px}
+.inv-meta{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;margin-bottom:22px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.inv-meta small{display:block;color:var(--muted);text-transform:uppercase;font-size:10.5px;letter-spacing:.8px;font-weight:700;margin-bottom:3px}
+.inv-total{margin-left:auto;width:min(330px,100%);margin-top:14px}
+.inv-total div{display:flex;justify-content:space-between;padding:5px 0}
+.inv-total .grand{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-size:17px;font-weight:700}
+.inv-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;white-space:pre-line}
+@media(max-width:1100px){.grid.wide2{grid-template-columns:1fr}}
+@media(max-width:760px){
+ .topbar{height:58px;padding:0 14px}
+ .inv-meta{grid-template-columns:1fr}
+ .invoice-doc{padding:20px}
+ .li-head,.li-row{grid-template-columns:1fr 64px 96px 34px}
+}
+@media print{
+ body *{visibility:hidden!important}
+ .invoice-doc,.invoice-doc *{visibility:visible!important}
+ .invoice-doc{position:absolute;left:0;top:0;width:100%;border:0;padding:0}
+ .modal-backdrop{background:none!important;position:static!important;padding:0!important}
+ .modal{max-height:none!important;overflow:visible!important;box-shadow:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Logo cube (redrawn from the Nine-Cube Digital logo) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cube" viewBox="0 0 400 410">
+ <path fill-rule="evenodd" fill="#F59626" d="M36 98 L200 14 L358 114 L350 298 L318 314 L320 150 L206 210 Z M120 96 L198 58 L274 104 L204 140 Z"/>
+ <path fill="var(--cube-dark,#231F20)" d="M36 120 L196 218 L196 396 L36 296 Z"/>
+ <path fill="var(--cube-dark,#231F20)" d="M210 232 L308 182 L308 340 L210 396 Z"/>
+</symbol></defs></svg>
+
+<!-- STEP 1: FREE SIGN-UP (always before the workspace) -->
+<section id="registration">
+  <div class="reg-left">
+    <div>
+      <div class="logo"><svg viewBox="0 0 400 410" style="--cube-dark:#4A4445"><use href="#cube"/></svg><div><b><span class="n">Nine</span>-Cube</b><small>Digital</small></div></div>
+      <h1>Run your business <em>simply.</em> Grow it <em>confidently.</em></h1>
+      <p>Everything you need to sell, manage and understand your business, all in one place, at your own pace.</p>
+      <div class="reg-points">
+        <div class="reg-point"><i>✓</i><div><b>Free to start</b><span>No card. No package. No payment.</span></div></div>
+        <div class="reg-point"><i>✓</i><div><b>You choose what you need</b><span>Look around first. Nothing is bought until you say yes.</span></div></div>
+        <div class="reg-point"><i>✓</i><div><b>Clear, plain answers</b><span>No technical words. Every page explains itself.</span></div></div>
+      </div>
+    </div>
+    <svg class="reg-cube" viewBox="0 0 400 410" aria-hidden="true"><use href="#cube"/></svg>
+  </div>
+
+  <div class="reg-area">
+    <form class="reg-form" id="registerForm" novalidate>
+      <span class="pill orange">FREE ACCOUNT</span>
+      <h2 style="margin-top:14px;font-size:27px">Create your account</h2>
+      <p class="muted">Two quick steps. It takes about a minute.</p>
+
+      <div class="steps" aria-hidden="true"><div class="dot on" id="dot1">1</div><div class="bar"><span id="stepBar"></span></div><div class="dot" id="dot2">2</div></div>
+
+      <div id="regStep1">
+        <div class="field"><label for="fullName">Your name</label><input id="fullName" name="fullName" required placeholder="e.g. Rahim Uddin" autocomplete="name"></div>
+        <div class="field"><label for="phone">Phone / WhatsApp number</label><input id="phone" name="phone" required placeholder="+880 1XXX XXXXXX" autocomplete="tel"></div>
+        <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" required placeholder="you@business.com" autocomplete="email"></div>
+        <div class="field"><label for="password">Choose a password</label>
+          <div style="position:relative"><input id="password" name="password" type="password" minlength="6" required placeholder="At least 6 characters" style="padding-right:70px" autocomplete="new-password">
+          <button type="button" class="btn sm" style="position:absolute;right:6px;top:6px;padding:6px 9px" onclick="togglePw()" id="pwBtn">Show</button></div>
+        </div>
+        <button type="button" class="btn primary block" onclick="regNext()">Next: about your business →</button>
+      </div>
+
+      <div id="regStep2" class="hidden">
+        <div class="field"><label for="businessName">Business name</label><input id="businessName" name="businessName" required placeholder="e.g. Rahim Fashion House" autocomplete="organization"></div>
+        <label style="font-weight:700;font-size:13px;display:block;margin-bottom:7px">What kind of business is it?</label>
+        <div class="type-grid" id="typeGrid"></div>
+        <div class="field"><label for="stage">Where are you right now?</label>
+          <select id="stage" name="stage"><option>Planning to start</option><option>Already selling</option><option>Growing an existing business</option><option>Managing multiple branches</option></select>
+        </div>
+        <div class="notice" style="margin-bottom:14px">✓ Free. You won't be asked to pick a plan or enter payment details.</div>
+        <div class="row" style="flex-wrap:nowrap"><button type="button" class="btn" onclick="regBack()">← Back</button><button class="btn primary" style="flex:1" type="submit">Create my free account →</button></div>
+      </div>
+
+      <hr>
+      <button type="button" class="btn block" onclick="tryDemo()">Explore with a sample business instead</button>
+      <p class="small muted" style="margin-top:12px">Demo notice: details are saved only in this browser. This is a prototype, not a real login system.</p>
+    </form>
+  </div>
+</section>
+
+<!-- WORKSPACE -->
+<section id="merchantApp" class="hidden">
+  <header class="topbar">
+    <div class="logo"><svg viewBox="0 0 400 410" style="--cube-dark:#4A4445"><use href="#cube"/></svg><div><b><span class="n">Nine</span>-Cube</b><small>Merchant Workspace</small></div></div>
+    <div class="row">
+      <span id="headerBusiness" class="small" style="color:#D5D1CE"></span>
+      <button class="btn sm" onclick="openHelp()">❓ Help</button>
+      <button class="btn sm" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="main"></main>
+  </div>
+  <nav class="mobile-nav" id="mobileNav"></nav>
+</section>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+"use strict";
+/* All data is illustrative. Nothing here connects to live systems or takes payments. */
+
+/* ---------- DATA ---------- */
+const SaaS=[
+{id:"store",cat:"sell",icon:"🛍️",name:"Online Shop",alt:"E-commerce Store Platform",type:"Selling",price:"৳5,000",unit:"/month",model:"Monthly subscription",desc:"Your own online shop. Customers browse, order and pay, and you manage everything from one screen.",who:"Shops, fashion brands and anyone who wants to sell online.",features:["Online shop customers can visit","Add and organise your products","See and manage orders","Customer order history","Simple sales summary"],plans:[
+ {name:"Starter",price:5000,features:["Up to 100 products","Your online shop","Basic order tracking","Sales summary","Email help"]},
+ {name:"Growth",price:9500,features:["Up to 1,000 products","Customise how your shop looks","Offers and discounts","Customer records","Priority help"]},
+ {name:"Business",price:15000,features:["Very large product list","Add team members","Detailed sales reports","Custom workflow setup","Priority setup help"]}],
+ note:"Indicative demo pricing. Final features and prices are confirmed before you pay."},
+{id:"website",cat:"sell",icon:"🌐",name:"Business Website",alt:"Hosted Business Website",type:"Website",price:"৳2,500",unit:"/month",model:"Monthly subscription",desc:"A professional website that tells people who you are, what you offer and how to reach you.",who:"Businesses that want to look professional online without a big project.",features:["We look after the hosting","Looks good on phones","Pages about your business","Contact / enquiry form","Basic visitor report"],note:"Want something fully custom? See 'Custom-Built Website or Shop' under Done-for-you services."},
+{id:"inventory",cat:"stock",icon:"📦",name:"Stock Tracker",alt:"Inventory Management",type:"Stock",price:"৳3,000",unit:"/month",model:"Monthly subscription",desc:"Always know what you have in stock, what's running low and where your stock went.",who:"Shops, wholesalers and anyone who sells physical products.",features:["Record every product and quantity","Log stock coming in and going out","Alerts when stock is low","Total value of your stock","Simple stock reports","History of every change"],note:"Multiple warehouses or batch tracking may need a premium setup."},
+{id:"crm",cat:"customers",icon:"👥",name:"Customer List & Follow-ups",alt:"CRM",type:"Customers",price:"৳2,500",unit:"/month",model:"Monthly subscription",desc:"Keep all your customers and enquiries in one list, with reminders so nobody is forgotten.",who:"Sales teams and businesses with repeat customers.",features:["Customer profiles","Enquiry records","Follow-up reminders","Simple sales pipeline","Notes on each customer"],note:"Indicative demo pricing."},
+{id:"orders",cat:"sell",icon:"🧾",name:"Sales & Orders Tracker",alt:"Orders & Sales Management",type:"Selling",price:"৳2,000",unit:"/month",model:"Monthly subscription",desc:"Write down every sale and order, see its status, and know how much you sold today.",who:"Retail, wholesale and service businesses.",features:["Sales and order records","Order status","Daily sales summary","Returns and cancellations","Download sales data"],note:"Connecting a cash register or marketplace may need setup."},
+{id:"businesscore",cat:"team",icon:"⚙️",name:"Team & Task Manager",alt:"Business Management Core",type:"Team",price:"৳4,500",unit:"/month",model:"Monthly subscription",desc:"Give everyone clear jobs, see what's done and what's stuck, department by department.",who:"Owners who want to see what their team is doing.",features:["A space for each department","Who is doing what","Business activity tracking","Team roles","Simple summaries"],note:"This is not a full ERP system."},
+{id:"support",cat:"customers",icon:"💬",name:"Customer Help Desk",alt:"Customer Support Desk",type:"Customers",price:"৳2,000",unit:"/month",model:"Monthly subscription",desc:"Keep every customer question and complaint in one place until it's solved.",who:"Businesses that get lots of customer questions.",features:["Record each request","See what's open or solved","Assign to a team member","Notes on the solution","Response summary"],note:"Linking WhatsApp or Messenger is set up separately."},
+{id:"reports",cat:"money",icon:"📊",name:"Owner's Dashboard",alt:"Reporting & CEO Dashboard",type:"Reports",price:"৳2,500",unit:"/month",model:"Monthly subscription",desc:"One screen that shows how your business is doing: sales, money owed and team results.",who:"Owners who want the big picture without reading long reports.",features:["Key numbers at a glance","Sales trend","Team results","Money customers owe you","Simple management reports"],note:"Sample data only in this prototype."}
+];
+const Custom=[
+{id:"strategy",cat:"grow",icon:"🧭",name:"Business Growth Plan",alt:"Strategy & Digital Roadmap",model:"One-time project",price:"Request a quote",desc:"We look at your business and give you a clear, step-by-step plan for going digital.",features:["Understand your needs","Find your best opportunities","Step-by-step plan","Tool recommendations"]},
+{id:"brand",cat:"grow",icon:"✳️",name:"Brand & Logo Design",alt:"Brand Strategy & Identity",model:"One-time project",price:"From ৳20,000",desc:"A clear name story, logo and look that makes your business memorable.",features:["Brand positioning","Logo and colours","Brand guide","Key marketing designs"]},
+{id:"catalogue",cat:"sell",icon:"📸",name:"Product Photos & Descriptions",alt:"Product Catalogue & Content",model:"Project or monthly",price:"Request a quote",desc:"We prepare your product details, descriptions and pictures so they're ready to sell online.",features:["Organise product details","Write descriptions","Content plan","Photo or graphic options"]},
+{id:"marketing",cat:"grow",icon:"📣",name:"Online Ads & Campaigns",alt:"Digital Marketing",model:"Monthly service",price:"From ৳10,000/month",desc:"We plan and run online campaigns that bring you new customers.",features:["Campaign plan","Creative work","Results tracking","Monthly report"],note:"Money spent on ads is separate."},
+{id:"social",cat:"grow",icon:"📱",name:"Social Media Handling",alt:"Social Media Management",model:"Monthly service",price:"Request a quote",desc:"We plan, write and post your social media content so you don't have to.",features:["Content calendar","Posts and designs","Publishing","Monthly report"]},
+{id:"seo",cat:"grow",icon:"🔎",name:"Get Found on Google",alt:"SEO & Website Growth",model:"Project or monthly",price:"Request a quote",desc:"We improve your website so more people find you when they search.",features:["Website review","Keyword plan","Page improvements","Progress report"]},
+{id:"marketplace",cat:"sell",icon:"🏪",name:"Sell on Online Marketplaces",alt:"Marketplace Setup & Management",model:"Setup + monthly",price:"Request a quote",desc:"We set up and manage your products on the big online marketplaces.",features:["Check you're ready","Add your products","Order workflow","Ongoing account help"]},
+{id:"integration",cat:"sell",icon:"🔗",name:"Connect Payments & Delivery",alt:"Payment & Delivery Integration",model:"Setup project",price:"Request a quote",desc:"We connect your shop to payment and courier services so orders flow smoothly.",features:["Understand your needs","Choose providers","Set up connection","Test and handover"],note:"Provider availability and fees are confirmed first."},
+{id:"software",cat:"team",icon:"🧩",name:"Custom Software & Automation",alt:"Custom Software & Workflow Automation",model:"One-time project",price:"Request a quote",desc:"Software made for the way your business works, so repeated work happens automatically.",features:["Study your workflow","Design the solution","Build it","Test and document"]},
+{id:"erp",cat:"team",icon:"🏗️",name:"Connect Your Business Systems",alt:"ERP & Industry System Integration",model:"One-time project",price:"Request a quote",desc:"Link the different systems in your business so information flows between them.",features:["Map your processes","Plan connections","Design data flow","Build and support"]},
+{id:"training",cat:"team",icon:"🎓",name:"Staff Training",alt:"Training & Adoption",model:"Workshop or project",price:"Request a quote",desc:"We teach your team how to use new tools so they actually use them.",features:["Training by role","Written guides","Practice sessions","Follow-up"]},
+{id:"consulting",cat:"team",icon:"🤝",name:"Fix My Business Process",alt:"Business Process Consulting",model:"Consultation or project",price:"Request a quote",desc:"We find what is slowing your business down and suggest practical fixes.",features:["Review how you work now","Find the problems","Recommend improvements","Set priorities"]},
+{id:"customweb",cat:"sell",icon:"💻",name:"Custom-Built Website or Shop",alt:"Custom Website / E-commerce Build",model:"One-time project",price:"From ৳20,000",desc:"A website or shop designed and built just for you, beyond a standard package.",features:["Agree what you need","Custom design and build","Extra connections scoped","Testing and handover"],note:"Final price depends on features, content and complexity."},
+{id:"accountingpro",cat:"money",icon:"📚",name:"Full Accounting (Advanced)",alt:"Advanced Accounting & Finance",model:"Premium",price:"Premium quote",desc:"For businesses that need proper accounting books, beyond simple money summaries.",features:["Full list of accounts","Journals and ledgers","Money owed and owing controls","Tax setup where applicable","Bank matching","Full financial statements"],note:"Scope and requirements are confirmed with you first."}
+];
+const departments=[
+{id:"sales",icon:"📈",name:"Sales",summary:"Finding customers and closing sales"},
+{id:"operations",icon:"⚙️",name:"Operations",summary:"Day-to-day work and delivery"},
+{id:"inventory",icon:"📦",name:"Stock",summary:"What you have and where it goes"},
+{id:"finance",icon:"💰",name:"Money",summary:"Spending, cash and reports"},
+{id:"marketing",icon:"📣",name:"Marketing",summary:"Adverts, content and growth"},
+{id:"support",icon:"💬",name:"Customer Help",summary:"Questions, complaints and feedback"},
+{id:"team",icon:"👥",name:"People",summary:"Staff, training and responsibilities"}
+];
+/* KPI: [label, actual, target, lowerIsBetter] */
+const profiles={
+sales:{budget:250000,spent:168000,projects:2,kpis:[["New promising customers",42,50],["Visitors who buy (%)",18,20],["Sales this month (৳)",640000,700000]]},
+operations:{budget:300000,spent:214000,projects:3,kpis:[["Orders delivered on time (%)",92,95],["Tasks finished (%)",76,85],["Open problems",8,5,true]]},
+inventory:{budget:180000,spent:126000,projects:1,kpis:[["Stock count is correct (%)",96,98],["Products running low",8,4,true],["Times stock sells out per year",4.2,5]]},
+finance:{budget:150000,spent:97000,projects:2,kpis:[["Expenses written down (%)",100,100],["Customer payments collected (%)",72,85],["Books match the bank (%)",88,100]]},
+marketing:{budget:220000,spent:154000,projects:2,kpis:[["People reached",82000,100000],["Customer enquiries",118,140],["Cost per enquiry (৳)",420,350,true]]},
+support:{budget:120000,spent:74000,projects:1,kpis:[["Requests solved (%)",91,95],["Hours to first reply",2.4,2,true],["Happy customers (%)",89,92]]},
+team:{budget:160000,spent:102000,projects:1,kpis:[["Training completed (%)",78,90],["Staff attendance (%)",96,98],["Open job positions",2,1,true]]}
+};
+const typeList=[["🛍️","Shop / E-commerce","Retail / E-commerce"],["👗","Fashion / Lifestyle","Fashion / Lifestyle"],["📦","Wholesale / Distribution","Wholesale / Distribution"],["🍽️","Food / Restaurant","Food / Restaurant"],["🏥","Healthcare","Healthcare"],["💼","Professional Services","Professional Services"],["🏭","Manufacturing","Manufacturing"],["🚀","Startup / Other","Startup / Other"]];
+const recommend={"Retail / E-commerce":["store","inventory","orders"],"Fashion / Lifestyle":["store","catalogue","brand"],"Wholesale / Distribution":["inventory","orders","crm"],"Food / Restaurant":["orders","crm","support"],"Healthcare":["crm","support","businesscore"],"Professional Services":["crm","website","reports"],"Manufacturing":["inventory","businesscore","reports"],"Startup / Other":["website","strategy","businesscore"]};
+const goals=[
+{icon:"🛍️",t:"Sell online",s:"Open an online shop",cat:"sell"},
+{icon:"📦",t:"Track my stock",s:"Know what you have",cat:"stock"},
+{icon:"💰",t:"See my profit",s:"Money in vs. money out",go:"finance"},
+{icon:"👥",t:"Keep customers happy",s:"Lists, reminders, help",cat:"customers"},
+{icon:"📣",t:"Get more customers",s:"Marketing and branding",cat:"grow",tab:"custom"},
+{icon:"🤝",t:"Find suppliers & partners",s:"Join the Merchant Club",go:"club"},
+{icon:"🧾",t:"Send an invoice",s:"Bill a customer",go:"billing"},
+{icon:"👥",t:"Manage my teams",s:"Budgets and projects",go:"departments"},
+{icon:"✨",t:"Ask the Guide",s:"Plain-language help",go:"assistant"}
+];
+const tips=["You can look at everything for free. Nothing is bought until you confirm.","Write down every expense, even small ones. It shows your real profit.","Money customers owe you is not the same as money in your bank.","Running low on stock? Check the Stock Tracker before you run out.","Not sure where to start? Ask the Guide. It suggests tools in plain words.","Give each team a budget. You'll quickly see who is overspending.","Send invoices from Billing & Invoices. Paid invoices update your profit automatically."];
+const glossary=[["Profit","What is left after you subtract your costs from your sales."],["Margin","How much of every ৳100 you sell is kept as profit."],["Money customers owe you","Sales you've made but haven't been paid for yet (also called receivables)."],["Stock","The products you have ready to sell."],["Budget","The amount a team is allowed to spend."],["Subscription","A small payment each month to use an online tool. Stop anytime."],["Results & goals (KPIs)","Numbers that show whether a team is doing well compared to its target."],["Product code (SKU)","A short code you give each product so it's easy to find."],["Bank matching","Checking your records match your bank statement."],["Cross-border trade","Buying or selling to people in other countries."]];
+const demoProducts=[{name:"Leather Tote Bag",sku:"AL-101",price:4500,qty:18},{name:"Classic Wallet",sku:"AL-102",price:1800,qty:32},{name:"Crossbody Bag",sku:"AL-103",price:3200,qty:9}];
+const demoOrders=[{id:"NC-1022",customer:"Sample Customer",status:"Pending",amount:1800},{id:"NC-1023",customer:"Sample Customer",status:"Delivered",amount:3200},{id:"NC-1024",customer:"Sample Customer",status:"Processing",amount:4500}];
+const PROJECT_STATUS=["Planned","In progress","Needs attention","Delayed","Done"];
+const ORDER_STATUS=["Sent","In progress","Stuck","Done"];
+const COLORS=["#F59626","#231F20","#87888A","#D97E0F","#5C5657","#F6C27A","#B8B4B0"];
+
+/* ---------- STATE & HELPERS ---------- */
+let state={user:null,page:"home",solTab:"saas",solCat:"all",solQuery:"",department:"sales",chosenSolution:null,chosenPlan:null,
+ aiHistory:[],aiSuggestions:[],activation:{},customRequests:[],purchases:[],expenses:[],income:[],stock:[],orders:[],projects:[],
+ executiveOrders:[],kpiOverrides:{},clubApplication:null,dismissed:{},tourDone:false,toastTimer:null,tipTimer:null,tipIndex:0};
+const $=id=>document.getElementById(id);
+const money=n=>"৳"+Number(n||0).toLocaleString("en-BD");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const getSolution=id=>[...SaaS,...Custom].find(s=>s.id===id);
+const isSaaS=id=>SaaS.some(s=>s.id===id);
+const fmtDate=d=>new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+const tip=(word,text)=>`<span class="tip" tabindex="0" data-tip="${esc(text)}">${word}</span>`;
+const SAVE_KEYS=["purchases","customRequests","activation","expenses","income","stock","orders","projects","executiveOrders","kpiOverrides","clubApplication","dismissed","tourDone","invoices","billing","billSeeded"];
+
+function toast(msg){
+ const r=$("toastRoot");r.innerHTML=`<div class="toast">${esc(msg)}</div>`;
+ clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>r.innerHTML="",3400);
+}
+function persist(){try{const o={};SAVE_KEYS.forEach(k=>o[k]=state[k]);localStorage.setItem("nc2_state",JSON.stringify(o))}catch(e){}}
+function loadSaved(){
+ try{
+  const u=localStorage.getItem("nc2_user");if(u)state.user=JSON.parse(u);
+  const s=localStorage.getItem("nc2_state");if(s){const d=JSON.parse(s);SAVE_KEYS.forEach(k=>{if(d[k]!==undefined)state[k]=d[k]})}
+ }catch(e){console.warn("Saved demo data could not be loaded",e)}
+}
+
+/* ---------- SIGN-UP ---------- */
+$("typeGrid").innerHTML=typeList.map((t,i)=>`<label class="type-tile"><input type="radio" name="businessType" value="${esc(t[2])}" ${i===0?"required":""}><span><b style="font-size:20px">${t[0]}</b> ${t[1]}</span></label>`).join("");
+function togglePw(){const p=$("password"),b=$("pwBtn");const show=p.type==="password";p.type=show?"text":"password";b.textContent=show?"Hide":"Show"}
+function regNext(){
+ const fields=["fullName","phone","email","password"].map($);
+ for(const f of fields){if(!f.checkValidity()){f.reportValidity();return}}
+ $("regStep1").classList.add("hidden");$("regStep2").classList.remove("hidden");
+ $("dot1").className="dot done";$("dot1").textContent="✓";$("dot2").className="dot on";$("stepBar").style.width="100%";
+ $("businessName").focus();
+}
+function regBack(){
+ $("regStep2").classList.add("hidden");$("regStep1").classList.remove("hidden");
+ $("dot1").className="dot on";$("dot1").textContent="1";$("dot2").className="dot";$("stepBar").style.width="0";
+}
+$("registerForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const f=new FormData(e.target);
+ if(!f.get("businessType")){toast("Please choose the kind of business you run.");return}
+ if(!$("businessName").value.trim()){$("businessName").reportValidity();return}
+ startSession({fullName:String(f.get("fullName")).trim(),businessName:String(f.get("businessName")).trim(),email:String(f.get("email")).trim(),phone:String(f.get("phone")).trim(),businessType:f.get("businessType"),stage:f.get("stage"),registeredAt:new Date().toISOString()});
+});
+function tryDemo(){startSession({fullName:"Sample Owner",businessName:"Sample Business Ltd.",email:"owner@sample.com",phone:"+880 1000 000000",businessType:"Retail / E-commerce",stage:"Already selling",registeredAt:new Date().toISOString()},true)}
+function startSession(u,demo){
+ state.user=u;
+ try{localStorage.setItem("nc2_user",JSON.stringify(u))}catch(e){}
+ state.page="home";showApp();
+ toast(demo?"Welcome! You're exploring with a sample business.":"Your free account is ready. Welcome!");
+ if(!state.tourDone)setTimeout(()=>startTour(0),500);
+}
+function logout(){
+ state.user=null;clearInterval(state.tipTimer);
+ try{localStorage.removeItem("nc2_user")}catch(e){}
+ $("merchantApp").classList.add("hidden");$("registration").classList.remove("hidden");
+ $("registerForm").reset();regBack();closeModal();
+}
+function showApp(){
+ if(!state.user){$("merchantApp").classList.add("hidden");$("registration").classList.remove("hidden");return}
+ $("registration").classList.add("hidden");$("merchantApp").classList.remove("hidden");
+ $("headerBusiness").textContent=state.user.businessName;
+ renderNav();renderPage();
+}
+
+/* ---------- NAVIGATION ---------- */
+const navGroups=[
+ {label:"START",items:[["home","🏠","Home"],["solutions","🧰","Find Tools & Services"],["assistant","✨","Ask the Guide"]]},
+ {label:"RUN MY BUSINESS",items:[["departments","👥","Teams & Budgets"],["finance","💰","Money & Profit"],["billing","🧾","Billing & Invoices"],["store","🛍️","My Online Shop"]]},
+ {label:"OWNER",items:[["ceo","📋","Owner's Overview"],["club","🤝","Merchant Club"]]},
+ {label:"ACCOUNT",items:[["activation","✅","Getting Started"],["account","👤","My Account"]]}
+];
+const navBtn=i=>`<button class="navbtn ${state.page===i[0]?"active":""}" onclick="navigate('${i[0]}')"><span class="nav-icon">${i[1]}</span><span>${i[2]}</span></button>`;
+function renderNav(){
+ $("sidebar").innerHTML=navGroups.map(g=>`<div class="nav-label">${g.label}</div>${g.items.map(navBtn).join("")}`).join("")+
+  `<hr><div class="small muted" style="padding:0 11px">This is a demo workspace.<br>All numbers are examples.</div>`;
+ $("mobileNav").innerHTML=navGroups.flatMap(g=>g.items).map(navBtn).join("");
+}
+function navigate(p){state.page=p;closeModal();renderNav();renderPage();window.scrollTo({top:0,behavior:"smooth"})}
+function pageHead(t,d,action=""){return `<div class="pagehead"><div class="between"><div><h1>${t}</h1><p>${d}</p></div>${action}</div></div>`}
+function plain(id,text){
+ if(state.dismissed[id])return"";
+ return `<div class="plain"><span class="bulb">💡</span><p><b>In plain words:</b> ${text}</p><button onclick="dismissHelp('${id}')">Got it ✕</button></div>`;
+}
+function dismissHelp(id){state.dismissed[id]=true;persist();renderPage()}
+
+const pages={};
+function renderPage(){
+ clearInterval(state.tipTimer);
+ $("main").innerHTML=(pages[state.page]||pages.home)();
+ if(state.page==="solutions")drawSolutions();
+ if(state.page==="billing")drawInvoices();
+ if(state.page==="assistant")renderChat();
+ if(state.page==="home")startTips();
+ animateCounters();
+}
+function animateCounters(){
+ document.querySelectorAll("[data-count]").forEach(el=>{
+  const end=Number(el.dataset.count),pre=el.dataset.prefix||"",suf=el.dataset.suffix||"",t0=performance.now(),dur=900;
+  const step=t=>{const p=Math.min(1,(t-t0)/dur),v=Math.round(end*(1-Math.pow(1-p,3)));el.textContent=(v<0?"-":"")+pre+Math.abs(v).toLocaleString("en-BD")+suf;if(p<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+ });
+}
+function startTips(){
+ const el=$("tipText");if(!el)return;
+ state.tipTimer=setInterval(()=>{
+  const e=$("tipText");if(!e){clearInterval(state.tipTimer);return}
+  e.style.opacity=0;setTimeout(()=>{state.tipIndex=(state.tipIndex+1)%tips.length;e.textContent=tips[state.tipIndex];e.style.opacity=1},300);
+ },7000);
+}
+
+/* ---------- VISUAL HELPERS ---------- */
+function barChart(vals,labels,h=130){
+ const max=Math.max(...vals,1)*1.12;
+ return `<svg viewBox="0 0 300 ${h+24}" class="chart" role="img" aria-label="Bar chart of sample monthly sales">`+vals.map((v,i)=>{const bh=Math.max(4,v/max*h),x=i*50+8;
+  return `<rect x="${x}" y="${h-bh}" width="34" height="${bh}" rx="6" fill="${i===vals.length-1?"#F59626":"#E6DFD6"}" style="animation-delay:${i*70}ms"><title>${labels[i]}: ${money(v)}</title></rect><text x="${x+17}" y="${h+16}" text-anchor="middle" font-size="10.5" fill="#87888A">${labels[i]}</text>`}).join("")+`</svg>`;
+}
+function donut(items,label="Total spent"){
+ const total=items.reduce((a,x)=>a+x.value,0)||1,r=42,c=2*Math.PI*r;let off=0;
+ const segs=items.map(x=>{const len=x.value/total*c;const s=`<circle r="${r}" cx="60" cy="60" fill="none" stroke="${x.color}" stroke-width="18" stroke-dasharray="${len} ${c-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${esc(x.label)}: ${money(x.value)}</title></circle>`;off+=len;return s}).join("");
+ return `<svg viewBox="0 0 120 120" class="donut" role="img" aria-label="Where your money goes">${segs}<text x="60" y="56" text-anchor="middle" font-size="8" fill="#87888A">${esc(label)}</text><text x="60" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#231F20">${money(total)}</text></svg>`;
+}
+function ring(pct,label){
+ const r=34,c=2*Math.PI*r;
+ return `<svg viewBox="0 0 90 90" class="ring" role="img" aria-label="${esc(label)} complete"><circle cx="45" cy="45" r="${r}" fill="none" stroke="#EFEAE3" stroke-width="9"/><circle cx="45" cy="45" r="${r}" fill="none" stroke="#F59626" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c*pct/100} ${c}" transform="rotate(-90 45 45)"/><text x="45" y="51" text-anchor="middle" font-size="17" font-weight="800" fill="#231F20">${esc(label)}</text></svg>`;
+}
+function kpiState(v,target,lower){
+ const ratio=lower?(target/Math.max(v,0.0001)):(v/Math.max(target,0.0001));
+ if(ratio>=0.95)return{cls:"good",label:"On track",bar:"green",pct:100};
+ if(ratio>=0.8)return{cls:"warn",label:"Needs a look",bar:"",pct:Math.round(ratio*100)};
+ return{cls:"bad",label:"Behind",bar:"red",pct:Math.round(ratio*100)};
+}
+const kpiValue=(dept,i)=>{const k=profiles[dept].kpis[i];return state.kpiOverrides[dept+"-"+i]!==undefined?Number(state.kpiOverrides[dept+"-"+i]):k[1]};
+
+/* ---------- NUMBERS ---------- */
+function deptNumbers(id){
+ const p=profiles[id];
+ const recorded=state.expenses.filter(x=>x.department===id).reduce((a,x)=>a+Number(x.amount||0),0);
+ const list=state.projects.filter(x=>x.department===id);
+ return{budget:p.budget,spent:p.spent+recorded,recorded,projects:list.length||p.projects,list,orders:state.executiveOrders.filter(x=>x.department===id)};
+}
+function financeNow(){
+ const baseSales=1250000,baseExp=departments.reduce((a,d)=>a+profiles[d.id].spent,0);
+ const extraInc=state.income.reduce((a,x)=>a+Number(x.amount||0),0)+billStats().paid;
+ const extraExp=state.expenses.reduce((a,x)=>a+Number(x.amount||0),0);
+ const sales=baseSales+extraInc,expenses=baseExp+extraExp,profit=sales-expenses;
+ return{sales,expenses,profit,margin:sales?profit/sales*100:0,receivables:180000+billStats().outstanding,cash:410000};
+}
+function monthSeries(){
+ const now=new Date(),labels=[],vals=[820000,910000,980000,1100000,1180000,0];
+ for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);labels.push(d.toLocaleDateString("en-GB",{month:"short"}))}
+ vals[5]=financeNow().sales;return{labels,vals};
+}
+function attentionList(){
+ const out=[];
+ departments.forEach(d=>{
+  const n=deptNumbers(d.id),pct=n.spent/n.budget*100;
+  if(pct>=100)out.push({icon:"🔴",text:`${d.name} has spent more than its budget (${pct.toFixed(0)}% used).`,go:d.id});
+  else if(pct>=80)out.push({icon:"🟠",text:`${d.name} has used ${pct.toFixed(0)}% of its budget.`,go:d.id});
+  profiles[d.id].kpis.forEach((k,i)=>{const s=kpiState(kpiValue(d.id,i),k[2],k[3]);if(s.cls==="bad")out.push({icon:"🔴",text:`${d.name}: "${k[0]}" is behind its target.`,go:d.id})});
+ });
+ state.executiveOrders.filter(o=>o.status==="Stuck").forEach(o=>out.push({icon:"🔴",text:`Instruction "${o.title}" is stuck.`,go:o.department}));
+ state.projects.filter(p=>p.status==="Delayed").forEach(p=>out.push({icon:"🟠",text:`Project "${p.name}" is delayed.`,go:p.department}));
+ const bs=billStats();if(bs.nOver)out.push({icon:"🔴",text:`${bs.nOver} invoice${bs.nOver>1?"s are":" is"} overdue (${money(bs.overdue)}).`,go:"billing"});
+ return out;
+}
+
+/* ---------- HOME ---------- */
+pages.home=function(){
+ const u=state.user,h=new Date().getHours(),greet=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
+ const done=Object.values(state.activation).filter(Boolean).length,pct=done/4*100;
+ const f=financeNow(),series=monthSeries();
+ const nextStep=!state.activation.business?["Check your business details","Make sure your name, phone and email are right.","account","Review my details"]:
+  !state.activation.solution?["Look at the tools and services","Browse what's available. It's free to look.","solutions","Browse now"]:
+  !state.activation.setup?["List what you need set up","Note your products, team and any connections.","activation","Open checklist"]:
+  !state.activation.confirm?["Confirm you're ready","One last tick and you're set.","activation","Review"]:["You're all set!","Your getting-started checklist is complete.","finance","See my money"];
+ const recs=(recommend[u.businessType]||recommend["Startup / Other"]).map(getSolution);
+ const attn=attentionList().slice(0,3);
+ return `<div class="pagehead"><div class="between"><div><h1>${greet}, ${esc(u.fullName.split(" ")[0])}</h1><p>Here's how things look for <b>${esc(u.businessName)}</b> today.</p></div><span class="pill green">● Free account</span></div></div>
+ <div class="tipbar section"><span>💡</span><span id="tipText">${esc(tips[state.tipIndex])}</span></div>
+
+ <div class="grid two section">
+  <div class="card">
+   <div class="row" style="flex-wrap:nowrap;gap:16px">${ring(pct,done+"/4")}<div><span class="pill orange">NEXT STEP</span><h3 style="margin:8px 0 3px">${nextStep[0]}</h3><p class="muted small" style="margin-bottom:10px">${nextStep[1]}</p><button class="btn primary sm" onclick="navigate('${nextStep[2]}')">${nextStep[3]} →</button></div></div>
+  </div>
+  <div class="card">
+   <div class="between"><h3 style="margin:0">Needs your attention</h3><span class="pill ${attn.length?"orange":"green"}">${attn.length?attn.length+" item"+(attn.length>1?"s":""):"All good"}</span></div>
+   ${attn.length?attn.map(a=>`<div class="check-row" style="padding:9px 0"><span>${a.icon}</span><span class="small" style="flex:1">${esc(a.text)}</span><button class="btn sm" onclick="goAttn('${a.go}')">Open</button></div>`).join(""):`<p class="muted small" style="margin:10px 0 0">Nothing urgent. Your teams are on track.</p>`}
+  </div>
+ </div>
+
+ <div class="section"><h2>What would you like to do?</h2><p class="muted">Pick a goal and we'll take you to the right place.</p>
+  <div class="grid three">${goals.map((g,i)=>`<button class="goal" onclick="goGoal(${i})"><span class="iconbox">${g.icon}</span><span><b>${g.t}</b><span class="s">${g.s}</span></span></button>`).join("")}</div>
+ </div>
+
+ <div class="section"><div class="between" style="margin-bottom:12px"><h2 style="margin:0">Your business at a glance</h2><span class="pill">Sample numbers</span></div>
+  <div class="grid four">
+   <div class="card"><div class="metric-label">Sold</div><div class="metric" data-count="${f.sales}" data-prefix="৳">${money(f.sales)}</div><div class="small muted">Total sales</div></div>
+   <div class="card"><div class="metric-label">Spent</div><div class="metric" data-count="${f.expenses}" data-prefix="৳">${money(f.expenses)}</div><div class="small muted">All expenses</div></div>
+   <div class="card"><div class="metric-label">${tip("Kept (profit)","What is left after you subtract your costs from your sales.")}</div><div class="metric" style="color:${f.profit>=0?"var(--green)":"var(--red)"}" data-count="${f.profit}" data-prefix="৳">${money(f.profit)}</div><div class="small muted">${f.margin.toFixed(0)}% of sales</div></div>
+   <div class="card"><div class="metric-label">${tip("Customers still owe you","Sales you've made but haven't been paid for yet.")}</div><div class="metric" data-count="${f.receivables}" data-prefix="৳">${money(f.receivables)}</div><div class="small muted">Waiting to be paid</div></div>
+  </div>
+ </div>
+
+ <div class="grid two section">
+  <div class="card"><div class="between"><h3 style="margin:0">Sales over the last 6 months</h3><span class="pill">Sample</span></div><div style="margin-top:12px">${barChart(series.vals,series.labels)}</div></div>
+  <div class="card"><h3>Recommended for a ${esc(u.businessType.toLowerCase())} business</h3><p class="muted small">Based on what you told us when you signed up.</p>
+   ${recs.map(s=>`<div class="check-row"><span class="iconbox" style="width:38px;height:38px;font-size:18px">${s.icon}</span><div style="flex:1"><b>${esc(s.name)}</b><div class="small muted">${esc(s.desc)}</div></div><button class="btn sm" onclick="viewSolution('${s.id}')">See</button></div>`).join("")}
+  </div>
+ </div>`;
+};
+function goGoal(i){
+ const g=goals[i];
+ if(g.go){navigate(g.go);return}
+ state.solTab=g.tab||"saas";state.solCat=g.cat;state.solQuery="";navigate("solutions");
+}
+
+/* ---------- SOLUTIONS ---------- */
+const catList=[["all","All"],["sell","Selling"],["stock","Stock"],["customers","Customers"],["money","Money"],["team","Team"],["grow","Growing"]];
+pages.solutions=function(){
+ return pageHead("Find Tools & Services","Browse what can help your business. Looking is always free.")+
+ plain("solutions","<b>Ready-made tools</b> are online software you use yourself for a small monthly fee. <b>Done-for-you services</b> are things our team does for you, like design, ads or custom software. You pay for neither until you choose to.")+
+ `<div class="between section" style="gap:14px">
+   <div class="tabs" role="tablist"><button class="${state.solTab==="saas"?"on":""}" onclick="setSolTab('saas')">🧰 Ready-made tools (${SaaS.length})</button><button class="${state.solTab==="custom"?"on":""}" onclick="setSolTab('custom')">🤝 Done-for-you services (${Custom.length})</button></div>
+   <input class="control" id="solSearch" style="max-width:290px" placeholder="Search, e.g. stock, shop, ads…" value="${esc(state.solQuery)}" oninput="state.solQuery=this.value;drawSolutions()" aria-label="Search solutions">
+ </div>
+ <div class="chips section" id="solChips"></div>
+ <div class="notice section" id="solNote"></div>
+ <div class="grid three" id="solGrid"></div>`;
+};
+function setSolTab(t){state.solTab=t;renderPage()}
+function drawSolutions(){
+ const list=state.solTab==="saas"?SaaS:Custom,q=state.solQuery.trim().toLowerCase();
+ const filtered=list.filter(s=>(state.solCat==="all"||s.cat===state.solCat)&&(!q||(s.name+" "+s.desc+" "+(s.alt||"")).toLowerCase().includes(q)));
+ $("solChips").innerHTML=catList.map(c=>`<button class="chip ${state.solCat===c[0]?"on":""}" onclick="state.solCat='${c[0]}';drawSolutions()">${c[1]}</button>`).join("");
+ $("solNote").textContent=state.solTab==="saas"?"These tools have a monthly price. You can look at plans first. Payment options only appear after you pick a paid plan.":"These are tailored to your business. Ask for a quote or a chat. Nothing is bought automatically.";
+ const rec=recommend[state.user.businessType]||[];
+ $("solGrid").innerHTML=filtered.length?filtered.map(s=>solutionCard(s,rec.includes(s.id))).join(""):`<div class="card empty" style="grid-column:1/-1">Nothing matches. Try a different word or choose "All".</div>`;
+}
+function solutionCard(s,rec){
+ return `<article class="card solution-card">${rec?`<span class="pill dark rec">★ Good fit for you</span>`:""}
+ <div class="between"><span class="solution-icon">${s.icon}</span><span class="pill">${esc(s.type||"Service")}</span></div>
+ <h3 style="margin-top:4px">${esc(s.name)}</h3><p>${esc(s.desc)}</p>
+ <div class="price">${esc(s.price)} <span>${esc(s.unit||"")}</span></div>
+ <div class="row"><button class="btn primary sm" onclick="viewSolution('${s.id}')">${s.plans?"See plans & details":"See what's included"}</button></div></article>`;
+}
+function openModal(c,wide){$("modalRoot").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><section class="modal ${wide?"wide":""}" role="dialog" aria-modal="true">${c}</section></div>`}
+function closeModal(){$("modalRoot").innerHTML=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+function viewSolution(id){
+ const s=getSolution(id);if(!s)return;
+ state.chosenSolution=id;
+ if(!state.activation.solution){state.activation.solution=true;persist()}
+ const saas=isSaaS(id);
+ let right=`<span class="pill">${esc(s.model||"Monthly subscription")}</span><div class="price" style="margin:12px 0">${esc(s.price)} <span>${esc(s.unit||"")}</span></div><p class="small muted">${esc(s.note||"Scope and final price are confirmed with you before anything starts.")}</p>`;
+ if(saas&&s.plans)right+=s.plans.map((p,i)=>`<div class="plan ${i===1?"pop":""}">${i===1?`<span class="pill orange" style="position:absolute;top:-10px;right:12px">Most popular</span>`:""}<div class="between"><b>${esc(p.name)}</b><span class="price">${money(p.price)}<span>/mo</span></span></div><ul class="small">${p.features.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button class="btn ${i===1?"primary":""} block" onclick="choosePlan('${s.id}',${i})">Choose ${esc(p.name)}</button></div>`).join("");
+ const actions=saas&&!s.plans?`<button class="btn" onclick="closeModal()">Keep looking</button><button class="btn primary" onclick="choosePlan('${s.id}',-1)">Continue →</button>`:!saas?`<button class="btn" onclick="closeModal()">Keep looking</button><button class="btn primary" onclick="requestQuote('${s.id}')">Ask for a quote or chat</button>`:`<button class="btn" onclick="closeModal()">Keep looking</button>`;
+ openModal(`<div class="modal-head"><div><div style="font-size:34px">${s.icon}</div><h2>${esc(s.name)}</h2>${s.alt?`<div class="small muted" style="margin-top:-4px;margin-bottom:6px">Also called: ${esc(s.alt)}</div>`:""}<p class="muted">${esc(s.desc)}</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <div class="grid two"><div><h3>Who is it for?</h3><p>${esc(s.who||"Businesses that need something made around their own way of working.")}</p><h3>What you get</h3><ul>${s.features.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div><div class="card flat">${right}</div></div>
+ <div class="modal-actions">${actions}</div>`,true);
+}
+function choosePlan(id,i){
+ const s=getSolution(id),plan=i>=0&&s.plans?s.plans[i]:null;
+ state.chosenSolution=id;state.chosenPlan=plan;
+ const price=plan?money(plan.price)+"/month":s.price+(s.unit||"");
+ openModal(`<div class="modal-head"><div><span class="pill orange">STEP 1 OF 1 · REVIEW</span><h2 style="margin-top:12px">Check your choice</h2><p class="muted">You're only picking, not paying. Nothing is charged in this demo.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <div class="card flat"><div class="between"><div><h3>${esc(s.name)}${plan?" · "+esc(plan.name):""}</h3><p class="small muted">${esc(s.model||"")}</p></div><div class="price">${esc(price)}</div></div>${plan?`<ul>${plan.features.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>
+ <div class="field" style="margin-top:16px"><label for="paymentMethod">How would you prefer to pay later?</label><select id="paymentMethod"><option value="">Choose one</option><option>Mobile banking (bKash, Nagad etc.)</option><option>Bank transfer</option><option>Card</option><option>I'd like to talk about it first</option></select><span class="help">This is just a preference. No payment is made.</span></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="confirmPurchase()">Save my choice</button></div>`);
+}
+function confirmPurchase(){
+ const s=getSolution(state.chosenSolution),m=$("paymentMethod").value;
+ if(!m){toast("Please choose how you'd like to pay (it's only a preference).");return}
+ const p=state.chosenPlan;
+ state.purchases.push({id:s.id,name:p?`${s.name} · ${p.name}`:s.name,price:p?p.price:null,method:m,status:"Chosen (demo)",date:new Date().toISOString()});
+ persist();closeModal();renderPage();toast("Saved! No money was taken.");
+}
+function requestQuote(id){
+ const s=getSolution(id);
+ openModal(`<div class="modal-head"><div><h2>Let's talk about it</h2><p class="muted">${esc(s.name)}</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="quoteForm"><div class="field"><label for="quoteNeed">What would you like help with?</label><textarea id="quoteNeed" required placeholder="In your own words, e.g. 'I want customers to order from my website'"></textarea></div>
+ <div class="field"><label for="quoteContact">How should we reach you?</label><select id="quoteContact"><option>WhatsApp</option><option>Phone call</option><option>Email</option></select></div>
+ <div class="notice">Demo: this saves a sample request here. No message is sent and nothing is owed.</div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save my request</button></div></form>`);
+ $("quoteForm").addEventListener("submit",e=>{e.preventDefault();state.customRequests.push({id,name:s.name,need:$("quoteNeed").value,contact:$("quoteContact").value,date:new Date().toISOString()});persist();closeModal();renderPage();toast("Request saved (demo).")});
+}
+
+/* ---------- GUIDE ---------- */
+pages.assistant=function(){
+ return pageHead("Ask the Guide","Tell us what you want to improve, in your own words. We'll point you to the right tool.")+
+ plain("assistant","This is a simple demo helper. It reads your words and suggests tools. It cannot buy or switch on anything for you.")+
+ `<div class="grid two"><div class="card"><span class="pill orange">DEMO GUIDE</span><h2 style="margin-top:12px">What do you want to improve?</h2>
+ <div class="chatbox" id="chatbox"></div><div class="quick" id="quick"></div>
+ <form id="chatForm" class="row" style="margin-top:12px;flex-wrap:nowrap"><input class="control" id="chatInput" placeholder="e.g. I keep running out of stock" aria-label="Your message"><button class="btn primary">Send</button></form></div>
+ <div class="card"><h2>Suggested for you</h2><p class="muted small">Suggestions appear here after you ask.</p><div id="aiSug"><div class="empty">Ask a question to see ideas.</div></div></div></div>`;
+};
+function renderChat(){
+ const box=$("chatbox");if(!box)return;
+ if(!state.aiHistory.length)state.aiHistory.push({role:"bot",text:"Hello! What would you like to improve in your business? Pick a button or type your own words."});
+ box.innerHTML=state.aiHistory.map(m=>`<div class="chat-message ${m.role}">${esc(m.text)}</div>`).join("");box.scrollTop=box.scrollHeight;
+ $("quick").innerHTML=["I want to sell online","I keep running out of stock","I don't know my profit","I lose track of customers","I want more customers","My work is too manual"].map(x=>`<button class="btn sm" onclick="askGuide('${x}')">${x}</button>`).join("");
+ $("aiSug").innerHTML=state.aiSuggestions.length?state.aiSuggestions.map(id=>{const s=getSolution(id);return `<div class="check-row"><span class="iconbox" style="width:38px;height:38px;font-size:18px">${s.icon}</span><div style="flex:1"><b>${esc(s.name)}</b><p class="small muted" style="margin:2px 0 6px">${esc(s.desc)}</p><button class="btn sm" onclick="viewSolution('${s.id}')">See details</button></div></div>`}).join(""):`<div class="empty">Ask a question to see ideas.</div>`;
+}
+function askGuide(text){
+ state.aiHistory.push({role:"user",text});
+ const t=text.toLowerCase();let ids,reply;
+ if(/stock|inventory|warehouse|running out|quantity/.test(t)){ids=["inventory","orders"];reply="Running out of stock hurts sales. The Stock Tracker shows what you have and warns you when something runs low. The Sales & Orders Tracker shows what is selling fastest."}
+ else if(/profit|money|financ|account|expense|cash|owe|report/.test(t)){ids=["reports","businesscore","accountingpro"];reply="Open 'Money & Profit' in this workspace for sales, spending, profit and what customers owe you. The Owner's Dashboard puts it on one screen. For full accounting books, there's an advanced option."}
+ else if(/sell|online|shop|store|website|order/.test(t)){ids=["store","website","inventory"];reply="The Online Shop lets customers browse and order from you any time. If you only need a page that introduces your business, the Business Website is simpler."}
+ else if(/customer|lead|follow|client|complain|support/.test(t)){ids=["crm","support","orders"];reply="A Customer List with follow-up reminders means nobody is forgotten. The Help Desk keeps customer questions and complaints in one place until they're solved."}
+ else if(/market|advert|ads|social|brand|more customers|google|seo/.test(t)){ids=["marketing","social","seo","brand"];reply="To reach more customers, our team can run your online ads, manage social media, or help you get found on Google. A clear brand makes all of these work better."}
+ else if(/manual|automat|software|custom|process|slow|system/.test(t)){ids=["software","consulting","erp"];reply="If your work feels repetitive, custom software or automation may help. Fix My Business Process starts with a chat to find what is slowing you down."}
+ else{ids=["strategy","businesscore","reports"];reply="A good first step is a Business Growth Plan. We find your best opportunities first. The Team & Task Manager and Owner's Dashboard help you see what's happening day to day."}
+ state.aiSuggestions=ids;state.aiHistory.push({role:"bot",text:reply+"\n\nThese are demo suggestions. Look at each option's details before deciding."});
+ renderChat();
+}
+
+/* ---------- TEAMS & BUDGETS ---------- */
+pages.departments=function(){
+ const d=departments.find(x=>x.id===state.department)||departments[0],p=profiles[d.id],n=deptNumbers(d.id),pct=Math.min(100,n.spent/n.budget*100);
+ const expRows=state.expenses.filter(x=>x.department===d.id).slice(-6).reverse();
+ const kpis=p.kpis.map((k,i)=>{const v=kpiValue(d.id,i),s=kpiState(v,k[2],k[3]);
+  return `<div class="kpi"><small>${esc(k[0])}</small><strong>${esc(v.toLocaleString("en-BD"))}</strong><div class="small muted">Goal: ${k[3]?"at most ":""}${esc(Number(k[2]).toLocaleString("en-BD"))}</div><div class="progress ${s.bar}" style="margin:8px 0"><span style="width:${Math.min(100,s.pct)}%"></span></div><div class="between"><span class="status ${s.cls}">${s.label}</span><button class="btn sm" onclick="editKPI('${d.id}',${i})">Update</button></div></div>`}).join("");
+ return pageHead("Teams & Budgets","See what each team spends, what they're working on and how they're doing.",`<button class="btn primary" onclick="openProjectForm('${d.id}')">+ Add a project</button>`)+
+ plain("departments",`Each team has a <b>budget</b> (what they can spend), <b>projects</b> (what they're working on) and <b>results & goals</b> (numbers showing how they're doing). Click a team to see its details.`)+
+ `<div class="grid four section">${departments.map(x=>{const z=deptNumbers(x.id),pc=z.spent/z.budget*100;return `<button class="deptcard ${state.department===x.id?"on":""}" onclick="selectDepartment('${x.id}')"><div class="between"><span class="iconbox">${x.icon}</span><span class="pill ${pc>=100?"red":pc>=80?"orange":"green"}">${pc.toFixed(0)}% used</span></div><h3 style="margin:10px 0 2px">${x.name}</h3><p class="small muted" style="margin-bottom:8px">${x.summary}</p><div class="progress ${pc>=100?"red":""}"><span style="width:${Math.min(100,pc)}%"></span></div></button>`}).join("")}</div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><div><h2>${d.icon} ${d.name} team</h2><p class="muted">${d.summary}</p></div></div>
+   <div class="kpi-grid"><div class="kpi"><small>Budget</small><strong>${money(n.budget)}</strong></div><div class="kpi"><small>Spent so far</small><strong>${money(n.spent)}</strong></div><div class="kpi"><small>Left to spend</small><strong style="color:${n.budget-n.spent<0?"var(--red)":"inherit"}">${money(n.budget-n.spent)}</strong></div><div class="kpi"><small>Projects</small><strong>${n.projects}</strong></div></div>
+   <div style="margin-top:16px"><div class="between"><b>Budget used</b><b>${pct.toFixed(1)}%</b></div><div class="progress ${pct>=100?"red":""}" style="margin-top:7px"><span style="width:${pct}%"></span></div></div>
+   <hr><div class="between"><h3 style="margin:0">Recent spending</h3><button class="btn sm" onclick="openExpenseForm('${d.id}')">+ Write down an expense</button></div>
+   ${expRows.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>What for</th><th>Type</th><th class="right">Amount</th></tr></thead><tbody>${expRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.desc)}</td><td>${esc(x.category||"General")}</td><td class="right">${money(x.amount)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No new expenses written down for this team yet.</div>`}
+  </div>
+  <div class="card"><div class="between"><h2>Results & goals</h2><span class="pill">You can edit these</span></div><p class="muted small">Update the real number whenever you have it. The colour tells you how it's going.</p><div class="kpi-grid" style="grid-template-columns:repeat(2,1fr)">${kpis}</div>
+   <hr><h3>Tools that help this team</h3>${relatedFor(d.id).map(s=>`<div class="between" style="margin:8px 0"><span><b>${s.icon} ${esc(s.name)}</b><span class="small muted"> · ${esc(s.price)} ${esc(s.unit||"")}</span></span><button class="btn sm" onclick="viewSolution('${s.id}')">See</button></div>`).join("")}</div>
+ </div>
+ <div class="grid two">
+  <div class="card"><div class="between"><h2>Projects</h2><button class="btn sm primary" onclick="openProjectForm('${d.id}')">+ New project</button></div>
+   ${n.list.length?`<div class="table-wrap"><table><thead><tr><th>Project</th><th>Who</th><th>Due</th><th>How is it going?</th></tr></thead><tbody>${n.list.map(x=>`<tr><td><b>${esc(x.name)}</b><div class="small muted">${esc(x.description||"")}</div></td><td>${esc(x.owner||"—")}</td><td>${esc(x.due||"—")}</td><td><select class="inline" onchange="setProjectStatus('${x.id}',this.value)" aria-label="Project status">${PROJECT_STATUS.map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No projects yet. Add one to track who's doing what, and by when.</div>`}
+  </div>
+  <div class="card"><h2>Instructions from the owner</h2><p class="small muted">Clear instructions given to this team.</p>
+   ${n.orders.length?n.orders.map(o=>orderCard(o)).join(""):`<div class="empty">No instructions for this team.</div>`}
+  </div>
+ </div>`;
+};
+function relatedFor(id){const m={sales:["crm","orders"],operations:["businesscore","orders"],inventory:["inventory","orders"],finance:["reports","accountingpro"],marketing:["marketing","brand"],support:["support","crm"],team:["businesscore","training"]};return(m[id]||["businesscore"]).map(getSolution)}
+function orderCard(o){
+ const cls=o.status==="Done"?"good":o.status==="Stuck"?"bad":o.status==="In progress"?"warn":"";
+ return `<div class="action-panel"><div class="between"><b>${esc(o.title)}</b><span class="status ${cls}">${esc(o.status)}</span></div><p class="small muted" style="margin:4px 0">${esc((departments.find(d=>d.id===o.department)||{}).name||"")} · ${esc(o.priority||"")} priority · Due ${esc(o.due||"not set")}</p><p class="small">${esc(o.directive)}</p><select class="inline" onchange="setOrderStatus('${o.id}',this.value)" aria-label="Instruction status">${ORDER_STATUS.map(s=>`<option ${s===o.status?"selected":""}>${s}</option>`).join("")}</select></div>`;
+}
+function selectDepartment(id){state.department=id;renderPage()}
+function setProjectStatus(id,v){const p=state.projects.find(x=>x.id===id);if(p){p.status=v;persist();renderPage();toast("Project updated.")}}
+function setOrderStatus(id,v){const o=state.executiveOrders.find(x=>x.id===id);if(o){o.status=v;persist();renderPage();toast("Instruction updated.")}}
+function editKPI(dept,i){
+ const d=departments.find(x=>x.id===dept),k=profiles[dept].kpis[i],cur=kpiValue(dept,i);
+ openModal(`<div class="modal-head"><div><h2>Update: ${esc(k[0])}</h2><p class="muted">${esc(d.name)} team</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="kpiForm"><div class="field"><label for="kpiValue">What is the real number now?</label><input id="kpiValue" type="number" step="any" required value="${cur}"><span class="help">Goal: ${k[3]?"at most ":""}${esc(k[2])}</span></div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save</button></div></form>`);
+ $("kpiForm").addEventListener("submit",e=>{e.preventDefault();state.kpiOverrides[dept+"-"+i]=Number($("kpiValue").value);persist();closeModal();renderPage();toast("Updated.")});
+}
+const expCats=["General","Salaries","Marketing","Operations","Technology","Travel","Buying stock"];
+function openExpenseForm(dept){
+ openModal(`<div class="modal-head"><div><h2>Write down an expense</h2><p class="muted">Money your business spent.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="expForm"><div class="field"><label for="expDept">Which team spent it?</label><select id="expDept">${departments.map(d=>`<option value="${d.id}" ${d.id===dept?"selected":""}>${d.name}</option>`).join("")}</select></div>
+ <div class="field"><label for="expDesc">What was it for?</label><input id="expDesc" required placeholder="e.g. Packaging boxes"></div>
+ <div class="grid two"><div class="field"><label for="expCat">Type</label><select id="expCat">${expCats.map(c=>`<option>${c}</option>`).join("")}</select></div><div class="field"><label for="expAmt">Amount (৳)</label><input id="expAmt" type="number" min="1" required></div></div>
+ <div class="field"><label for="expDate">Date</label><input id="expDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save expense</button></div></form>`);
+ $("expForm").addEventListener("submit",e=>{e.preventDefault();state.expenses.push({desc:$("expDesc").value.trim(),amount:Number($("expAmt").value),date:$("expDate").value,department:$("expDept").value,category:$("expCat").value});persist();closeModal();renderPage();toast("Expense saved.")});
+}
+function openProjectForm(dept){
+ openModal(`<div class="modal-head"><div><h2>Add a project</h2><p class="muted">Something a team is working on.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="projForm"><div class="field"><label for="pName">Project name</label><input id="pName" required placeholder="e.g. Eid sale campaign"></div>
+ <div class="field"><label for="pDept">Which team?</label><select id="pDept">${departments.map(d=>`<option value="${d.id}" ${d.id===dept?"selected":""}>${d.name}</option>`).join("")}</select></div>
+ <div class="field"><label for="pDesc">What should it achieve?</label><textarea id="pDesc" placeholder="A sentence or two"></textarea></div>
+ <div class="grid two"><div class="field"><label for="pOwner">Who is in charge?</label><input id="pOwner"></div><div class="field"><label for="pBudget">Budget (৳)</label><input id="pBudget" type="number" min="0" value="0"></div></div>
+ <div class="grid two"><div class="field"><label for="pDue">Finish by</label><input id="pDue" type="date"></div><div class="field"><label for="pStatus">How is it going?</label><select id="pStatus">${PROJECT_STATUS.map(s=>`<option>${s}</option>`).join("")}</select></div></div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save project</button></div></form>`);
+ $("projForm").addEventListener("submit",e=>{e.preventDefault();state.projects.push({id:"PRJ-"+Date.now(),name:$("pName").value.trim(),department:$("pDept").value,description:$("pDesc").value.trim(),owner:$("pOwner").value.trim(),budget:Number($("pBudget").value||0),due:$("pDue").value,status:$("pStatus").value});persist();closeModal();renderPage();toast("Project added.")});
+}
+
+/* ---------- MONEY & PROFIT ---------- */
+pages.finance=function(){
+ const f=financeNow(),good=f.profit>=0;
+ const dItems=departments.map((d,i)=>({label:d.name,value:deptNumbers(d.id).spent,color:COLORS[i%COLORS.length]}));
+ const unassigned=state.expenses.filter(x=>!x.department).reduce((a,x)=>a+Number(x.amount||0),0);
+ if(unassigned)dItems.push({label:"General",value:unassigned,color:"#CFC8BF"});
+ const entries=[...state.income.map(x=>({...x,type:"Income"})),...state.expenses.map(x=>({...x,type:"Expense"}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+ return pageHead("Money & Profit","A clear picture of what comes in, what goes out and what you keep.",`<button class="btn" onclick="exportFinanceCSV()">⬇ Download as spreadsheet</button>`)+
+ plain("finance","<b>Sales</b> is money coming in. <b>Expenses</b> is money going out. The difference is your <b>profit</b>. These are sample numbers to show how it works. For official accounts, always check with your accountant.")+
+ `<div class="verdict section"><h2>${good?"Your business is profitable":"Spending is currently higher than sales"}</h2><p>${good?`After all expenses you kept <b class="big">${money(f.profit)}</b>. That's about <b class="big">৳${Math.round(f.margin)}</b> from every ৳100 you sold.`:`You spent <b class="big">${money(-f.profit)}</b> more than you sold. Look at the biggest spending areas below.`}</p></div>
+ <div class="grid four section" style="margin-top:16px">
+  <div class="card"><div class="metric-label">Sales (money in)</div><div class="metric" data-count="${f.sales}" data-prefix="৳"></div></div>
+  <div class="card"><div class="metric-label">Expenses (money out)</div><div class="metric" data-count="${f.expenses}" data-prefix="৳"></div></div>
+  <div class="card"><div class="metric-label">${tip("Profit","Sales minus expenses.")}</div><div class="metric" style="color:${good?"var(--green)":"var(--red)"}" data-count="${f.profit}" data-prefix="৳"></div></div>
+  <div class="card"><div class="metric-label">${tip("Customers still owe you","Sales made but not yet paid.")}</div><div class="metric" data-count="${f.receivables}" data-prefix="৳"></div></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><h2>Where did the money go?</h2><div class="row" style="gap:20px;flex-wrap:wrap">${donut(dItems)}<div class="legend">${dItems.map(x=>`<div><i style="background:${x.color}"></i>${esc(x.label)}<b>${money(x.value)}</b></div>`).join("")}</div></div></div>
+  <div class="card"><h2>Money coming in vs going out</h2>
+   <div class="bar-row"><span>Sales</span><div class="bar-track"><span style="width:100%"></span></div><b>${money(f.sales)}</b></div>
+   <div class="bar-row"><span>Expenses</span><div class="bar-track"><span style="width:${Math.min(100,f.expenses/Math.max(1,f.sales)*100)}%;background:#87888A"></span></div><b>${money(f.expenses)}</b></div>
+   <hr><div class="between"><span class="muted">${tip("Profit margin","How much of every ৳100 you sell you keep as profit.")}</span><b>${f.margin.toFixed(1)}%</b></div>
+   <hr><div class="between"><span>Cash you could have right now (estimate)</span><b>${money(f.cash)}</b></div>
+   <p class="small muted" style="margin:10px 0 0">An estimate, not your bank balance. Tax and loans are not included.</p>
+  </div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><h2>Write down an entry</h2><p class="muted small">Try it. Add money in or out and watch the numbers above change.</p>
+   <form id="txnForm">
+    <div class="field"><label for="txnType">Is it money in or money out?</label><select id="txnType"><option value="expense">Money out (expense)</option><option value="income">Extra money in (other income)</option></select></div>
+    <div class="field"><label for="txnDesc">What was it?</label><input id="txnDesc" required placeholder="e.g. Delivery charges"></div>
+    <div class="grid two"><div class="field"><label for="txnAmt">Amount (৳)</label><input id="txnAmt" required type="number" min="1" step="0.01"></div><div class="field"><label for="txnDate">Date</label><input id="txnDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></div></div>
+    <div class="grid two"><div class="field"><label for="txnDept">Which team?</label><select id="txnDept"><option value="">Not sure / General</option>${departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join("")}</select></div><div class="field"><label for="txnCat">Type</label><select id="txnCat">${expCats.map(c=>`<option>${c}</option>`).join("")}</select></div></div>
+    <button class="btn primary">Save entry</button>
+   </form>
+  </div>
+  <div class="card"><div class="between"><h2>Recent entries</h2><span class="pill">Saved here</span></div>
+   ${entries.length?`<div class="table-wrap"><table><thead><tr><th>Date</th><th>What</th><th>Type</th><th class="right">Amount</th></tr></thead><tbody>${entries.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.desc)}</td><td><span class="status ${x.type==="Income"?"good":""}">${x.type==="Income"?"Money in":"Money out"}</span></td><td class="right">${money(x.amount)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No entries yet. Save one on the left to begin.</div>`}
+  </div>
+ </div>
+ <div class="card"><div class="between"><div><span class="pill orange">UPGRADE</span><h2 style="margin-top:10px">Need full accounting books?</h2><p class="muted" style="margin:0;max-width:640px">This page gives simple, everyday money summaries. If you need proper ledgers, bank matching and full financial statements, there's an advanced accounting option.</p></div><button class="btn primary" onclick="viewSolution('accountingpro')">Learn about advanced accounting →</button></div></div>`;
+};
+function exportFinanceCSV(){
+ const f=financeNow();
+ const rows=[["Item","Amount (BDT)"],["Sales (sample)",f.sales],["Expenses (sample)",f.expenses],["Profit (estimate)",f.profit],["Customers still owe you",f.receivables],["Estimated cash",f.cash],...state.income.map(x=>["Other income: "+x.desc,x.amount]),...state.expenses.map(x=>["Expense: "+x.desc,x.amount])];
+ downloadCSV(rows,"nine-cube-money-report-demo.csv");
+}
+function downloadCSV(rows,name){
+ const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"})),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+
+/* ---------- MY ONLINE SHOP ---------- */
+pages.store=function(){
+ const prods=[...demoProducts,...state.stock],ords=[...demoOrders,...state.orders];
+ const total=ords.reduce((a,x)=>a+Number(x.amount||0),0);
+ return pageHead("My Online Shop","Add products, see orders and manage your shop in one place.",`<button class="btn primary" onclick="openProductForm()">+ Add a product</button>`)+
+ plain("store","This is a practice shop with sample products and orders. Add a product or an order to see how running a shop feels. Nothing here is live.")+
+ `<div class="grid three section"><div class="card"><div class="metric" data-count="${prods.length}"></div><div class="metric-label">Products</div></div><div class="card"><div class="metric" data-count="${ords.length}"></div><div class="metric-label">Orders</div></div><div class="card"><div class="metric" data-count="${total}" data-prefix="৳"></div><div class="metric-label">Total of these orders</div></div></div>
+ <div class="grid two">
+  <div class="card"><h2>Products</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>${tip("Code","A short code (SKU) you give each product so it's easy to find.")}</th><th class="right">Price</th><th>In stock</th></tr></thead><tbody>${prods.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.sku||"—")}</td><td class="right">${money(x.price)}</td><td>${Number(x.qty)<10?`<span class="status warn">${esc(x.qty)} · low</span>`:esc(x.qty)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><div class="between"><h2>Latest orders</h2><button class="btn sm" onclick="addDemoOrder()">+ Add a sample order</button></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="right">Amount</th></tr></thead><tbody>${ords.slice(-6).reverse().map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.customer)}</td><td><span class="status ${x.status==="Delivered"?"good":x.status==="Pending"?"warn":""}">${esc(x.status)}</span></td><td class="right">${money(x.amount)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h2>Shop details</h2><div class="field"><label for="storeName">Shop name</label><input id="storeName" value="${esc(state.user.businessName)}"></div><div class="field"><label for="storeStatus">Shop status</label><select id="storeStatus"><option>Draft (only I can see it)</option><option>Ready for review</option></select></div><button class="btn" onclick="toast('Shop details saved (demo).')">Save</button></div>
+  <div class="card"><h2>Going live checklist</h2>
+   <div class="check-row"><span>✅</span><div><b>Products added</b><div class="small muted">Names, prices and stock quantities.</div></div></div>
+   <div class="check-row"><span>✅</span><div><b>Orders can be tracked</b><div class="small muted">See what's pending, sent or delivered.</div></div></div>
+   <div class="check-row"><span>ℹ️</span><div><b>Payments and delivery</b><div class="small muted">Need to be set up and tested before you go live. <a href="#" onclick="event.preventDefault();viewSolution('integration')" style="color:var(--orange-t);font-weight:700">Learn more</a></div></div></div>
+  </div>
+ </div>`;
+};
+function openProductForm(){
+ openModal(`<div class="modal-head"><div><h2>Add a product</h2><p class="muted">It appears in your practice shop.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="prodForm"><div class="field"><label for="prName">Product name</label><input id="prName" required></div><div class="grid two"><div class="field"><label for="prSku">Product code (optional)</label><input id="prSku"></div><div class="field"><label for="prPrice">Price (৳)</label><input id="prPrice" type="number" min="0" required></div></div><div class="field"><label for="prQty">How many do you have?</label><input id="prQty" type="number" min="0" required value="0"></div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Add product</button></div></form>`);
+ $("prodForm").addEventListener("submit",e=>{e.preventDefault();state.stock.push({name:$("prName").value.trim(),sku:$("prSku").value.trim(),price:Number($("prPrice").value),qty:Number($("prQty").value)});persist();closeModal();renderPage();toast("Product added.")});
+}
+function addDemoOrder(){state.orders.push({id:"NC-"+(1025+state.orders.length),customer:"Sample Customer",status:"Pending",amount:Math.floor(1000+Math.random()*5000)});persist();renderPage();toast("Sample order added.")}
+
+/* ---------- OWNER'S OVERVIEW ---------- */
+pages.ceo=function(){
+ const rows=departments.map(d=>({d,n:deptNumbers(d.id),p:profiles[d.id]}));
+ const totalBudget=rows.reduce((a,x)=>a+x.n.budget,0),totalSpend=rows.reduce((a,x)=>a+x.n.spent,0);
+ const open=state.executiveOrders.filter(o=>o.status!=="Done").length,attn=attentionList();
+ return pageHead("Owner's Overview","Your whole business on one page: spending, projects, results and your instructions to teams.",`<button class="btn primary" onclick="openOrderForm()">+ Give an instruction</button>`)+
+ plain("ceo","This page is for the business owner. It pulls together what every team spends, how projects are going and whether results are on track, so you don't have to ask around.")+
+ `<div class="grid four section">
+  <div class="card"><div class="metric-label">Total budgets</div><div class="metric" data-count="${totalBudget}" data-prefix="৳"></div></div>
+  <div class="card"><div class="metric-label">Spent so far</div><div class="metric" data-count="${totalSpend}" data-prefix="৳"></div><div class="progress" style="margin-top:6px"><span style="width:${Math.min(100,totalSpend/totalBudget*100)}%"></span></div></div>
+  <div class="card"><div class="metric-label">Projects you've added</div><div class="metric" data-count="${state.projects.length}"></div></div>
+  <div class="card"><div class="metric-label">Open instructions</div><div class="metric" data-count="${open}"></div></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><h2>Needs your attention</h2><span class="pill ${attn.length?"orange":"green"}">${attn.length||"All good"}</span></div>
+   ${attn.length?attn.slice(0,6).map(a=>`<div class="check-row" style="padding:9px 0"><span>${a.icon}</span><span class="small" style="flex:1">${esc(a.text)}</span><button class="btn sm" onclick="goAttn('${a.go}')">Open</button></div>`).join(""):`<div class="empty">Everything is on track.</div>`}
+  </div>
+  <div class="card"><h2>Who has spent how much?</h2>${rows.map(x=>{const pc=x.n.spent/x.n.budget*100;return `<div style="margin:14px 0"><div class="between"><b>${x.d.icon} ${x.d.name}</b><span class="small">${money(x.n.spent)} of ${money(x.n.budget)}</span></div><div class="progress ${pc>=100?"red":""}" style="margin-top:6px"><span style="width:${Math.min(100,pc)}%"></span></div></div>`}).join("")}</div>
+ </div>
+ <div class="card section"><div class="between"><div><h2>Team spending report</h2><p class="small muted">Budget, spending and what's left for each team.</p></div><button class="btn sm" onclick="exportDeptCSV()">⬇ Download</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Team</th><th class="right">Budget</th><th class="right">Spent</th><th class="right">Left</th><th>Used</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${x.d.icon} ${x.d.name}</b></td><td class="right">${money(x.n.budget)}</td><td class="right">${money(x.n.spent)}</td><td class="right">${money(x.n.budget-x.n.spent)}</td><td>${(x.n.spent/x.n.budget*100).toFixed(0)}%</td><td><button class="btn sm" onclick="state.department='${x.d.id}';navigate('departments')">Open</button></td></tr>`).join("")}</tbody></table></div></div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><h2>Projects</h2><button class="btn sm" onclick="openProjectForm(state.department)">+ Add</button></div>
+   ${state.projects.length?`<div class="table-wrap"><table><thead><tr><th>Project</th><th>Team</th><th>Who</th><th>Due</th><th>Status</th></tr></thead><tbody>${state.projects.slice(-8).reverse().map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc((departments.find(d=>d.id===p.department)||{}).name||"—")}</td><td>${esc(p.owner||"—")}</td><td>${esc(p.due||"—")}</td><td><span class="status ${p.status==="Done"?"good":p.status==="Delayed"?"bad":p.status==="Needs attention"?"warn":""}">${esc(p.status)}</span></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No projects added yet. Add one under the team in charge.</div>`}
+  </div>
+  <div class="card"><div class="between"><h2>Your instructions to teams</h2><button class="btn sm primary" onclick="openOrderForm()">+ New</button></div>
+   ${state.executiveOrders.length?state.executiveOrders.slice().reverse().slice(0,6).map(orderCard).join(""):`<div class="empty">No instructions yet. Use this to give a team a clear priority and a deadline.</div>`}
+  </div>
+ </div>
+ <div class="card"><h2>Team results at a glance</h2><div class="grid two">${rows.map(x=>`<div class="kpi"><div class="between"><b>${x.d.icon} ${x.d.name}</b><button class="btn sm" onclick="state.department='${x.d.id}';navigate('departments')">Open</button></div>${x.p.kpis.map((k,i)=>{const v=kpiValue(x.d.id,i),s=kpiState(v,k[2],k[3]);return `<div style="margin-top:10px"><div class="between small"><span>${esc(k[0])}</span><span class="status ${s.cls}">${s.label}</span></div><div class="progress ${s.bar}" style="margin-top:5px"><span style="width:${Math.min(100,s.pct)}%"></span></div></div>`}).join("")}</div>`).join("")}</div></div>`;
+};
+function openOrderForm(){
+ openModal(`<div class="modal-head"><div><h2>Give an instruction</h2><p class="muted">A clear priority for one team, with a deadline.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="orderForm"><div class="field"><label for="oTitle">Short title</label><input id="oTitle" required placeholder="e.g. Deliver orders faster"></div>
+ <div class="field"><label for="oDept">Which team?</label><select id="oDept">${departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join("")}</select></div>
+ <div class="field"><label for="oDir">What should they do?</label><textarea id="oDir" required placeholder="Say what you expect and by when."></textarea></div>
+ <div class="grid two"><div class="field"><label for="oPri">How important?</label><select id="oPri"><option>High</option><option>Medium</option><option>Low</option></select></div><div class="field"><label for="oDue">Deadline</label><input id="oDue" type="date"></div></div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Send instruction</button></div></form>`);
+ $("orderForm").addEventListener("submit",e=>{e.preventDefault();state.executiveOrders.push({id:"EO-"+Date.now(),title:$("oTitle").value.trim(),department:$("oDept").value,directive:$("oDir").value.trim(),priority:$("oPri").value,due:$("oDue").value,status:"Sent",createdAt:new Date().toISOString()});persist();closeModal();renderPage();toast("Instruction sent to the team.")});
+}
+function exportDeptCSV(){
+ const rows=[["Team","Budget (BDT)","Spent (BDT)","Left (BDT)","Used"]];
+ departments.forEach(d=>{const n=deptNumbers(d.id);rows.push([d.name,n.budget,n.spent,n.budget-n.spent,(n.spent/n.budget*100).toFixed(1)+"%"])});
+ downloadCSV(rows,"nine-cube-team-spending-demo.csv");
+}
+
+/* ---------- MERCHANT CLUB ---------- */
+pages.club=function(){
+ const a=state.clubApplication;
+ return pageHead("Merchant Club","A members-only business network. Meet suppliers, makers and traders, and get market information.")+
+ `<div class="club-hero section"><span class="pill orange">MEMBERS ONLY</span><h1 style="margin-top:13px;color:#fff">Meet the right people. Make smarter decisions.</h1><p>Join suppliers, manufacturers, wholesalers, importers, exporters and traders in one trusted community, with practical market information to help you decide.</p><div class="row"><button class="btn primary" onclick="openClubForm()">${a?"View my application":"Apply to join →"}</button><span style="color:#B9B5B2;font-size:13px">Concept preview · final terms to be confirmed</span></div></div>
+ <div class="grid three section">
+  <div class="card"><div class="iconbox">🤝</div><h3 style="margin-top:12px">Meet business partners</h3><p class="small muted">Find suppliers, makers, distributors, buyers and service partners in your field.</p></div>
+  <div class="card"><div class="iconbox">📊</div><h3 style="margin-top:12px">Market information</h3><p class="small muted">Short briefs on your industry, market changes and price references.</p></div>
+  <div class="card"><div class="iconbox">🌍</div><h3 style="margin-top:12px">Trade opportunities</h3><p class="small muted">Sourcing links, distribution chances and help with selling abroad.</p></div>
+ </div>
+ <div class="grid two section">
+  <div class="card"><div class="between"><div><span class="pill orange">MEMBERSHIP</span><h2 style="margin-top:10px">What members get</h2></div><div class="price">৳2,500<span>/month*</span></div></div>
+   <ul><li>Your business listed in the member directory</li><li>Connections to suppliers, makers and traders</li><li>Market information and regular briefs</li><li>Members-only chances to network</li><li>Help with cross-border trade</li><li>Priority access to selected Nine-Cube services</li></ul>
+   <div class="notice">*Example price for this prototype, not a real offer.</div>
+   <button class="btn primary" style="margin-top:14px" onclick="openClubForm()">${a?"Update my application":"Apply to join"}</button></div>
+  <div class="card"><h2>Who can join?</h2>
+   ${[["🏭","Manufacturers","Factories and production businesses."],["📦","Suppliers & wholesalers","Raw materials, goods and bulk supply."],["🚚","Distributors & retailers","Businesses who buy, sell and distribute."],["🌐","Importers & exporters","Traders who buy or sell across borders."],["💼","Service providers","Delivery, finance, technology and professional firms."]].map(x=>`<div class="check-row"><span class="iconbox">${x[0]}</span><div><b>${x[1]}</b><div class="small muted">${x[2]}</div></div></div>`).join("")}
+  </div>
+ </div>
+ <div class="grid two"><div class="card"><h2>Your application</h2>${a?`<span class="pill orange">Saved (demo)</span><p style="margin-top:12px"><b>${esc(a.company)}</b></p><p class="small muted">${esc(a.category)} · ${esc(a.interest)}</p><p class="small muted">Saved in this browser only. This is not an approval or paid membership.</p>`:`<span class="pill">Not started</span><p class="muted" style="margin-top:12px">Tell us about your business to preview how joining works.</p>`}<button class="btn" onclick="openClubForm()">${a?"Edit":"Start"} application</button></div>
+ <div class="card"><div class="notice">This is a concept preview. No real market data, checked supplier lists or trade leads are connected in this prototype.</div></div></div>`;
+};
+function openClubForm(){
+ const a=state.clubApplication||{};
+ const cats=["Supplier","Manufacturer","Wholesaler / Distributor","Importer / Exporter","Cross-border trader","Business service provider","Other"];
+ openModal(`<div class="modal-head"><div><h2>Merchant Club application</h2><p class="muted">Tell us about your business and who you'd like to meet.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="clubForm"><div class="field"><label for="cCompany">Business name</label><input id="cCompany" required value="${esc(a.company||state.user.businessName)}"></div>
+ <div class="grid two"><div class="field"><label for="cCat">What kind of business?</label><select id="cCat">${cats.map(c=>`<option ${a.category===c?"selected":""}>${c}</option>`).join("")}</select></div><div class="field"><label for="cMarket">Main market</label><select id="cMarket">${["Bangladesh","South Asia","Middle East","Europe","North America","Multiple markets"].map(c=>`<option ${a.market===c?"selected":""}>${c}</option>`).join("")}</select></div></div>
+ <div class="field"><label for="cInterest">What are you looking for?</label><select id="cInterest">${["Find suppliers or manufacturers","Find buyers or distributors","Explore import / export","Get market information","Build business partnerships"].map(c=>`<option ${a.interest===c?"selected":""}>${c}</option>`).join("")}</select></div>
+ <div class="field"><label for="cAbout">About your business (optional)</label><textarea id="cAbout" placeholder="What you make or sell, and where">${esc(a.about||"")}</textarea></div>
+ <div class="notice">Demo only. No fee is charged and nothing is sent anywhere.</div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Save application</button></div></form>`);
+ $("clubForm").addEventListener("submit",e=>{e.preventDefault();state.clubApplication={company:$("cCompany").value.trim(),category:$("cCat").value,market:$("cMarket").value,interest:$("cInterest").value,about:$("cAbout").value.trim(),date:new Date().toISOString()};persist();closeModal();renderPage();toast("Application saved (demo).")});
+}
+
+/* ---------- GETTING STARTED & ACCOUNT ---------- */
+pages.activation=function(){
+ const items=[["business","Check your business details","Make sure your name, phone and email are right."],["solution","Look at the tools and services","Browse what's available. Opening a tool ticks this for you."],["setup","List what you need set up","Your products, team members and any connections you want."],["confirm","Say you're ready","One last tick so we know you're set."]];
+ const done=items.filter(i=>state.activation[i[0]]).length;
+ return pageHead("Getting Started","Four easy steps. Tick each one when you've done it.")+
+ plain("activation","This list is just for you, so you know where you are. Browsing tools never switches anything on. Nothing starts until you confirm.")+
+ `<div class="card section"><div class="row" style="gap:18px;margin-bottom:6px;flex-wrap:nowrap">${ring(done/4*100,done+"/4")}<div><h2 style="margin:0">${done===4?"All done!":"You're "+Math.round(done/4*100)+"% of the way there"}</h2><p class="muted" style="margin:0">${done===4?"Great work. Your workspace is ready.":"Keep going, it only takes a few minutes."}</p></div></div>
+ ${items.map(([id,t,d],i)=>`<label class="check-row"><input type="checkbox" ${state.activation[id]?"checked":""} onchange="setActivation('${id}',this.checked)"><div style="flex:1"><b>${i+1}. ${t}</b><p class="small muted" style="margin:2px 0 0">${d}</p></div><span class="pill ${state.activation[id]?"green":""}">${state.activation[id]?"Done":"To do"}</span></label>`).join("")}
+ <div class="modal-actions"><button class="btn primary" onclick="confirmActivation()">I'm ready →</button></div></div>
+ <div class="card"><h2>Choices you've saved</h2>${state.purchases.length?state.purchases.map(p=>`<div class="check-row"><div style="flex:1"><b>${esc(p.name)}</b><p class="small muted" style="margin:2px 0 0">${esc(p.status)} · ${fmtDate(p.date)}</p></div><span class="pill">Not switched on</span></div>`).join(""):`<div class="empty">You haven't chosen anything, and that's fine. Registration is free.</div>`}</div>`;
+};
+function setActivation(id,v){state.activation[id]=v;persist();renderPage()}
+function confirmActivation(){
+ if(!["business","solution","setup"].every(x=>state.activation[x])){toast("Please tick the first three steps first.");return}
+ openModal(`<div class="modal-head"><div><h2>Ready to go?</h2></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div><div class="notice">In this demo, confirming only records that you're ready. It doesn't switch on a real service or charge anything.</div><div class="modal-actions"><button class="btn" onclick="closeModal()">Not yet</button><button class="btn primary" onclick="state.activation.confirm=true;persist();closeModal();renderPage();toast('Great! You\\'re marked as ready.')">Yes, I'm ready</button></div>`);
+}
+pages.account=function(){
+ const u=state.user;
+ return pageHead("My Account","Your free account details.")+
+ `<div class="grid two"><div class="card"><div class="between"><h2>About you</h2><span class="pill green">Free account</span></div>${[["Name",u.fullName],["Business",u.businessName],["Email",u.email],["Phone",u.phone],["Business type",u.businessType]].map(x=>`<div class="field"><label>${x[0]}</label><input value="${esc(x[1])}" disabled></div>`).join("")}
+  <button class="btn" onclick="state.activation.business=true;persist();toast('Details confirmed. Thank you!');renderPage()">✓ These details are correct</button></div>
+ <div class="card"><h2>Your choices</h2>${state.purchases.length?state.purchases.map(p=>`<div class="check-row"><div style="flex:1"><b>${esc(p.name)}</b><p class="small muted" style="margin:2px 0 0">${esc(p.status)} · No payment taken</p></div></div>`).join(""):`<div class="empty">You haven't chosen anything yet. That's fine.</div>`}<hr><h3>Your requests to our team</h3>${state.customRequests.length?state.customRequests.map(r=>`<div class="check-row"><div><b>${esc(r.name)}</b><p class="small muted" style="margin:2px 0 0">${esc(r.need)}</p></div></div>`).join(""):`<p class="small muted">No requests saved yet.</p>`}</div></div>`;
+};
+
+/* ---------- TOUR & HELP ---------- */
+const tourSteps=[
+ ["🏠","Welcome to your free workspace","This is where you'll look after your business. Everything is explained in plain words, and nothing costs money until you say so."],
+ ["🧰","Find what you need","Open 'Find Tools & Services' to browse tools you can use yourself and services our team does for you. Use the search box or pick a goal."],
+ ["💰","See your money clearly","'Money & Profit' shows what comes in, what goes out and what you keep, with simple charts you can understand at a glance."],
+ ["✨","Stuck? Just ask","'Ask the Guide' suggests tools when you describe a problem. The ❓ Help button at the top explains any word you don't know."]
+];
+function startTour(i){
+ const t=tourSteps[i],last=i===tourSteps.length-1;
+ openModal(`<div style="text-align:center;padding:10px 6px"><div style="font-size:56px">${t[0]}</div><h2 style="margin-top:8px">${t[1]}</h2><p class="muted" style="max-width:460px;margin:0 auto 18px">${t[2]}</p>
+ <div class="row" style="justify-content:center;gap:7px;margin-bottom:18px">${tourSteps.map((_,k)=>`<span style="width:${k===i?26:9}px;height:9px;border-radius:9px;background:${k===i?"var(--orange)":"#E3DED8"};transition:.3s"></span>`).join("")}</div>
+ <div class="row" style="justify-content:center">${i>0?`<button class="btn" onclick="startTour(${i-1})">← Back</button>`:`<button class="btn" onclick="endTour()">Skip</button>`}<button class="btn primary" onclick="${last?"endTour()":`startTour(${i+1})`}">${last?"Start exploring ✓":"Next →"}</button></div></div>`);
+}
+function endTour(){state.tourDone=true;persist();closeModal()}
+function openHelp(){
+ openModal(`<div class="modal-head"><div><h2>❓ Help & plain-English words</h2><p class="muted">Tap any word to see what it means.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ ${glossary.map(g=>`<div class="check-row"><div><b>${g[0]}</b><p class="small muted" style="margin:2px 0 0">${g[1]}</p></div></div>`).join("")}
+ <div class="modal-actions"><button class="btn" onclick="startTour(0)">▶ Replay the welcome tour</button><button class="btn primary" onclick="closeModal();navigate('assistant')">Ask the Guide</button></div>`);
+}
+
+/* ---------- GLOBAL FORM HANDLERS (delegated) ---------- */
+$("main").addEventListener("submit",e=>{
+ if(e.target.id==="chatForm"){e.preventDefault();const i=$("chatInput"),v=i.value.trim();if(v){i.value="";askGuide(v)}}
+ if(e.target.id==="txnForm"){
+  e.preventDefault();
+  const type=$("txnType").value,item={desc:$("txnDesc").value.trim(),amount:Number($("txnAmt").value),date:$("txnDate").value,department:$("txnDept").value,category:$("txnCat").value};
+  if(!item.desc||!(item.amount>0)){toast("Please add a short description and an amount above zero.");return}
+  (type==="income"?state.income:state.expenses).push(item);persist();renderPage();toast("Entry saved. Your numbers just updated.");
+ }
+});
+
+
+/* ---------- BILLING & INVOICES ---------- */
+Object.assign(state,{invoices:[],billing:{},billSeeded:false,billTab:"invoices",invFilter:"all",invQuery:""});
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const addDays=(s,n)=>{const [y,m,d]=s.split("-").map(Number);const x=new Date(y,m-1,d+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fd=s=>{if(!s)return"—";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})};
+const stLabel=s=>s==="Sent"?"Awaiting payment":s;
+const stClass=s=>({Paid:"good",Sent:"warn",Overdue:"bad"}[s]||"");
+function bill(){const u=state.user||{};return Object.assign({legalName:u.businessName||"",address:"",email:u.email||"",phone:u.phone||"",taxId:"",prefix:"INV",nextNo:1001,terms:14,taxPct:0,pay:"Please pay by bank transfer or mobile banking and include the invoice number as your reference.",footer:"Thank you for your business.",payMethod:""},state.billing)}
+function invTotals(inv){
+ const sub=inv.items.reduce((a,i)=>a+Number(i.qty||0)*Number(i.price||0),0);
+ const disc=Math.min(sub,Number(inv.discount||0)),taxable=sub-disc,tax=taxable*Number(inv.taxPct||0)/100;
+ return{sub,disc,tax,total:taxable+tax};
+}
+function invStatus(inv){return inv.status==="Sent"&&inv.due<todayStr()?"Overdue":inv.status}
+function seedInvoices(){
+ if(state.billSeeded||!state.user)return;
+ state.billSeeded=true;
+ if(!state.invoices.length){
+  const t=todayStr(),mk=(n,c,issue,due,items,status,extra)=>Object.assign({id:"INV-S"+n,number:"INV-"+n,customer:c,email:"",address:"",issue,due,items,discount:0,taxPct:0,status,note:"",sample:true},extra||{});
+  state.invoices=[
+   mk(1001,"Rahman Traders",addDays(t,-30),addDays(t,-16),[{desc:"Leather Tote Bag",qty:10,price:4500},{desc:"Delivery",qty:1,price:1200}],"Paid",{paidDate:addDays(t,-18),method:"Bank transfer"}),
+   mk(1002,"Dhaka Fashion Hub",addDays(t,-5),addDays(t,9),[{desc:"Classic Wallet",qty:40,price:1800}],"Sent",{discount:2000}),
+   mk(1003,"Sylhet Gift House",addDays(t,-25),addDays(t,-11),[{desc:"Crossbody Bag",qty:15,price:3200}],"Sent"),
+   mk(1004,"Chattogram Retail",t,addDays(t,14),[{desc:"Monthly supply agreement",qty:1,price:25000}],"Draft")
+  ];
+  state.billing.nextNo=Math.max(Number(state.billing.nextNo||0),1005);
+ }
+ persist();
+}
+function billStats(){
+ seedInvoices();
+ const ym=todayStr().slice(0,7),r={outstanding:0,overdue:0,paid:0,paidMonth:0,draft:0,nOver:0,nOut:0};
+ state.invoices.forEach(i=>{const t=invTotals(i).total,s=invStatus(i);
+  if(s==="Paid"){r.paid+=t;if((i.paidDate||"").startsWith(ym))r.paidMonth+=t}
+  else if(s==="Sent"){r.outstanding+=t;r.nOut++}
+  else if(s==="Overdue"){r.outstanding+=t;r.overdue+=t;r.nOver++}
+  else if(s==="Draft")r.draft+=t;
+ });
+ return r;
+}
+function goAttn(go){if(go==="billing"){state.billTab="invoices";navigate("billing")}else{state.department=go;navigate("departments")}}
+function setBillTab(t){state.billTab=t;renderPage()}
+
+pages.billing=function(){
+ seedInvoices();
+ const tab=state.billTab,tabs=[["invoices","Invoices"],["subscription","My Subscription"],["settings","Billing Settings"]];
+ const body=tab==="subscription"?billSubscription():tab==="settings"?billSettings():billInvoices();
+ return pageHead("Billing & Invoices","Create invoices, track payments and manage your Nine-Cube subscription in one place.",
+  `<div class="row"><button class="btn" onclick="exportInvoicesCSV()">⬇ Export</button><button class="btn primary" onclick="openInvoiceForm()">+ New invoice</button></div>`)+
+ plain("billing","An <b>invoice</b> is a bill you send to a customer. When you record an invoice as <b>paid</b>, it counts as sales in Money & Profit. Invoices still unpaid appear as <b>money customers still owe you</b>. Sample invoices are included so you can see how it works.")+
+ `<div class="tabs section" role="tablist">${tabs.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="setBillTab('${t[0]}')">${t[1]}</button>`).join("")}</div>`+body;
+};
+
+function billInvoices(){
+ const s=billStats();
+ const dItems=[{label:"Paid",value:s.paid,color:"#1E8A5C"},{label:"Awaiting payment",value:s.outstanding-s.overdue,color:"#F59626"},{label:"Overdue",value:s.overdue,color:"#C24444"},{label:"Draft",value:s.draft,color:"#B8B4B0"}];
+ const any=dItems.some(x=>x.value>0),n=s.nOut+s.nOver;
+ return `<div class="grid four section">
+  <div class="card"><div class="metric-label">Outstanding</div><div class="metric" data-count="${Math.round(s.outstanding)}" data-prefix="৳"></div><div class="small muted">${n} unpaid invoice${n===1?"":"s"}</div></div>
+  <div class="card"><div class="metric-label">Overdue</div><div class="metric" style="color:${s.overdue>0?"var(--red)":"inherit"}" data-count="${Math.round(s.overdue)}" data-prefix="৳"></div><div class="small muted">${s.nOver} past the due date</div></div>
+  <div class="card"><div class="metric-label">Collected this month</div><div class="metric" style="color:var(--green)" data-count="${Math.round(s.paidMonth)}" data-prefix="৳"></div><div class="small muted">Payments recorded</div></div>
+  <div class="card"><div class="metric-label">In draft</div><div class="metric" data-count="${Math.round(s.draft)}" data-prefix="৳"></div><div class="small muted">Not sent yet</div></div>
+ </div>
+ <div class="grid wide2 section">
+  <div class="card"><div class="between"><h2 style="margin:0">All invoices</h2><input class="control" style="max-width:250px" placeholder="Search number or customer" value="${esc(state.invQuery)}" oninput="state.invQuery=this.value;drawInvoices()" aria-label="Search invoices"></div>
+   <div class="chips" id="invChips" style="margin:14px 0"></div><div class="table-wrap" id="invTable"></div></div>
+  <div class="card"><h2>Where your invoices stand</h2>${any?`<div class="row" style="gap:18px">${donut(dItems,"Invoiced")}<div class="legend">${dItems.map(x=>`<div><i style="background:${x.color}"></i>${x.label}<b>${money(Math.round(x.value))}</b></div>`).join("")}</div></div>`:`<div class="empty">No invoices yet.</div>`}
+   <hr><p class="small muted" style="margin:0">Paid invoices are added to sales in Money & Profit. Unpaid invoices are added to money customers still owe you.</p></div>
+ </div>`;
+}
+function drawInvoices(){
+ const el=$("invTable");if(!el)return;
+ const q=state.invQuery.trim().toLowerCase(),f=state.invFilter;
+ const all=state.invoices.slice().sort((a,b)=>b.issue.localeCompare(a.issue)||b.number.localeCompare(a.number));
+ const list=all.filter(i=>(f==="all"||invStatus(i)===f)&&(!q||(i.number+" "+i.customer).toLowerCase().includes(q)));
+ $("invChips").innerHTML=["all","Draft","Sent","Overdue","Paid","Void"].map(k=>{const c=k==="all"?all.length:all.filter(i=>invStatus(i)===k).length;return `<button class="chip ${f===k?"on":""}" onclick="state.invFilter='${k}';drawInvoices()">${k==="all"?"All":stLabel(k)} (${c})</button>`}).join("");
+ el.innerHTML=list.length?`<table><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th class="right">Amount</th><th></th></tr></thead><tbody>${list.map(i=>{
+  const st=invStatus(i),t=invTotals(i).total;
+  const act=st==="Draft"?`<button class="btn sm primary" onclick="sendInvoice('${i.id}')">Send</button>`:(st==="Sent"||st==="Overdue")?`<button class="btn sm primary" onclick="openPayForm('${i.id}')">Record payment</button>`:"";
+  return `<tr><td><b>${esc(i.number)}</b>${i.sample?` <span class="pill">Sample</span>`:""}</td><td>${esc(i.customer)}</td><td style="white-space:nowrap">${fd(i.issue)}</td><td style="white-space:nowrap;${st==="Overdue"?"color:var(--red);font-weight:600":""}">${fd(i.due)}</td><td><span class="status ${stClass(st)}">${stLabel(st)}</span></td><td class="right"><b>${money(t)}</b></td><td class="right"><div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:nowrap"><button class="btn sm" onclick="viewInvoice('${i.id}')">View</button>${act}</div></td></tr>`}).join("")}</tbody></table>`
+  :`<div class="empty">${all.length?"No invoices match your search or filter.":"No invoices yet. Click + New invoice to create your first one."}</div>`;
+}
+function invoiceDoc(inv){
+ const b=bill(),t=invTotals(inv),st=invStatus(inv);
+ return `<div class="invoice-doc">
+  <div class="inv-head"><div style="display:flex;gap:12px;align-items:flex-start"><svg viewBox="0 0 400 410" style="width:44px;height:45px;flex-shrink:0"><use href="#cube"/></svg><div><b style="font-size:16px">${esc(b.legalName||"Your business")}</b>${b.address?`<div class="small muted" style="white-space:pre-line">${esc(b.address)}</div>`:""}<div class="small muted">${[b.email,b.phone].filter(Boolean).map(esc).join(" · ")}</div>${b.taxId?`<div class="small muted">Tax / BIN: ${esc(b.taxId)}</div>`:""}</div></div>
+   <div style="text-align:right"><div class="inv-title">INVOICE</div><div class="muted">${esc(inv.number)}</div><span class="status ${stClass(st)}" style="margin-top:6px">${stLabel(st)}</span></div></div>
+  <div class="inv-meta"><div><small>Bill to</small><b>${esc(inv.customer)}</b>${inv.email?`<div class="small muted">${esc(inv.email)}</div>`:""}${inv.address?`<div class="small muted" style="white-space:pre-line">${esc(inv.address)}</div>`:""}</div><div><small>Issue date</small>${fd(inv.issue)}</div><div><small>${st==="Paid"?"Paid on":"Due date"}</small>${st==="Paid"?fd(inv.paidDate):fd(inv.due)}${st==="Paid"&&inv.method?`<div class="small muted">${esc(inv.method)}</div>`:""}</div></div>
+  <table><thead><tr><th>Description</th><th class="right">Qty</th><th class="right">Unit price</th><th class="right">Amount</th></tr></thead><tbody>${inv.items.map(i=>`<tr><td>${esc(i.desc)}</td><td class="right">${esc(i.qty)}</td><td class="right">${money(i.price)}</td><td class="right">${money(Number(i.qty)*Number(i.price))}</td></tr>`).join("")}</tbody></table>
+  <div class="inv-total"><div><span class="muted">Subtotal</span><span>${money(t.sub)}</span></div>${t.disc?`<div><span class="muted">Discount</span><span>- ${money(t.disc)}</span></div>`:""}${Number(inv.taxPct)?`<div><span class="muted">Tax (${esc(inv.taxPct)}%)</span><span>${money(t.tax)}</span></div>`:""}<div class="grand"><span>Total due</span><span>${money(t.total)}</span></div></div>
+  ${inv.note?`<div class="inv-foot"><b style="color:var(--ink)">Notes</b>\n${esc(inv.note)}</div>`:""}
+  <div class="inv-foot"><b style="color:var(--ink)">Payment instructions</b>\n${esc(b.pay)}\n\n${esc(b.footer)}</div>
+ </div>`;
+}
+function viewInvoice(id){
+ const inv=state.invoices.find(x=>x.id===id);if(!inv)return;
+ const st=invStatus(inv),b=[`<button class="btn" onclick="closeModal()">Close</button>`,`<button class="btn" onclick="window.print()">Print / Save as PDF</button>`,`<button class="btn" onclick="duplicateInvoice('${id}')">Duplicate</button>`];
+ if(st==="Draft")b.push(`<button class="btn" onclick="deleteInvoice('${id}')">Delete draft</button>`,`<button class="btn" onclick="openInvoiceForm('${id}')">Edit</button>`,`<button class="btn primary" onclick="sendInvoice('${id}')">Mark as sent</button>`);
+ else if(st==="Sent"||st==="Overdue")b.push(`<button class="btn" onclick="voidInvoice('${id}')">Void</button>`,`<button class="btn" onclick="sendReminder('${id}')">Send reminder</button>`,`<button class="btn primary" onclick="openPayForm('${id}')">Record payment</button>`);
+ openModal(`<div class="modal-head"><div><h2 style="margin:0">Invoice ${esc(inv.number)}</h2></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>${invoiceDoc(inv)}<div class="modal-actions">${b.join("")}</div>`,true);
+}
+const liRow=it=>`<div class="li-row"><input class="li-desc control" placeholder="Item or service" value="${esc(it.desc||"")}" aria-label="Description"><input class="li-qty control" type="number" min="0" step="any" value="${esc(it.qty??1)}" aria-label="Quantity"><input class="li-price control" type="number" min="0" step="0.01" placeholder="0" value="${esc(it.price??"")}" aria-label="Unit price"><button type="button" class="close" aria-label="Remove item" onclick="this.closest('.li-row').remove();recalcInv()">×</button></div>`;
+function addLine(){$("liRows").insertAdjacentHTML("beforeend",liRow({qty:1}))}
+function collectInvoice(){return[...document.querySelectorAll("#liRows .li-row")].map(r=>({desc:r.querySelector(".li-desc").value.trim(),qty:Number(r.querySelector(".li-qty").value||0),price:Number(r.querySelector(".li-price").value||0)})).filter(i=>i.desc&&i.qty>0)}
+function recalcInv(){
+ const el=$("invCalc");if(!el)return;
+ const t=invTotals({items:collectInvoice(),discount:Number($("ivDisc").value||0),taxPct:Number($("ivTax").value||0)});
+ el.innerHTML=`<div class="between"><span class="muted">Subtotal</span><b>${money(t.sub)}</b></div>${t.disc?`<div class="between"><span class="muted">Discount</span><b>- ${money(t.disc)}</b></div>`:""}${t.tax?`<div class="between"><span class="muted">Tax</span><b>${money(t.tax)}</b></div>`:""}<hr style="margin:8px 0"><div class="between"><b>Total</b><b style="font-size:18px">${money(t.total)}</b></div>`;
+}
+function openInvoiceForm(id){
+ const b=bill(),ex=id?state.invoices.find(x=>x.id===id):null,t=todayStr();
+ const inv=ex||{customer:"",email:"",address:"",issue:t,due:addDays(t,Number(b.terms)),items:[{desc:"",qty:1,price:""}],discount:0,taxPct:b.taxPct,note:""};
+ openModal(`<div class="modal-head"><div><h2 style="margin:0">${ex?"Edit invoice "+esc(ex.number):"New invoice"}</h2><p class="muted" style="margin:4px 0 0">${ex?"Changes are saved to this draft.":"Next number: "+esc(b.prefix)+"-"+esc(b.nextNo)}</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="invForm" oninput="recalcInv()" onsubmit="return false">
+  <div class="grid two"><div class="field"><label for="ivCust">Customer name *</label><input id="ivCust" required value="${esc(inv.customer)}" placeholder="e.g. Rahman Traders"></div><div class="field"><label for="ivEmail">Customer email</label><input id="ivEmail" type="email" value="${esc(inv.email)}"></div></div>
+  <div class="field"><label for="ivAddr">Customer address (optional)</label><textarea id="ivAddr" style="min-height:58px">${esc(inv.address)}</textarea></div>
+  <div class="grid two"><div class="field"><label for="ivIssue">Issue date</label><input id="ivIssue" type="date" required value="${inv.issue}"></div><div class="field"><label for="ivDue">Due date</label><input id="ivDue" type="date" required value="${inv.due}"></div></div>
+  <h3>Items</h3><div class="li-head"><span>Description</span><span>Qty</span><span>Unit price (৳)</span><span></span></div>
+  <div id="liRows">${inv.items.map(liRow).join("")}</div><button type="button" class="btn sm" onclick="addLine()">+ Add item</button>
+  <div class="grid two" style="margin-top:16px"><div class="field"><label for="ivDisc">Discount (৳)</label><input id="ivDisc" type="number" min="0" step="0.01" value="${esc(inv.discount||0)}"></div><div class="field"><label for="ivTax">Tax (%)</label><input id="ivTax" type="number" min="0" max="100" step="0.01" value="${esc(inv.taxPct||0)}"></div></div>
+  <div class="field"><label for="ivNote">Note to customer (optional)</label><textarea id="ivNote" style="min-height:60px">${esc(inv.note)}</textarea></div>
+  <div class="card flat" id="invCalc"></div>
+ </form>
+ <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveInvoice('Draft','${id||""}')">Save as draft</button><button class="btn primary" onclick="saveInvoice('Sent','${id||""}')">Save and mark as sent</button></div>`,true);
+ recalcInv();
+}
+function saveInvoice(status,id){
+ const f=$("invForm");if(!f.reportValidity())return;
+ const items=collectInvoice();if(!items.length){toast("Add at least one item with a description and quantity.");return}
+ const data={customer:$("ivCust").value.trim(),email:$("ivEmail").value.trim(),address:$("ivAddr").value.trim(),issue:$("ivIssue").value,due:$("ivDue").value,items,discount:Number($("ivDisc").value||0),taxPct:Number($("ivTax").value||0),note:$("ivNote").value.trim()};
+ if(data.due<data.issue){toast("The due date can't be before the issue date.");return}
+ if(id){const ex=state.invoices.find(x=>x.id===id);Object.assign(ex,data,{status});}
+ else{const b=bill();state.invoices.push(Object.assign({id:"INV-"+Date.now(),number:b.prefix+"-"+b.nextNo,status},data));state.billing.nextNo=Number(b.nextNo)+1}
+ persist();closeModal();state.billTab="invoices";renderPage();toast(status==="Sent"?"Invoice saved and marked as sent (demo: no email was sent).":"Draft saved.");
+}
+function sendInvoice(id){const i=state.invoices.find(x=>x.id===id);if(!i)return;i.status="Sent";persist();closeModal();renderPage();toast("Marked as sent (demo: no email was sent).")}
+function sendReminder(id){toast("Reminder noted (demo: no message was sent).")}
+function voidInvoice(id){const i=state.invoices.find(x=>x.id===id);if(!i)return;i.status="Void";persist();closeModal();renderPage();toast("Invoice voided.")}
+function deleteInvoice(id){state.invoices=state.invoices.filter(x=>x.id!==id);persist();closeModal();renderPage();toast("Draft deleted.")}
+function duplicateInvoice(id){
+ const s=state.invoices.find(x=>x.id===id);if(!s)return;const b=bill(),t=todayStr();
+ state.invoices.push(Object.assign({},s,{items:s.items.map(x=>({...x})),id:"INV-"+Date.now(),number:b.prefix+"-"+b.nextNo,status:"Draft",issue:t,due:addDays(t,Number(b.terms)),paidDate:undefined,method:undefined,ref:undefined,sample:false}));
+ state.billing.nextNo=Number(b.nextNo)+1;persist();closeModal();renderPage();toast("Duplicated as a new draft.");
+}
+function openPayForm(id){
+ const i=state.invoices.find(x=>x.id===id);if(!i)return;
+ openModal(`<div class="modal-head"><div><h2 style="margin:0">Record payment</h2><p class="muted" style="margin:4px 0 0">${esc(i.number)} · ${esc(i.customer)} · <b>${money(invTotals(i).total)}</b></p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <form id="payForm"><div class="grid two"><div class="field"><label for="pyDate">Date received</label><input id="pyDate" type="date" required value="${todayStr()}"></div><div class="field"><label for="pyMethod">Payment method</label><select id="pyMethod"><option>Bank transfer</option><option>Mobile banking</option><option>Cash</option><option>Card</option><option>Cheque</option></select></div></div>
+ <div class="field"><label for="pyRef">Reference (optional)</label><input id="pyRef" placeholder="Transaction ID or cheque number"></div>
+ <div class="notice">This marks the invoice as paid and adds it to sales in Money & Profit.</div>
+ <div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button><button class="btn primary">Record payment</button></div></form>`);
+ $("payForm").addEventListener("submit",e=>{e.preventDefault();Object.assign(i,{status:"Paid",paidDate:$("pyDate").value,method:$("pyMethod").value,ref:$("pyRef").value.trim()});persist();closeModal();renderPage();toast("Payment recorded. Money & Profit has been updated.")});
+}
+function exportInvoicesCSV(){
+ const rows=[["Invoice","Customer","Issued","Due","Status","Subtotal","Discount","Tax","Total","Paid on","Method"]];
+ state.invoices.forEach(i=>{const t=invTotals(i);rows.push([i.number,i.customer,i.issue,i.due,stLabel(invStatus(i)),t.sub,t.disc,t.tax,t.total,i.paidDate||"",i.method||""])});
+ downloadCSV(rows,"nine-cube-invoices-demo.csv");
+}
+
+function subList(){
+ return state.purchases.map((p,i)=>{const s=getSolution(p.id)||{},saas=isSaaS(p.id);
+  const monthly=p.price!=null?Number(p.price):(saas?Number(String(s.price||"").replace(/[^\d]/g,""))||0:0);
+  return{...p,i,saas,monthly};});
+}
+function billSubscription(){
+ const subs=subList(),total=subs.reduce((a,x)=>a+x.monthly,0),b=bill(),n=new Date(),next=new Date(n.getFullYear(),n.getMonth()+1,1);
+ const nextStr=next.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+ return `<div class="grid three section">
+  <div class="card"><div class="metric-label">Estimated monthly total</div><div class="metric" data-count="${total}" data-prefix="৳"></div><div class="small muted">Across ${subs.filter(x=>x.monthly>0).length} monthly plan${subs.filter(x=>x.monthly>0).length===1?"":"s"}</div></div>
+  <div class="card"><div class="metric-label">Estimated yearly</div><div class="metric" data-count="${total*12}" data-prefix="৳"></div><div class="small muted">Monthly total × 12</div></div>
+  <div class="card"><div class="metric-label">Payment method</div><div style="font-size:17px;font-weight:700;margin:8px 0 8px">${esc(b.payMethod||"Not set")}</div><button class="btn sm" onclick="openPayMethod()">${b.payMethod?"Change":"Set payment method"}</button></div>
+ </div>
+ <div class="card section"><div class="between"><div><h2 style="margin:0">Your Nine-Cube plans</h2><p class="muted small" style="margin:4px 0 0">Tools and services you have chosen. Next monthly charge would be on ${nextStr}.</p></div><button class="btn sm" onclick="navigate('solutions')">Find more tools</button></div>
+  ${subs.length?`<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Plan</th><th>Billing</th><th class="right">Amount</th><th>Status</th><th></th></tr></thead><tbody>${subs.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.saas?"Monthly":"By quote"}</td><td class="right">${x.saas?money(x.monthly):"Quoted separately"}</td><td><span class="status warn">Chosen · not yet active</span></td><td class="right"><button class="btn sm" onclick="removePurchase(${x.i})">Remove</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">You haven't chosen any plans yet. Browse the tools to see monthly prices. Looking is free.</div>`}
+ </div>
+ <div class="grid two"><div class="card"><h2>Statements from Nine-Cube</h2><div class="empty" style="padding:22px 10px">No statements yet. You haven't been billed. In a live account, your monthly statements appear here.</div></div>
+ <div class="card"><h2>Good to know</h2><ul class="small muted"><li>Amounts are estimates based on the plans you chose. Taxes, if applicable, are added when you are billed.</li><li>You can change or remove a plan at any time before it is activated.</li><li>This is a demo. No payment has been taken and none will be.</li></ul></div></div>`;
+}
+function removePurchase(i){state.purchases.splice(i,1);persist();renderPage();toast("Plan removed.")}
+function openPayMethod(){
+ const cur=bill().payMethod;
+ openModal(`<div class="modal-head"><div><h2 style="margin:0">Payment method</h2><p class="muted" style="margin:4px 0 0">How you'd like to pay Nine-Cube later. Just a preference.</p></div><button class="close" onclick="closeModal()" aria-label="Close">×</button></div>
+ <div class="field"><label for="pmSel">Preferred method</label><select id="pmSel">${["Mobile banking (bKash, Nagad etc.)","Bank transfer","Card","Pay by invoice"].map(m=>`<option ${m===cur?"selected":""}>${m}</option>`).join("")}</select></div>
+ <div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="state.billing.payMethod=$('pmSel').value;persist();closeModal();renderPage();toast('Payment preference saved.')">Save</button></div>`);
+}
+function billSettings(){
+ const b=bill();
+ return `<div class="grid two"><form class="card" id="billForm"><h2>Your business details on invoices</h2><p class="muted small">These appear at the top of every invoice you send.</p>
+  <div class="field"><label for="bsName">Business name</label><input id="bsName" required value="${esc(b.legalName)}"></div>
+  <div class="field"><label for="bsAddr">Address</label><textarea id="bsAddr" style="min-height:70px" placeholder="Street, city, postcode">${esc(b.address)}</textarea></div>
+  <div class="grid two"><div class="field"><label for="bsEmail">Billing email</label><input id="bsEmail" type="email" value="${esc(b.email)}"></div><div class="field"><label for="bsPhone">Phone</label><input id="bsPhone" value="${esc(b.phone)}"></div></div>
+  <div class="field"><label for="bsTaxId">Tax / BIN / TIN number (optional)</label><input id="bsTaxId" value="${esc(b.taxId)}"></div>
+  <div class="field"><label for="bsPay">Payment instructions</label><textarea id="bsPay" style="min-height:70px">${esc(b.pay)}</textarea></div>
+  <div class="field"><label for="bsFoot">Footer message</label><input id="bsFoot" value="${esc(b.footer)}"></div>
+  <button class="btn primary">Save settings</button></form>
+  <div class="card"><h2>Invoice defaults</h2><p class="muted small">Used whenever you create a new invoice.</p>
+  <div class="field"><label for="bsPrefix">Invoice number prefix</label><input id="bsPrefix" form="billForm" value="${esc(b.prefix)}" maxlength="8"><span class="help">Next invoice number: ${esc(b.prefix)}-${esc(b.nextNo)}</span></div>
+  <div class="field"><label for="bsTerms">Payment terms</label><select id="bsTerms" form="billForm">${[[0,"Due on receipt"],[7,"7 days"],[14,"14 days"],[30,"30 days"],[45,"45 days"]].map(t=>`<option value="${t[0]}" ${Number(b.terms)===t[0]?"selected":""}>${t[1]}</option>`).join("")}</select></div>
+  <div class="field"><label for="bsTax">Default tax (%)</label><input id="bsTax" form="billForm" type="number" min="0" max="100" step="0.01" value="${esc(b.taxPct)}"><span class="help">Set to 0 if you don't charge tax. Check the right rate with your accountant.</span></div>
+  <div class="field"><label>Currency</label><input value="Bangladeshi Taka (৳)" disabled></div></div></div>`;
+}
+$("main").addEventListener("submit",e=>{
+ if(e.target.id!=="billForm")return;e.preventDefault();
+ state.billing=Object.assign({},state.billing,{legalName:$("bsName").value.trim(),address:$("bsAddr").value.trim(),email:$("bsEmail").value.trim(),phone:$("bsPhone").value.trim(),taxId:$("bsTaxId").value.trim(),pay:$("bsPay").value.trim(),footer:$("bsFoot").value.trim(),prefix:($("bsPrefix").value.trim()||"INV").toUpperCase(),terms:Number($("bsTerms").value),taxPct:Number($("bsTax").value||0)});
+ persist();renderPage();toast("Billing settings saved.");
+});
+
+/* ---------- ICONS: clean line icons replace emoji everywhere ---------- */
+const ICONS={
+ cart:'<path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L19 8H6"/><circle cx="9" cy="19" r="1.2"/><circle cx="17" cy="19" r="1.2"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+ box:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+ users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.5 0 4 1.9 4 5"/>',
+ receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+ chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+ chart:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+ spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+ camera:'<rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3.2"/><path d="M9 7l1.2-2h3.6L15 7"/>',
+ megaphone:'<path d="M4 10v4h3l8 4V6L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+ phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+ store:'<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9v11H4z"/><path d="M10 20v-5h4v5"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+ puzzle:'<path d="M9 4h3v2a1.8 1.8 0 1 0 3.6 0V4H19v5h-2a1.8 1.8 0 1 0 0 3.6h2V19h-5v-2a1.8 1.8 0 1 0-3.6 0v2H5v-5h2a1.8 1.8 0 1 0 0-3.6H5V4z"/>',
+ building:'<path d="M5 21V4h9v17M14 9h5v12"/><path d="M8 8h3M8 12h3M8 16h3M3 21h18"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5"/>',
+ network:'<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+ laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+ book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+ trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ wallet:'<path d="M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"/><path d="M4 7l1-3h12v3"/><circle cx="16" cy="13.5" r="1.2"/>',
+ shirt:'<path d="M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3c-.5 1.5-1.8 2.5-4 2.5S8.5 5.5 8 4z"/>',
+ utensils:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2.5 5-2.5 8h2.5v10"/>',
+ health:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+ briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
+ factory:'<path d="M3 21V10l6 4v-4l6 4v-4l6 4v7z"/><path d="M6 21v-3M12 21v-3M18 21v-3"/>',
+ rocket:'<path d="M12 3c3.5 2 5 5.5 5 9l-2.5 3h-5L7 12c0-3.5 1.5-7 5-9z"/><circle cx="12" cy="10" r="1.6"/><path d="M9.5 15 8 20l4-2 4 2-1.5-5"/>',
+ home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',
+ toolbox:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18M11 13v2h2v-2"/>',
+ clipboard:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',
+ user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
+ eye:'<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+ download:'<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>',
+ alert:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+ truck:'<path d="M2 6h11v10H2zM13 9h4l3 3v4h-7z"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="16.5" cy="17.5" r="1.7"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+ star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+};
+const EMOJI_ICON=Object.fromEntries(Object.entries({"🛍":"cart","🌐":"globe","🌍":"globe","📦":"box","👥":"users","🧾":"receipt","⚙":"gear","💬":"chat","📊":"chart","🧭":"compass","✳":"spark","✨":"spark","✦":"spark","📸":"camera","📣":"megaphone","📱":"phone","🔎":"search","🔍":"search","🏪":"store","🔗":"link","🧩":"puzzle","🏗":"building","🎓":"cap","🤝":"network","💻":"laptop","📚":"book","📈":"trend","💰":"wallet","👗":"shirt","🍽":"utensils","🏥":"health","💼":"briefcase","🏭":"factory","🚀":"rocket","🏠":"home","🧰":"toolbox","📋":"clipboard","✅":"check","👤":"user","💡":"bulb","❓":"help","👀":"eye","⬇":"download","⚠":"alert","🔴":"dotRed","🟠":"dotOrange","🚚":"truck","ℹ":"info","★":"star","👋":"","🎉":"","👍":""}).map(([k,v])=>[k.replace(/️/g,""),v]));
+const EMOJI_RE=new RegExp(Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"g");
+function iconSpan(name){
+ const s=document.createElement("span");s.className="ico";s.setAttribute("aria-hidden","true");
+ s.innerHTML=name==="dotRed"?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#C24444"/></svg>':name==="dotOrange"?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#F59626"/></svg>':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||ICONS.spark}</svg>`;
+ return s;
+}
+function iconify(root){
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode&&n.parentNode.nodeName;if(/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(p))return NodeFilter.FILTER_REJECT;return /[^\x00- ]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+ const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+ nodes.forEach(n=>{
+  const text=n.nodeValue.replace(/️/g,"");EMOJI_RE.lastIndex=0;
+  if(!EMOJI_RE.test(text))return;EMOJI_RE.lastIndex=0;
+  const frag=document.createDocumentFragment();let last=0,m;
+  while((m=EMOJI_RE.exec(text))){if(m.index>last)frag.appendChild(document.createTextNode(text.slice(last,m.index)));const name=EMOJI_ICON[m[0]];if(name)frag.appendChild(iconSpan(name));last=m.index+m[0].length}
+  if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));
+  n.parentNode.replaceChild(frag,n);
+ });
+}
+let iconifyPending=false;
+new MutationObserver(()=>{if(iconifyPending)return;iconifyPending=true;requestAnimationFrame(()=>{iconifyPending=false;iconify(document.body)})}).observe(document.body,{childList:true,subtree:true});
+iconify(document.body);
+
+/* ---------- START ---------- */
+loadSaved();
+if(state.user)showApp();
+</script>
+</body>
+</html>

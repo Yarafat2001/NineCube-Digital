@@ -1,0 +1,197 @@
+import React, { useEffect, useState } from "react";
+import { api, AuthUser, CurrencyCode } from "./lib/api";
+import { PublicLanding } from "./components/PublicLanding";
+import { AuthGate } from "./components/AuthGate";
+import { NAV_ITEMS, WorkspaceShell } from "./components/WorkspaceShell";
+import { FloatingGuideWidget } from "./components/FloatingGuideWidget";
+import { canAccessWorkspaceRoute } from "./lib/guide";
+import { CmpCockpitPage, ConnectorsPage, HomePage } from "./pages/OverviewAndCmpPages";
+import { BillingInvoicesPage, StoreAdminPage } from "./pages/StoreAndBillingPages";
+import {
+  ActivationAccountPage,
+  AskGuidePage,
+  AuditLogsPage,
+  MerchantClubPage,
+  MoneyProfitPage,
+  SolutionsPage,
+  TeamsBudgetsPage,
+  TicketsPage
+} from "./pages/TeamsFinanceAndCatalogPages";
+
+export function App() {
+  const [view, setView] = useState<"loading" | "public" | "auth" | "app">("loading");
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [page, setPage] = useState<string>("home");
+  const [currency, setCurrency] = useState<CurrencyCode>("BDT");
+  const [activation, setActivation] = useState<Record<string, boolean>>({});
+  const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const toast = (msg: string) => {
+    setToastMsg(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = setTimeout(() => setToastMsg(null), 3400);
+    return () => clearTimeout(t);
+  }, [toastMsg]);
+
+  const syncSession = async () => {
+    try {
+      const res = await api<{ user: AuthUser; tenantState: any }>("/api/auth/me");
+      setUser(res.user);
+      setCurrency((res.user.defaultCurrency as CurrencyCode) || "BDT");
+      setActivation(res.tenantState?.activation || {});
+      setDismissed(res.tenantState?.dismissed || {});
+      setView("app");
+      setPage("home");
+    } catch {
+      const hash = window.location.hash;
+      if (hash.includes("login") || hash.includes("merchant")) {
+        setView("auth");
+      } else {
+        setView("public");
+      }
+    }
+  };
+
+  useEffect(() => {
+    syncSession();
+    const onHash = () => {
+      if (!user) {
+        const h = window.location.hash;
+        setView(h.includes("login") || h.includes("merchant") ? "auth" : "public");
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  async function trySandbox() {
+    try {
+      const res = await api<{ user: AuthUser }>("/api/auth/sandbox", { method: "POST" });
+      setUser(res.user);
+      setView("app");
+      setPage("home");
+      toast("Isolated 24-hour Sandbox started.");
+    } catch (e: any) {
+      toast(e.message);
+    }
+  }
+
+  async function handleLogout() {
+    await api("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    setPage("home");
+    setView("auth");
+    toast("Signed out cleanly.");
+  }
+
+  async function dismissHelp(key: string) {
+    setDismissed((d) => ({ ...d, [key]: true }));
+    await api("/api/onboarding/dismiss-help", { method: "POST", body: JSON.stringify({ key }) }).catch(() => {});
+  }
+
+  async function updateActivation(next: Record<string, boolean>) {
+    setActivation(next);
+    await api("/api/onboarding/activation", { method: "PATCH", body: JSON.stringify(next) }).catch(() => {});
+  }
+
+  function navigate(nextPage: string) {
+    if (!user) return;
+    const allowed = NAV_ITEMS.some((i) => i.id === nextPage && i.roles.includes(user.role));
+    if (!allowed) {
+      toast(`Role '${user.role}' does not have permission for '${nextPage}'.`);
+      return;
+    }
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return (
+    <>
+      {view === "loading" && (
+        <div className="flex min-h-screen items-center justify-center bg-[#F7F5F2] text-[#55514F]">
+          Loading NineCube.Hub...
+        </div>
+      )}
+
+      {view === "public" && (
+        <PublicLanding
+          onGoLogin={() => { window.location.hash = "#/login"; setView("auth"); }}
+          onTrySandbox={trySandbox}
+          onToast={toast}
+        />
+      )}
+
+      {view === "auth" && (
+        <AuthGate
+          onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
+          onAuthenticated={async () => { await syncSession(); }}
+          onToast={toast}
+        />
+      )}
+
+      {view === "app" && user && (
+        <WorkspaceShell
+          user={user}
+          page={page}
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+        >
+          {page === "home" && (
+            <HomePage
+              user={user}
+              currency={currency}
+              activation={activation}
+              dismissed={dismissed}
+              onDismiss={dismissHelp}
+              onNavigate={navigate}
+            />
+          )}
+          {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
+          {page === "connectors" && <ConnectorsPage onToast={toast} />}
+          {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "billing" && <BillingInvoicesPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
+          {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
+          {page === "club" && <MerchantClubPage user={user} currency={currency} onToast={toast} />}
+          {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
+            <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
+          )}
+          {page === "audit" && <AuditLogsPage />}
+          {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
+          {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+          {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+        </WorkspaceShell>
+      )}
+
+      {/* Persistent Floating Guide Chatbot on both Public & Workspace surfaces (except AuthGate & dedicated Ask Guide page) */}
+      {(view === "public" || (view === "app" && page !== "assistant")) && (
+        <FloatingGuideWidget
+          user={view === "app" ? user : null}
+          onNavigateWorkspace={navigate}
+          onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
+          onTrySandbox={trySandbox}
+          onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
+          onToast={toast}
+        />
+      )}
+
+      {/* Top-right ToastViewport: never collides with bottom-right Floating Guide or mobile bottom nav */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 top-20 z-50 max-w-[360px] rounded-xl border-l-4 border-[#F59626] bg-[#141112] px-4 py-3 text-[13.5px] text-[#F3EFEA] shadow-xl md:right-5"
+        >
+          {toastMsg}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,249 @@
+import { z } from "zod";
+import { seedTenantWorkspace, writeAuditLog } from "../db/database.js";
+import { requireAuth } from "../middleware/auth.js";
+import { hashPassword, signToken, uid, verifyPassword } from "../utils/security.js";
+
+const registerSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(6).max(32),
+  email: z.string().trim().email().max(180),
+  password: z.string().min(6).max(128),
+  businessName: z.string().trim().min(2).max(140),
+  businessType: z.string().trim().min(2).max(80),
+  stage: z.string().trim().min(2).max(80).default("Already selling")
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().email().optional(),
+  password: z.string().min(1).optional(),
+  demoRole: z.enum(["Owner", "Staff", "Inventory", "Customer"]).optional()
+});
+
+function setSessionCookie(reply, token) {
+  reply.setCookie("nc_session", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7
+  });
+}
+
+export function registerAuthRoutes(app, db) {
+  app.post("/api/auth/register", async (req, reply) => {
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid registration input", issues: parsed.error.flatten() });
+    }
+    const { fullName, phone, email, password, businessName, businessType, stage } = parsed.data;
+    const existing = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(email);
+    if (existing) {
+      return reply.code(409).send({ error: "An account with this email already exists." });
+    }
+
+    const userId = uid("usr");
+    const tenantId = uid("ten");
+    const slugBase = businessName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "merchant";
+    const slug = `${slugBase}-${tenantId.slice(-4)}`;
+    const now = new Date().toISOString();
+
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare(`
+        INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(userId, email.toLowerCase(), phone, fullName, hashPassword(password), now);
+
+      seedTenantWorkspace(db, {
+        tenantId,
+        slug,
+        businessName,
+        businessType,
+        stage,
+        isSandbox: false,
+        actorUserId: userId,
+        createDemoUsers: false
+      });
+
+      db.prepare(`
+        INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
+        VALUES (?, ?, ?, 'Owner', ?)
+      `).run(uid("mem"), tenantId, userId, now);
+
+      writeAuditLog(db, {
+        tenantId,
+        actorUserId: userId,
+        actorRole: "Owner",
+        action: "auth.registered",
+        entityType: "user",
+        entityId: userId,
+        after: { email: email.toLowerCase(), businessName }
+      });
+
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+
+    const token = signToken({ userId, tenantId, role: "Owner", exp: Date.now() + 7 * 86400 * 1000 });
+    setSessionCookie(reply, token);
+    return reply.code(201).send({
+      token,
+      user: { userId, email: email.toLowerCase(), fullName, phone, role: "Owner", tenantId, slug, businessName, businessType }
+    });
+  });
+
+  app.post("/api/auth/login", async (req, reply) => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid login payload" });
+    }
+    const { email, password, demoRole } = parsed.data;
+
+    let row;
+    if (demoRole) {
+      const roleEmailMap = {
+        Owner: "owner@dhakathread.com",
+        Staff: "staff@dhakathread.com",
+        Inventory: "inventory@dhakathread.com",
+        Customer: "customer@dhakathread.com"
+      };
+      row = db.prepare(`
+        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
+        FROM users u
+        JOIN memberships m ON m.user_id = u.id
+        JOIN tenants t ON t.id = m.tenant_id
+        WHERE u.email = ? AND t.id = 'ten_dhaka_thread'
+      `).get(roleEmailMap[demoRole]);
+    } else {
+      if (!email || !password) {
+        return reply.code(400).send({ error: "Email and password are required." });
+      }
+      row = db.prepare(`
+        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
+        FROM users u
+        JOIN memberships m ON m.user_id = u.id
+        JOIN tenants t ON t.id = m.tenant_id
+        WHERE LOWER(u.email) = LOWER(?)
+        ORDER BY t.is_sandbox ASC, m.created_at DESC
+        LIMIT 1
+      `).get(email);
+      if (!row || !verifyPassword(password, row.password_hash)) {
+        return reply.code(401).send({ error: "Invalid email or password." });
+      }
+    }
+
+    if (!row) {
+      return reply.code(404).send({ error: "Account not found." });
+    }
+
+    writeAuditLog(db, {
+      tenantId: row.tenant_id,
+      actorUserId: row.id,
+      actorRole: row.role,
+      action: demoRole ? "auth.demo_role_login" : "auth.login",
+      entityType: "session",
+      entityId: row.id,
+      after: { role: row.role }
+    });
+
+    const token = signToken({ userId: row.id, tenantId: row.tenant_id, role: row.role, exp: Date.now() + 7 * 86400 * 1000 });
+    setSessionCookie(reply, token);
+    return reply.send({
+      token,
+      user: {
+        userId: row.id,
+        email: row.email,
+        fullName: row.full_name,
+        phone: row.phone,
+        role: row.role,
+        tenantId: row.tenant_id,
+        slug: row.slug,
+        businessName: row.business_name,
+        businessType: row.business_type
+      }
+    });
+  });
+
+  app.post("/api/auth/sandbox", async (_req, reply) => {
+    const tenantId = uid("sbx");
+    const userId = uid("usr");
+    const slug = `sandbox-${tenantId.slice(-5)}`;
+    const now = new Date().toISOString();
+
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare(`
+        INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
+        VALUES (?, ?, '+880 1700 000000', 'Sandbox Explorer', ?, ?)
+      `).run(userId, `${slug}@sandbox.ninecubedigital.online`, hashPassword("Sandbox2026!"), now);
+
+      seedTenantWorkspace(db, {
+        tenantId,
+        slug,
+        businessName: "Dhaka Craft Sandbox",
+        businessType: "Retail / E-commerce",
+        stage: "Already selling",
+        isSandbox: true,
+        actorUserId: userId,
+        createDemoUsers: false
+      });
+
+      db.prepare(`
+        INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
+        VALUES (?, ?, ?, 'Owner', ?)
+      `).run(uid("mem"), tenantId, userId, now);
+
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+
+    const token = signToken({ userId, tenantId, role: "Owner", exp: Date.now() + 24 * 60 * 60 * 1000 });
+    setSessionCookie(reply, token);
+    return reply.code(201).send({
+      token,
+      user: {
+        userId,
+        email: `${slug}@sandbox.ninecubedigital.online`,
+        fullName: "Sandbox Explorer",
+        role: "Owner",
+        tenantId,
+        slug,
+        businessName: "Dhaka Craft Sandbox",
+        businessType: "Retail / E-commerce",
+        isSandbox: true
+      }
+    });
+  });
+
+  app.post("/api/auth/logout", async (req, reply) => {
+    if (req.auth) {
+      writeAuditLog(db, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "auth.logout",
+        entityType: "session",
+        entityId: req.auth.userId
+      });
+    }
+    reply.clearCookie("nc_session", { path: "/" });
+    return reply.send({ ok: true });
+  });
+
+  app.get("/api/auth/me", { preHandler: requireAuth }, async (req) => {
+    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    return {
+      user: req.auth,
+      tenantState: tState
+        ? {
+            activation: JSON.parse(tState.activation_json),
+            dismissed: JSON.parse(tState.dismissed_json),
+            billingSettings: JSON.parse(tState.billing_settings_json)
+          }
+        : { activation: {}, dismissed: {}, billingSettings: {} }
+    };
+  });
+}
