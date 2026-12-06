@@ -189,8 +189,8 @@ export function AuthGate({
       </div>
 
       {/* Right panel: Testing Role Switcher / Sign in / 2-step Register */}
-      <div className="flex items-center justify-center bg-[#F3F0EA] p-4 sm:p-8 lg:col-span-7 lg:p-12">
-        <div className="w-full max-w-[540px]">
+      <div className="flex items-center justify-center bg-[#F3F0EA] p-4 sm:p-8 lg:col-span-7 lg:p-10 xl:p-12">
+        <div className="w-full max-w-[620px]">
           <div className="nc-neu-inset mb-6 flex flex-wrap gap-1.5 rounded-xl p-1.5">
             {AUTH_MODES.map(({ id, label }) => (
               <button

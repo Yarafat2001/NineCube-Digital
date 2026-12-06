@@ -396,7 +396,7 @@ export function PublicLanding({
         {/* Executive Hero */}
         <section className="nc-section">
           <div className="nc-container nc-gutter">
-            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
               <div className="flex flex-col justify-center lg:col-span-6">
                 <p className="nc-eyebrow text-[#9E5700]">
                   Business Enablement · Commerce Management · B2B Trade
@@ -404,7 +404,7 @@ export function PublicLanding({
                 <h1 className="font-display nc-h1 mt-3.5 text-[#141213]">
                   Enable, manage, and scale your commerce from one platform.
                 </h1>
-                <p className="nc-lead mt-4 max-w-[52ch] text-[#504C4A]">
+                <p className="nc-lead mt-4 max-w-[58ch] text-[#504C4A]">
                   NineCube brings together ready-made commerce software, scoped services, channel integrations, and executive visibility — built for growing brands.
                 </p>
 
@@ -438,7 +438,7 @@ export function PublicLanding({
               {/* Dynamic 3-Scene Corporate Visual Frame */}
               <div className="lg:col-span-6">
                 <figure className="nc-neu-card flex h-full flex-col overflow-hidden rounded-2xl p-2.5 sm:p-3">
-                  <div className="relative aspect-[4/3] min-h-[250px] w-full flex-1 overflow-hidden rounded-xl bg-[#1C1819] sm:aspect-[16/10]">
+                  <div className="relative aspect-[4/3] min-h-[250px] w-full flex-1 overflow-hidden rounded-xl bg-[#1C1819] sm:aspect-[16/10] lg:max-h-[540px]">
                     {HERO_SCENES.map((scene, idx) => {
                       const active = idx === heroSceneIdx;
                       return (

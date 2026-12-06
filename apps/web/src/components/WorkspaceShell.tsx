@@ -373,7 +373,7 @@ export function WorkspaceShell({
           )}
         </aside>
 
-        <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-5 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8 xl:px-10">
+        <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-5 sm:px-5 sm:pb-16 sm:pt-6 lg:px-7">
           <div className="nc-ws-container">
             {children}
           </div>

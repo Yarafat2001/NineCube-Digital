@@ -144,7 +144,7 @@ export function CorporateShowcaseReel({
     <div className="space-y-4 sm:space-y-5">
       {/* Main Responsive Cinema Frame with Smooth Crossfade */}
       <div className="nc-glass-dark overflow-hidden rounded-2xl p-2 sm:p-3.5">
-        <div className="relative aspect-[4/3] min-h-[268px] w-full overflow-hidden rounded-xl bg-[#141112] sm:aspect-[16/10] lg:aspect-video">
+        <div className="relative aspect-[4/3] min-h-[268px] w-full overflow-hidden rounded-xl bg-[#141112] sm:aspect-[16/10] lg:aspect-video lg:max-h-[620px]">
           {REEL_CHAPTERS.map((ch, idx) => {
             const isActive = idx === activeIdx;
             return (

@@ -272,9 +272,9 @@ export function registerPublicSsrRoutes(app, db) {
 <style>
   :root{--bg:#F7F5F2;--card:#FFFFFF;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626;--accent-d:#D97E0F}
   *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif}
-  header{position:sticky;top:0;z-index:5;background:#141112;color:#F3EFEA;border-bottom:2px solid var(--accent);padding:0 max(clamp(16px,3vw,28px),calc((100vw - 1264px)/2));height:clamp(58px,54px + .8vw,68px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header{position:sticky;top:0;z-index:5;background:#141112;color:#F3EFEA;border-bottom:2px solid var(--accent);padding:0 max(clamp(16px,2vw,32px),calc((100vw - 1776px)/2));height:clamp(58px,54px + .8vw,68px);display:flex;align-items:center;justify-content:space-between;gap:12px}
   .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid #55433a;border-radius:10px;color:var(--accent);font-weight:700}
-  .wrap{max-width:min(1320px,100%);margin:0 auto;padding:clamp(24px,4vw,48px) clamp(16px,3vw,28px) 80px}
+  .wrap{max-width:min(1840px,100%);margin:0 auto;padding:clamp(24px,3.5vw,48px) clamp(16px,2vw,32px) 80px}
   .intro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 24px;padding-bottom:24px;border-bottom:1px solid var(--line)}
   .eyebrow{margin:0 0 8px;color:#A85F00;font-size:clamp(10.5px,10px + .12vw,12px);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
   .intro h1{margin:0;font-size:clamp(26px,20px + 1.8vw,42px);line-height:1.12;letter-spacing:-.03em}.intro p{max-width:56ch;margin:12px 0 0;color:var(--muted)}
@@ -425,8 +425,8 @@ document.getElementById("checkoutForm").addEventListener("submit", async (e) => 
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#fff;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif;padding:clamp(16px,3vw,36px) clamp(12px,3vw,24px)}
-  .shell{max-width:min(1040px,100%);margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(16px,2vw,24px)}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif;padding:clamp(16px,3vw,36px) clamp(12px,2vw,32px)}
+  .shell{max-width:min(1360px,100%);margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(16px,2vw,24px)}
   .card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
   .billing-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:clamp(12.5px,12px + .1vw,14px)}

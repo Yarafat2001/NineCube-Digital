@@ -31,36 +31,29 @@
   --ease-nc: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Global Fluid Corporate Scale (320px phones -> 1920px+ wide corporate displays) */
-  --nc-container-max: 1240px;
-  --nc-workspace-max: 1480px;
-  --nc-gutter: clamp(1rem, 0.7rem + 1.5vw, 2.5rem);
+  --nc-container-max: 1840px;
+  --nc-workspace-max: 100%;
+  --nc-gutter: clamp(1rem, 0.7rem + 1vw, 2rem);
   --nc-section-y: clamp(2.75rem, 2.1rem + 2.2vw, 5.25rem);
   --nc-card-pad: clamp(1rem, 0.8rem + 0.7vw, 1.625rem);
   --nc-card-pad-sm: clamp(0.875rem, 0.72rem + 0.5vw, 1.25rem);
 
-  --nc-text-display: clamp(1.875rem, 1.25rem + 2.1vw, 3.375rem);
+  --nc-text-display: clamp(1.95rem, 1.3rem + 2.2vw, 3.6rem);
   --nc-text-h1-ws: clamp(1.375rem, 1.15rem + 0.75vw, 1.75rem);
   --nc-text-h2: clamp(1.425rem, 1.12rem + 1.05vw, 2.25rem);
   --nc-text-h3: clamp(1rem, 0.94rem + 0.28vw, 1.225rem);
   --nc-text-kpi: clamp(1.25rem, 1.05rem + 0.7vw, 1.7rem);
-  --nc-text-lead: clamp(0.95rem, 0.9rem + 0.25vw, 1.125rem);
+  --nc-text-lead: clamp(0.95rem, 0.9rem + 0.25vw, 1.15rem);
   --nc-text-body: clamp(0.875rem, 0.845rem + 0.14vw, 0.975rem);
   --nc-text-sm: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --nc-text-xs: clamp(0.75rem, 0.73rem + 0.08vw, 0.8125rem);
   --nc-text-eyebrow: clamp(0.6875rem, 0.67rem + 0.07vw, 0.75rem);
 }
 
-@media (min-width: 1440px) {
+@media (min-width: 1920px) {
   :root {
-    --nc-container-max: 1320px;
-    --nc-workspace-max: 1560px;
-  }
-}
-
-@media (min-width: 1760px) {
-  :root {
-    --nc-container-max: 1420px;
-    --nc-workspace-max: 1680px;
+    --nc-container-max: 1920px;
+    --nc-gutter: clamp(1.5rem, 1rem + 1vw, 2.5rem);
   }
 }
 
@@ -119,13 +112,13 @@
 
 .nc-container {
   width: 100%;
-  max-width: var(--nc-container-max, 1240px);
+  max-width: var(--nc-container-max, 1840px);
   margin-inline: auto;
 }
 
 .nc-ws-container {
   width: 100%;
-  max-width: var(--nc-workspace-max, 1480px);
+  max-width: var(--nc-workspace-max, 100%);
   margin-inline: auto;
 }
 
