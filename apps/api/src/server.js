@@ -3,11 +3,13 @@ import { buildApp } from "./app.js";
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 
-const { app } = buildApp({ logger: true });
-
-app.listen({ port: PORT, host: HOST }).then(() => {
+async function start() {
+  const { app } = await buildApp({ logger: true });
+  await app.listen({ port: PORT, host: HOST });
   console.log(`NineCube.Hub running at http://localhost:${PORT}`);
-}).catch((err) => {
-  app.log.error(err);
+}
+
+start().catch((error) => {
+  console.error("NineCube.Hub failed to start:", error);
   process.exit(1);
 });

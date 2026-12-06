@@ -309,8 +309,26 @@ export function createDatabase(dbPath = ":memory:") {
   return db;
 }
 
-export function writeAuditLog(db, { tenantId, actorUserId, actorRole, action, entityType, entityId, before = null, after = null }) {
-  db.prepare(`
+export async function withTransaction(db, callback) {
+  if (db.dialect === "postgres") return db.transaction(callback);
+
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = await callback(db);
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      db.exec("ROLLBACK");
+    } catch (rollbackError) {
+      error.rollbackError = rollbackError;
+    }
+    throw error;
+  }
+}
+
+export async function writeAuditLog(db, { tenantId, actorUserId, actorRole, action, entityType, entityId, before = null, after = null }) {
+  (await db.prepare(`
     INSERT INTO audit_logs (id, tenant_id, actor_user_id, actor_role, action, entity_type, entity_id, before_json, after_json, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
@@ -324,10 +342,10 @@ export function writeAuditLog(db, { tenantId, actorUserId, actorRole, action, en
     before ? JSON.stringify(before) : null,
     after ? JSON.stringify(after) : null,
     new Date().toISOString()
-  );
+  ));
 }
 
-export function seedTenantWorkspace(db, {
+export async function seedTenantWorkspace(db, {
   tenantId,
   slug,
   businessName,
@@ -340,10 +358,10 @@ export function seedTenantWorkspace(db, {
   const now = new Date().toISOString();
   const expiresAt = isSandbox ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null;
 
-  db.prepare(`
+  (await db.prepare(`
     INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, created_at)
     VALUES (?, ?, ?, ?, ?, 'BDT', 'Professional', 'Live', ?, ?, ?)
-  `).run(tenantId, slug, businessName, businessType, stage, isSandbox ? 1 : 0, expiresAt, now);
+  `).run(tenantId, slug, businessName, businessType, stage, isSandbox ? 1 : 0, expiresAt, now));
 
   if (createDemoUsers) {
     const pwHash = hashPassword("NineCube2026!");
@@ -354,14 +372,16 @@ export function seedTenantWorkspace(db, {
       { id: "usr_cust_demo", email: "customer@dhakathread.com", phone: "+880 1711 000104", name: "Amina Chowdhury", role: "Customer", dept: null }
     ];
     for (const u of demoUsers) {
-      db.prepare(`
-        INSERT OR IGNORE INTO users (id, email, phone, full_name, password_hash, created_at)
+      (await db.prepare(`
+        INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(u.id, u.email, u.phone, u.name, pwHash, now);
-      db.prepare(`
-        INSERT OR IGNORE INTO memberships (id, tenant_id, user_id, role, department_id, created_at)
+        ON CONFLICT DO NOTHING
+      `).run(u.id, u.email, u.phone, u.name, pwHash, now));
+      (await db.prepare(`
+        INSERT INTO memberships (id, tenant_id, user_id, role, department_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(uid("mem"), tenantId, u.id, u.role, u.dept, now);
+        ON CONFLICT DO NOTHING
+      `).run(uid("mem"), tenantId, u.id, u.role, u.dept, now));
     }
   }
 
@@ -375,15 +395,15 @@ export function seedTenantWorkspace(db, {
   ];
 
   for (const p of seedProducts) {
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO products (id, tenant_id, sku, name, description, category, currency_code, price_minor, stock_qty, reorder_point, is_active, created_at)
       VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, 1, ?)
-    `).run(p.id, tenantId, p.sku, p.name, p.desc, p.cat, p.price, p.qty, p.reorder, now);
+    `).run(p.id, tenantId, p.sku, p.name, p.desc, p.cat, p.price, p.qty, p.reorder, now));
 
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
       VALUES (?, ?, ?, ?, ?, 'initial_seed', 'SEED', ?, ?)
-    `).run(uid("invl"), tenantId, p.id, p.qty, p.qty, actorUserId, now);
+    `).run(uid("invl"), tenantId, p.id, p.qty, p.qty, actorUserId, now));
   }
 
   // Orders & shipments
@@ -396,17 +416,17 @@ export function seedTenantWorkspace(db, {
     { id: ord3, num: "NC-1024", cid: null, cname: "Sylhet Gift House", cemail: "orders@sylhetgift.bd", ch: "Storefront", status: "Pending", total: 5400, payStatus: "Unpaid", gw: "COD", items: [{ sku: "DT-104", name: "Jamdani Heritage Shawl", qty: 1, price_minor: 5400 }] }
   ];
   for (const o of seedOrders) {
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO orders (id, tenant_id, order_number, customer_id, customer_name, customer_email, customer_phone, channel, status, currency_code, total_minor, payment_status, payment_gateway, items_json, created_at)
       VALUES (?, ?, ?, ?, ?, ?, '+880 1711 000104', ?, ?, 'BDT', ?, ?, ?, ?, ?)
-    `).run(o.id, tenantId, o.num, o.cid, o.cname, o.cemail, o.ch, o.status, o.total, o.payStatus, o.gw, JSON.stringify(o.items), now);
+    `).run(o.id, tenantId, o.num, o.cid, o.cname, o.cemail, o.ch, o.status, o.total, o.payStatus, o.gw, JSON.stringify(o.items), now));
   }
 
-  db.prepare(`
+  (await db.prepare(`
     INSERT INTO shipments (id, tenant_id, order_id, carrier, tracking_code, zone, status, sla_days, booked_at)
     VALUES (?, ?, ?, 'Steadfast', 'SF-882410', 'Dhaka Metro', 'Delivered', 1.2, ?),
            (?, ?, ?, 'Steadfast', 'SF-882495', 'Chattogram', 'In Transit', 3.4, ?)
-  `).run(uid("shp"), tenantId, ord1, now, uid("shp"), tenantId, ord2, now);
+  `).run(uid("shp"), tenantId, ord1, now, uid("shp"), tenantId, ord2, now));
 
   // Seed 4 realistic invoices (with hosted pay tokens)
   const seedInvoices = [
@@ -438,16 +458,16 @@ export function seedTenantWorkspace(db, {
 
   for (const inv of seedInvoices) {
     const invId = uid("inv");
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at, paid_at)
       VALUES (?, ?, ?, ?, ?, ?, 'House 14, Road 11, Banani, Dhaka', 'BDT', ?, 0, 0, 0, ?, ?, ?, ?, ?, 'Thank you for your business. Pay securely via link.', ?, ?)
-    `).run(invId, tenantId, inv.num, inv.token, inv.cust, inv.email, inv.subtotal, inv.total, inv.status, inv.issue, inv.due, JSON.stringify(inv.items), now, inv.paidAt);
+    `).run(invId, tenantId, inv.num, inv.token, inv.cust, inv.email, inv.subtotal, inv.total, inv.status, inv.issue, inv.due, JSON.stringify(inv.items), now, inv.paidAt));
 
     if (inv.status === "Paid") {
-      db.prepare(`
+      (await db.prepare(`
         INSERT INTO payments (id, tenant_id, invoice_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
         VALUES (?, ?, ?, 'SSLCommerz', ?, 'BDT', ?, 'Settled', ?)
-      `).run(uid("pay"), tenantId, invId, `SSL-${inv.num}`, inv.total, inv.paidAt);
+      `).run(uid("pay"), tenantId, invId, `SSL-${inv.num}`, inv.total, inv.paidAt));
     }
   }
 
@@ -464,20 +484,20 @@ export function seedTenantWorkspace(db, {
     { type: "expense", dept: "team", cat: "Salaries", desc: "Admin & staff training workshops", amt: 102000, date: "2026-11-28" }
   ];
   for (const e of seedLedger) {
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
       VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?)
-    `).run(uid("led"), tenantId, e.type, e.dept, e.cat, e.desc, e.amt, e.date, actorUserId, now);
+    `).run(uid("led"), tenantId, e.type, e.dept, e.cat, e.desc, e.amt, e.date, actorUserId, now));
   }
 
   // Department KPIs & real Projects (fixes Proto B's contradictory project counts!)
   for (const d of DEPARTMENTS_BASE) {
-    d.kpis.forEach(([label, actual, target, lower], idx) => {
-      db.prepare(`
+    for (const [idx, [label, actual, target, lower]] of d.kpis.entries()) {
+      await db.prepare(`
         INSERT INTO department_kpis (tenant_id, department_id, kpi_index, label, actual_value, target_value, lower_is_better)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(tenantId, d.id, idx, label, actual, target, lower ? 1 : 0);
-    });
+    }
   }
 
   const seedProjects = [
@@ -486,18 +506,18 @@ export function seedTenantWorkspace(db, {
     { dept: "inventory", name: "Q4 Barcode & Reorder Audit", desc: "Tag all SKUs with reorder thresholds", owner: "Rafiq Hasan", budget: 18000, due: "2026-12-18", status: "In progress" }
   ];
   for (const p of seedProjects) {
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(uid("prj"), tenantId, p.dept, p.name, p.desc, p.owner, p.budget, p.due, p.status, now);
+    `).run(uid("prj"), tenantId, p.dept, p.name, p.desc, p.owner, p.budget, p.due, p.status, now));
   }
 
   // Executive instructions
-  db.prepare(`
+  (await db.prepare(`
     INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
     VALUES (?, ?, 'operations', 'Audit Chattogram courier delays', 'Split urgent Chattogram orders between Steadfast and DHL until SLA drops below 2.0 days.', 'High', '2026-12-10', 'In progress', ?),
            (?, ?, 'inventory', 'Restock DT-103 and DT-104 immediately', 'Raise purchase order for 40 units each before weekend campaign.', 'High', '2026-12-09', 'Sent', ?)
-  `).run(uid("ordx"), tenantId, now, uid("ordx"), tenantId, now);
+  `).run(uid("ordx"), tenantId, now, uid("ordx"), tenantId, now));
 
   // Layer 3 Connectors (CCE v1)
   const seedConnectors = [
@@ -508,21 +528,21 @@ export function seedTenantWorkspace(db, {
     { provider: "Shopify", category: "Storefront (Week 3-4)", status: "Available", label: "Ready for CCE v1 OAuth", lastSync: null, events: 0 }
   ];
   for (const c of seedConnectors) {
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO connectors (id, tenant_id, provider, category, status, account_label, last_sync_at, events_synced)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(uid("con"), tenantId, c.provider, c.category, c.status, c.label, c.lastSync, c.events);
+    `).run(uid("con"), tenantId, c.provider, c.category, c.status, c.label, c.lastSync, c.events));
   }
 
   // Support tickets
-  db.prepare(`
+  (await db.prepare(`
     INSERT INTO tickets (id, tenant_id, ticket_number, customer_name, customer_email, order_number, subject, status, assigned_to, created_at)
     VALUES (?, ?, 'TCK-301', 'Amina Chowdhury', 'customer@dhakathread.com', 'NC-1023', 'Requesting Chattogram courier tracking update', 'Open', 'Nadia Karim', ?),
            (?, ?, 'TCK-302', 'Gulshan Boutique', 'accounts@gulshanboutique.bd', 'NC-1022', 'VAT invoice PDF copy confirmed', 'Resolved', 'Nadia Karim', ?)
-  `).run(uid("tck"), tenantId, now, uid("tck"), tenantId, now);
+  `).run(uid("tck"), tenantId, now, uid("tck"), tenantId, now));
 
   // Tenant onboarding & billing settings
-  db.prepare(`
+  (await db.prepare(`
     INSERT INTO tenant_state (tenant_id, activation_json, dismissed_json, billing_settings_json)
     VALUES (?, ?, '{}', ?)
   `).run(
@@ -535,10 +555,10 @@ export function seedTenantWorkspace(db, {
       defaultDueDays: 14,
       footerNote: "Payable via hosted Stripe / SSLCommerz link or bank transfer."
     })
-  );
+  ));
 
   // Seed initial audit log
-  writeAuditLog(db, {
+  await writeAuditLog(db, {
     tenantId,
     actorUserId,
     actorRole: "Owner",

@@ -29,6 +29,7 @@ COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
 COPY --from=build /app/apps/api/src ./apps/api/src
 COPY --from=build /app/apps/web/dist ./apps/web/dist
+COPY --from=build /app/db/migrations ./db/migrations
 RUN mkdir -p /var/data && chown -R node:node /var/data
 USER node
 EXPOSE 10000

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { writeAuditLog } from "../db/database.js";
+import { withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { BUNDLED_TIERS, CUSTOM_SERVICES, DEPARTMENTS_BASE, GLOSSARY, SAAS_MODULES } from "../shared/catalog.js";
 import { toCsv, uid } from "../utils/security.js";
@@ -69,25 +69,25 @@ const execOrderSchema = z.object({
   dueDate: z.string().max(20).default("")
 });
 
-export function computeDepartments(db, tenantId) {
-  return DEPARTMENTS_BASE.map((d) => {
-    const expRow = db.prepare(`
+export async function computeDepartments(db, tenantId) {
+  return Promise.all(DEPARTMENTS_BASE.map(async (d) => {
+    const expRow = (await db.prepare(`
       SELECT COALESCE(SUM(amount_minor), 0) AS total
       FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ?
-    `).get(tenantId, d.id);
-    const kpis = db.prepare(`
+    `).get(tenantId, d.id));
+    const kpis = (await db.prepare(`
       SELECT kpi_index, label, actual_value, target_value, lower_is_better
       FROM department_kpis WHERE tenant_id = ? AND department_id = ? ORDER BY kpi_index ASC
-    `).all(tenantId, d.id);
-    const projects = db.prepare(`
+    `).all(tenantId, d.id));
+    const projects = (await db.prepare(`
       SELECT * FROM projects WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
-    `).all(tenantId, d.id);
-    const expenses = db.prepare(`
+    `).all(tenantId, d.id));
+    const expenses = (await db.prepare(`
       SELECT * FROM ledger_entries WHERE tenant_id = ? AND entry_type = 'expense' AND department_id = ? ORDER BY entry_date DESC, created_at DESC LIMIT 8
-    `).all(tenantId, d.id);
-    const instructions = db.prepare(`
+    `).all(tenantId, d.id));
+    const instructions = (await db.prepare(`
       SELECT * FROM executive_orders WHERE tenant_id = ? AND department_id = ? ORDER BY created_at DESC
-    `).all(tenantId, d.id);
+    `).all(tenantId, d.id));
 
     const spentMinor = expRow.total;
     return {
@@ -110,18 +110,18 @@ export function computeDepartments(db, tenantId) {
       instructions,
       related: d.related
     };
-  });
+  }));
 }
 
 export function registerOpsRoutes(app, db) {
   // ---------- STORE & INVENTORY ----------
   app.get("/api/store/products", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req) => {
-    const products = db.prepare("SELECT * FROM products WHERE tenant_id = ? ORDER BY created_at ASC").all(req.auth.tenantId);
-    const ledger = db.prepare(`
+    const products = (await db.prepare("SELECT * FROM products WHERE tenant_id = ? ORDER BY created_at ASC").all(req.auth.tenantId));
+    const ledger = (await db.prepare(`
       SELECT il.*, p.sku, p.name AS product_name
       FROM inventory_ledger il JOIN products p ON p.id = il.product_id
       WHERE il.tenant_id = ? ORDER BY il.created_at DESC LIMIT 30
-    `).all(req.auth.tenantId);
+    `).all(req.auth.tenantId));
     return { products, ledger };
   });
 
@@ -133,18 +133,18 @@ export function registerOpsRoutes(app, db) {
     const now = new Date().toISOString();
 
     try {
-      db.exec("BEGIN IMMEDIATE");
-      db.prepare(`
+      await withTransaction(db, async (tx) => {
+      await tx.prepare(`
         INSERT INTO products (id, tenant_id, sku, name, description, category, currency_code, price_minor, stock_qty, reorder_point, is_active, created_at)
         VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, 1, ?)
       `).run(id, req.auth.tenantId, d.sku, d.name, d.description, d.category, d.priceMinor, d.stockQty, d.reorderPoint, now);
 
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
         VALUES (?, ?, ?, ?, ?, 'restock', 'INITIAL', ?, ?)
       `).run(uid("invl"), req.auth.tenantId, id, d.stockQty, d.stockQty, req.auth.userId, now);
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
         actorRole: req.auth.role,
@@ -153,16 +153,15 @@ export function registerOpsRoutes(app, db) {
         entityId: id,
         after: d
       });
-      db.exec("COMMIT");
+      });
     } catch (err) {
-      db.exec("ROLLBACK");
-      if (String(err.message).includes("UNIQUE")) {
+      if (err.code === "23505" || String(err.message).toLowerCase().includes("unique")) {
         return reply.code(409).send({ error: `SKU '${d.sku}' already exists.` });
       }
       throw err;
     }
 
-    return reply.code(201).send(db.prepare("SELECT * FROM products WHERE id = ?").get(id));
+    return reply.code(201).send((await db.prepare("SELECT * FROM products WHERE id = ?").get(id)));
   });
 
   app.post("/api/store/products/:id/adjust", { preHandler: requireRole(["Inventory", "Owner"]) }, async (req, reply) => {
@@ -170,26 +169,24 @@ export function registerOpsRoutes(app, db) {
     if (!parsed.success) return reply.code(400).send({ error: "Invalid adjustment payload" });
     const { deltaQty, reason, referenceId } = parsed.data;
 
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      const product = db.prepare("SELECT * FROM products WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    return withTransaction(db, async (tx) => {
+      const lockClause = tx.dialect === "postgres" ? " FOR UPDATE" : "";
+      const product = await tx.prepare(`SELECT * FROM products WHERE id = ? AND tenant_id = ?${lockClause}`).get(req.params.id, req.auth.tenantId);
       if (!product) {
-        db.exec("ROLLBACK");
         return reply.code(404).send({ error: "Product not found" });
       }
       const nextQty = product.stock_qty + deltaQty;
       if (nextQty < 0) {
-        db.exec("ROLLBACK");
         return reply.code(409).send({ error: "Stock balance cannot go below 0." });
       }
       const now = new Date().toISOString();
-      db.prepare("UPDATE products SET stock_qty = ? WHERE id = ?").run(nextQty, product.id);
-      db.prepare(`
+      await tx.prepare("UPDATE products SET stock_qty = ? WHERE id = ?").run(nextQty, product.id);
+      await tx.prepare(`
         INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(uid("invl"), req.auth.tenantId, product.id, deltaQty, nextQty, reason, referenceId || null, req.auth.userId, now);
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
         actorRole: req.auth.role,
@@ -199,23 +196,19 @@ export function registerOpsRoutes(app, db) {
         before: { stockQty: product.stock_qty },
         after: { stockQty: nextQty, deltaQty, reason }
       });
-      db.exec("COMMIT");
       return reply.send({ ok: true, stockQty: nextQty });
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+    });
   });
 
   app.patch("/api/store/settings", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
     const parsed = storeSettingsSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "Invalid shop settings" });
     const { businessName, storeStatus, defaultCurrency } = parsed.data;
-    const before = db.prepare("SELECT business_name, store_status, default_currency FROM tenants WHERE id = ?").get(req.auth.tenantId);
-    db.prepare(`
+    const before = (await db.prepare("SELECT business_name, store_status, default_currency FROM tenants WHERE id = ?").get(req.auth.tenantId));
+    (await db.prepare(`
       UPDATE tenants SET business_name = ?, store_status = ?, default_currency = ? WHERE id = ?
-    `).run(businessName, storeStatus, defaultCurrency, req.auth.tenantId);
-    writeAuditLog(db, {
+    `).run(businessName, storeStatus, defaultCurrency, req.auth.tenantId));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -231,11 +224,11 @@ export function registerOpsRoutes(app, db) {
   app.get("/api/store/orders", { preHandler: requireRole(["Inventory", "Staff", "Owner", "Customer"]) }, async (req) => {
     let orders;
     if (req.auth.role === "Customer") {
-      orders = db.prepare("SELECT * FROM orders WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?)) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.userId, req.auth.email);
+      orders = (await db.prepare("SELECT * FROM orders WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?)) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.userId, req.auth.email));
     } else {
-      orders = db.prepare("SELECT * FROM orders WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+      orders = (await db.prepare("SELECT * FROM orders WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
     }
-    const shipments = db.prepare("SELECT * FROM shipments WHERE tenant_id = ?").all(req.auth.tenantId);
+    const shipments = (await db.prepare("SELECT * FROM shipments WHERE tenant_id = ?").all(req.auth.tenantId));
     const shipMap = new Map(shipments.map((s) => [s.order_id, s]));
     return {
       orders: orders.map((o) => ({
@@ -248,51 +241,50 @@ export function registerOpsRoutes(app, db) {
 
   app.post("/api/store/orders/:id/dispatch", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req, reply) => {
     const { carrier = "Steadfast", zone = "Dhaka Metro" } = req.body || {};
-    const order = db.prepare("SELECT * FROM orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const order = (await db.prepare("SELECT * FROM orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!order) return reply.code(404).send({ error: "Order not found" });
-
-    const existing = db.prepare("SELECT * FROM shipments WHERE order_id = ?").get(order.id);
-    if (existing) return reply.send({ ok: true, shipment: existing });
 
     const now = new Date().toISOString();
     const trackingCode = `${carrier === "DHL" ? "DHL" : "SF"}-${Math.floor(100000 + Math.random() * 899999)}`;
     const shipmentId = uid("shp");
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare(`
+    return withTransaction(db, async (tx) => {
+      const lockClause = tx.dialect === "postgres" ? " FOR UPDATE" : "";
+      const lockedOrder = await tx.prepare(`SELECT * FROM orders WHERE id = ? AND tenant_id = ?${lockClause}`).get(order.id, req.auth.tenantId);
+      if (!lockedOrder) return reply.code(404).send({ error: "Order not found" });
+      const existing = await tx.prepare("SELECT * FROM shipments WHERE order_id = ?").get(lockedOrder.id);
+      if (existing) return reply.send({ ok: true, shipment: existing });
+
+      await tx.prepare(`
         INSERT INTO shipments (id, tenant_id, order_id, carrier, tracking_code, zone, status, sla_days, booked_at)
         VALUES (?, ?, ?, ?, ?, ?, 'Booked', ?, ?)
-      `).run(shipmentId, req.auth.tenantId, order.id, carrier, trackingCode, zone, zone === "Dhaka Metro" ? 1.2 : 2.8, now);
-      db.prepare("UPDATE orders SET status = 'Shipped' WHERE id = ?").run(order.id);
+      `).run(shipmentId, req.auth.tenantId, lockedOrder.id, carrier, trackingCode, zone, zone === "Dhaka Metro" ? 1.2 : 2.8, now);
+      await tx.prepare("UPDATE orders SET status = 'Shipped' WHERE id = ?").run(lockedOrder.id);
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
         actorRole: req.auth.role,
         action: "shipment.booked",
         entityType: "shipment",
         entityId: shipmentId,
-        after: { orderNumber: order.order_number, carrier, trackingCode, zone }
+        after: { orderNumber: lockedOrder.order_number, carrier, trackingCode, zone }
       });
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
-    return reply.code(201).send({ ok: true, shipment: db.prepare("SELECT * FROM shipments WHERE id = ?").get(shipmentId) });
+      const shipment = await tx.prepare("SELECT * FROM shipments WHERE id = ?").get(shipmentId);
+      return reply.code(201).send({ ok: true, shipment });
+    });
   });
 
   // ---------- BILLING & INVOICES ----------
   app.get("/api/invoices", { preHandler: requireRole(["Staff", "Owner", "Customer"]) }, async (req) => {
     let rows;
     if (req.auth.role === "Customer") {
-      rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email);
+      rows = (await db.prepare("SELECT * FROM invoices WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email));
     } else {
-      rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+      rows = (await db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
     }
     const subscriptions = req.auth.role === "Customer"
       ? []
-      : db.prepare("SELECT * FROM subscriptions WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId);
+      : (await db.prepare("SELECT * FROM subscriptions WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId));
 
     return {
       invoices: rows.map((r) => ({ ...r, lineItems: JSON.parse(r.line_items_json || "[]") })),
@@ -308,37 +300,43 @@ export function registerOpsRoutes(app, db) {
     const taxableBase = Math.max(0, subtotalMinor - d.discountMinor);
     const taxMinor = Math.round((taxableBase * d.taxRateBps) / 10000);
     const totalMinor = taxableBase + taxMinor;
-    const count = db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(req.auth.tenantId).c;
-    const invoiceNumber = `INV-${1001 + count}`;
     const id = uid("inv");
     const payToken = uid("payt");
     const now = new Date().toISOString();
 
-    db.prepare(`
-      INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, invoiceNumber, payToken, d.customerName, d.customerEmail || "", d.customerAddress, d.currencyCode, subtotalMinor, d.discountMinor, d.taxRateBps, taxMinor, totalMinor, d.status, d.issueDate, d.dueDate, JSON.stringify(d.lineItems), d.note, now);
+    return withTransaction(db, async (tx) => {
+      if (tx.dialect === "postgres") {
+        await tx.prepare("SELECT id FROM tenants WHERE id = ? FOR UPDATE").get(req.auth.tenantId);
+      }
+      const count = (await tx.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(req.auth.tenantId)).c;
+      const invoiceNumber = `INV-${1001 + count}`;
 
-    writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "invoice.created",
-      entityType: "invoice",
-      entityId: id,
-      after: { invoiceNumber, customerName: d.customerName, totalMinor, status: d.status }
+      await tx.prepare(`
+        INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, customer_name, customer_email, customer_address, currency_code, subtotal_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, req.auth.tenantId, invoiceNumber, payToken, d.customerName, d.customerEmail || "", d.customerAddress, d.currencyCode, subtotalMinor, d.discountMinor, d.taxRateBps, taxMinor, totalMinor, d.status, d.issueDate, d.dueDate, JSON.stringify(d.lineItems), d.note, now);
+
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "invoice.created",
+        entityType: "invoice",
+        entityId: id,
+        after: { invoiceNumber, customerName: d.customerName, totalMinor, status: d.status }
+      });
+
+      const created = await tx.prepare("SELECT * FROM invoices WHERE id = ?").get(id);
+      return reply.code(201).send({ ...created, lineItems: JSON.parse(created.line_items_json) });
     });
-
-    const created = db.prepare("SELECT * FROM invoices WHERE id = ?").get(id);
-    return reply.code(201).send({ ...created, lineItems: JSON.parse(created.line_items_json) });
   });
 
   app.post("/api/invoices/:id/send", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
-    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
     if (inv.status !== "Draft") return reply.code(400).send({ error: "Only Draft invoices can be sent." });
-    db.prepare("UPDATE invoices SET status = 'Sent' WHERE id = ?").run(inv.id);
-    writeAuditLog(db, {
+    (await db.prepare("UPDATE invoices SET status = 'Sent' WHERE id = ?").run(inv.id));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -352,12 +350,12 @@ export function registerOpsRoutes(app, db) {
   });
 
   app.post("/api/invoices/:id/remind", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
-    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
     if (inv.status === "Paid" || inv.status === "Void") return reply.code(400).send({ error: "Cannot remind Paid/Void invoices." });
     const now = new Date().toISOString();
-    db.prepare("UPDATE invoices SET reminder_count = reminder_count + 1, last_reminded_at = ? WHERE id = ?").run(now, inv.id);
-    writeAuditLog(db, {
+    (await db.prepare("UPDATE invoices SET reminder_count = reminder_count + 1, last_reminded_at = ? WHERE id = ?").run(now, inv.id));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -371,23 +369,24 @@ export function registerOpsRoutes(app, db) {
 
   app.post("/api/invoices/:id/pay", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
     const { gateway = "Bank" } = req.body || {};
-    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
-    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
-    if (inv.status === "Paid") return reply.send({ ok: true, status: "Paid" });
-    if (inv.status === "Void") return reply.code(400).send({ error: "Cannot record payment for a voided invoice." });
     const now = new Date().toISOString();
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("UPDATE invoices SET status = 'Paid', paid_at = ? WHERE id = ?").run(now, inv.id);
-      db.prepare(`
+    return withTransaction(db, async (tx) => {
+      const lockClause = tx.dialect === "postgres" ? " FOR UPDATE" : "";
+      const inv = await tx.prepare(`SELECT * FROM invoices WHERE id = ? AND tenant_id = ?${lockClause}`).get(req.params.id, req.auth.tenantId);
+      if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+      if (inv.status === "Paid") return reply.send({ ok: true, status: "Paid" });
+      if (inv.status === "Void") return reply.code(400).send({ error: "Cannot record payment for a voided invoice." });
+
+      await tx.prepare("UPDATE invoices SET status = 'Paid', paid_at = ? WHERE id = ?").run(now, inv.id);
+      await tx.prepare(`
         INSERT INTO payments (id, tenant_id, invoice_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
       `).run(uid("pay"), req.auth.tenantId, inv.id, gateway, `${gateway.toUpperCase()}-${inv.invoice_number}`, inv.currency_code, inv.total_minor, now);
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
         VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, ?, ?)
       `).run(uid("led"), req.auth.tenantId, `${inv.invoice_number} (${inv.customer_name})`, inv.total_minor, now.slice(0, 10), inv.id, req.auth.userId, now);
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
         actorRole: req.auth.role,
@@ -397,20 +396,16 @@ export function registerOpsRoutes(app, db) {
         before: { status: inv.status },
         after: { status: "Paid", gateway, totalMinor: inv.total_minor }
       });
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
-    return { ok: true, status: "Paid" };
+      return { ok: true, status: "Paid" };
+    });
   });
 
   // Strictly Owner-only voiding (RBAC test target!)
   app.post("/api/invoices/:id/void", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
-    const inv = db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
-    db.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id);
-    writeAuditLog(db, {
+    (await db.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -424,7 +419,7 @@ export function registerOpsRoutes(app, db) {
   });
 
   app.get("/api/invoices/export.csv", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
-    const rows = db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY issue_date DESC").all(req.auth.tenantId);
+    const rows = (await db.prepare("SELECT * FROM invoices WHERE tenant_id = ? ORDER BY issue_date DESC").all(req.auth.tenantId));
     const csv = toCsv([
       ["Invoice", "Customer", "Issue Date", "Due Date", "Status", "Currency", "Total"],
       ...rows.map((r) => [r.invoice_number, r.customer_name, r.issue_date, r.due_date, r.status, r.currency_code, r.total_minor])
@@ -434,7 +429,7 @@ export function registerOpsRoutes(app, db) {
 
   // ---------- TEAMS & BUDGETS ----------
   app.get("/api/departments", { preHandler: requireRole(["Staff", "Owner"]) }, async (req) => {
-    return { departments: computeDepartments(db, req.auth.tenantId) };
+    return { departments: await computeDepartments(db, req.auth.tenantId) };
   });
 
   app.post("/api/departments/:id/expenses", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
@@ -443,11 +438,11 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("led");
     const now = new Date().toISOString();
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
       VALUES (?, ?, 'expense', ?, ?, ?, 'BDT', ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, req.params.id, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now);
-    writeAuditLog(db, {
+    `).run(id, req.auth.tenantId, req.params.id, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -463,14 +458,14 @@ export function registerOpsRoutes(app, db) {
     const val = Number(req.body?.actualValue);
     if (!Number.isFinite(val)) return reply.code(400).send({ error: "Invalid KPI numeric value" });
     const idx = Number(req.params.index);
-    const existing = db.prepare(`
+    const existing = (await db.prepare(`
       SELECT * FROM department_kpis WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
-    `).get(req.auth.tenantId, req.params.id, idx);
+    `).get(req.auth.tenantId, req.params.id, idx));
     if (!existing) return reply.code(404).send({ error: "KPI not found" });
-    db.prepare(`
+    (await db.prepare(`
       UPDATE department_kpis SET actual_value = ? WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
-    `).run(val, req.auth.tenantId, req.params.id, idx);
-    writeAuditLog(db, {
+    `).run(val, req.auth.tenantId, req.params.id, idx));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -489,11 +484,11 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("prj");
     const now = new Date().toISOString();
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, d.departmentId, d.name, d.description, d.ownerName, d.budgetMinor, d.dueDate, d.status, now);
-    writeAuditLog(db, {
+    `).run(id, req.auth.tenantId, d.departmentId, d.name, d.description, d.ownerName, d.budgetMinor, d.dueDate, d.status, now));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -502,7 +497,7 @@ export function registerOpsRoutes(app, db) {
       entityId: id,
       after: d
     });
-    return reply.code(201).send(db.prepare("SELECT * FROM projects WHERE id = ?").get(id));
+    return reply.code(201).send((await db.prepare("SELECT * FROM projects WHERE id = ?").get(id)));
   });
 
   app.patch("/api/projects/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
@@ -510,10 +505,10 @@ export function registerOpsRoutes(app, db) {
     if (!["Planned", "In progress", "Needs attention", "Delayed", "Done"].includes(status)) {
       return reply.code(400).send({ error: "Invalid project status" });
     }
-    const existing = db.prepare("SELECT * FROM projects WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const existing = (await db.prepare("SELECT * FROM projects WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!existing) return reply.code(404).send({ error: "Project not found" });
-    db.prepare("UPDATE projects SET status = ? WHERE id = ?").run(status, existing.id);
-    writeAuditLog(db, {
+    (await db.prepare("UPDATE projects SET status = ? WHERE id = ?").run(status, existing.id));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -532,11 +527,11 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("ordx");
     const now = new Date().toISOString();
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', ?)
-    `).run(id, req.auth.tenantId, d.departmentId, d.title, d.directive, d.priority, d.dueDate, now);
-    writeAuditLog(db, {
+    `).run(id, req.auth.tenantId, d.departmentId, d.title, d.directive, d.priority, d.dueDate, now));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -545,7 +540,7 @@ export function registerOpsRoutes(app, db) {
       entityId: id,
       after: d
     });
-    return reply.code(201).send(db.prepare("SELECT * FROM executive_orders WHERE id = ?").get(id));
+    return reply.code(201).send((await db.prepare("SELECT * FROM executive_orders WHERE id = ?").get(id)));
   });
 
   app.patch("/api/executive-orders/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
@@ -553,10 +548,10 @@ export function registerOpsRoutes(app, db) {
     if (!["Sent", "In progress", "Stuck", "Done"].includes(status)) {
       return reply.code(400).send({ error: "Invalid instruction status" });
     }
-    const existing = db.prepare("SELECT * FROM executive_orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    const existing = (await db.prepare("SELECT * FROM executive_orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!existing) return reply.code(404).send({ error: "Instruction not found" });
-    db.prepare("UPDATE executive_orders SET status = ? WHERE id = ?").run(status, existing.id);
-    writeAuditLog(db, {
+    (await db.prepare("UPDATE executive_orders SET status = ? WHERE id = ?").run(status, existing.id));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -572,39 +567,44 @@ export function registerOpsRoutes(app, db) {
   // ---------- HELP DESK TICKETS ----------
   app.get("/api/tickets", { preHandler: requireRole(["Staff", "Owner", "Customer"]) }, async (req) => {
     if (req.auth.role === "Customer") {
-      return { tickets: db.prepare("SELECT * FROM tickets WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email) };
+      return { tickets: (await db.prepare("SELECT * FROM tickets WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?) ORDER BY created_at DESC").all(req.auth.tenantId, req.auth.email)) };
     }
-    return { tickets: db.prepare("SELECT * FROM tickets WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId) };
+    return { tickets: (await db.prepare("SELECT * FROM tickets WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId)) };
   });
 
   app.post("/api/tickets", { preHandler: requireAuth }, async (req, reply) => {
     const subject = String(req.body?.subject || "").trim();
     const orderNumber = String(req.body?.orderNumber || "").trim();
     if (subject.length < 4) return reply.code(400).send({ error: "Subject must be at least 4 characters." });
-    const count = db.prepare("SELECT COUNT(*) AS c FROM tickets WHERE tenant_id = ?").get(req.auth.tenantId).c;
     const id = uid("tck");
-    const num = `TCK-${301 + count}`;
     const now = new Date().toISOString();
-    db.prepare(`
-      INSERT INTO tickets (id, tenant_id, ticket_number, customer_name, customer_email, order_number, subject, status, assigned_to, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'Open', 'Nadia Karim', ?)
-    `).run(id, req.auth.tenantId, num, req.auth.fullName, req.auth.email, orderNumber, subject, now);
-    writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "ticket.created",
-      entityType: "ticket",
-      entityId: id,
-      after: { ticketNumber: num, subject }
+    return withTransaction(db, async (tx) => {
+      if (tx.dialect === "postgres") {
+        await tx.prepare("SELECT id FROM tenants WHERE id = ? FOR UPDATE").get(req.auth.tenantId);
+      }
+      const count = (await tx.prepare("SELECT COUNT(*) AS c FROM tickets WHERE tenant_id = ?").get(req.auth.tenantId)).c;
+      const num = `TCK-${301 + count}`;
+      await tx.prepare(`
+        INSERT INTO tickets (id, tenant_id, ticket_number, customer_name, customer_email, order_number, subject, status, assigned_to, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'Open', 'Nadia Karim', ?)
+      `).run(id, req.auth.tenantId, num, req.auth.fullName, req.auth.email, orderNumber, subject, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "ticket.created",
+        entityType: "ticket",
+        entityId: id,
+        after: { ticketNumber: num, subject }
+      });
+      return reply.code(201).send(await tx.prepare("SELECT * FROM tickets WHERE id = ?").get(id));
     });
-    return reply.code(201).send(db.prepare("SELECT * FROM tickets WHERE id = ?").get(id));
   });
 
   app.patch("/api/tickets/:id", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
     const status = String(req.body?.status || "");
     if (!["Open", "In Progress", "Resolved"].includes(status)) return reply.code(400).send({ error: "Invalid ticket status" });
-    db.prepare("UPDATE tickets SET status = ? WHERE id = ? AND tenant_id = ?").run(status, req.params.id, req.auth.tenantId);
+    (await db.prepare("UPDATE tickets SET status = ? WHERE id = ? AND tenant_id = ?").run(status, req.params.id, req.auth.tenantId));
     return { ok: true, status };
   });
 
@@ -618,11 +618,11 @@ export function registerOpsRoutes(app, db) {
     if (!solutionId || !solutionName) return reply.code(400).send({ error: "Missing solution selection" });
     const id = uid("sub");
     const now = new Date().toISOString();
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, created_at)
       VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', ?)
-    `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now);
-    writeAuditLog(db, {
+    `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -631,12 +631,12 @@ export function registerOpsRoutes(app, db) {
       entityId: id,
       after: { solutionName, planName, preferredMethod }
     });
-    return reply.code(201).send(db.prepare("SELECT * FROM subscriptions WHERE id = ?").get(id));
+    return reply.code(201).send((await db.prepare("SELECT * FROM subscriptions WHERE id = ?").get(id)));
   });
 
   app.get("/api/service-requests", { preHandler: requireRole(["Staff", "Owner"]) }, async (req) => {
     return {
-      requests: db.prepare("SELECT * FROM service_requests WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId)
+      requests: (await db.prepare("SELECT * FROM service_requests WHERE tenant_id = ? ORDER BY created_at DESC").all(req.auth.tenantId))
     };
   });
 
@@ -647,11 +647,11 @@ export function registerOpsRoutes(app, db) {
     }
     const id = uid("req");
     const now = new Date().toISOString();
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
-    `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now);
-    writeAuditLog(db, {
+    `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now));
+    await writeAuditLog(db, {
       tenantId: req.auth.tenantId,
       actorUserId: req.auth.userId,
       actorRole: req.auth.role,
@@ -660,24 +660,24 @@ export function registerOpsRoutes(app, db) {
       entityId: id,
       after: { serviceName, preferredChannel }
     });
-    return reply.code(201).send(db.prepare("SELECT * FROM service_requests WHERE id = ?").get(id));
+    return reply.code(201).send((await db.prepare("SELECT * FROM service_requests WHERE id = ?").get(id)));
   });
 
   app.patch("/api/onboarding/activation", { preHandler: requireAuth }, async (req) => {
-    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const tState = (await db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId));
     const current = tState ? JSON.parse(tState.activation_json) : {};
     const updated = { ...current, ...(req.body || {}) };
-    db.prepare("UPDATE tenant_state SET activation_json = ? WHERE tenant_id = ?").run(JSON.stringify(updated), req.auth.tenantId);
+    (await db.prepare("UPDATE tenant_state SET activation_json = ? WHERE tenant_id = ?").run(JSON.stringify(updated), req.auth.tenantId));
     return { activation: updated };
   });
 
   app.post("/api/onboarding/dismiss-help", { preHandler: requireAuth }, async (req) => {
     const key = String(req.body?.key || "");
     if (!key) return { ok: false };
-    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const tState = (await db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId));
     const dismissed = tState ? JSON.parse(tState.dismissed_json) : {};
     dismissed[key] = true;
-    db.prepare("UPDATE tenant_state SET dismissed_json = ? WHERE tenant_id = ?").run(JSON.stringify(dismissed), req.auth.tenantId);
+    (await db.prepare("UPDATE tenant_state SET dismissed_json = ? WHERE tenant_id = ?").run(JSON.stringify(dismissed), req.auth.tenantId));
     return { dismissed };
   });
 }

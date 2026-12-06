@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { writeAuditLog } from "../db/database.js";
+import { withTransaction, writeAuditLog } from "../db/database.js";
 import { formatMoney } from "../middleware/auth.js";
 import { CURRENCIES } from "../shared/catalog.js";
 import { buildPublicGuideReply } from "../shared/guide.js";
@@ -42,6 +42,13 @@ const STORE_PRODUCT_IMAGES = {
   "DT-105": "/images/product-weekender.jpg"
 };
 
+class CheckoutStockError extends Error {
+  constructor(product) {
+    super(`Insufficient stock for ${product.name} (${product.stock_qty} remaining).`);
+    this.product = product;
+  }
+}
+
 export function registerPublicSsrRoutes(app, db) {
   // Public consultative lead capture (/api/contact)
   app.post("/api/contact", async (req, reply) => {
@@ -53,12 +60,12 @@ export function registerPublicSsrRoutes(app, db) {
     const reqId = uid("req");
     const now = new Date().toISOString();
 
-    db.prepare(`
+    (await db.prepare(`
       INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
       VALUES (?, 'ten_dhaka_thread', ?, ?, ?, ?, ?, ?, 'Walkthrough', ?, 'Walkthrough Scheduled', ?)
-    `).run(reqId, name, email, phone, businessName, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now);
+    `).run(reqId, name, email, phone, businessName, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now));
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       tenantId: "ten_dhaka_thread",
       actorUserId: email,
       actorRole: "Guest",
@@ -101,7 +108,7 @@ export function registerPublicSsrRoutes(app, db) {
       return reply.code(400).send({ error: "Invalid checkout data", issues: parsed.error.flatten() });
     }
     const { slug } = req.params;
-    const tenant = db.prepare("SELECT * FROM tenants WHERE slug = ?").get(slug);
+    const tenant = (await db.prepare("SELECT * FROM tenants WHERE slug = ?").get(slug));
     if (!tenant) {
       return reply.code(404).send({ error: "Storefront not found" });
     }
@@ -112,36 +119,62 @@ export function registerPublicSsrRoutes(app, db) {
     const invoiceId = uid("inv");
     const payToken = uid("payt");
 
-    db.exec("BEGIN IMMEDIATE");
     try {
+      return await withTransaction(db, async (tx) => {
+        if (tx.dialect === "postgres") {
+          await tx.prepare("SELECT id FROM tenants WHERE id = ? FOR UPDATE").get(tenant.id);
+        }
+
       let totalMinorBDT = 0;
       const lineItems = [];
+      const productsById = new Map();
+      const quantitiesById = new Map();
 
       for (const reqItem of items) {
-        const product = db.prepare(`
+        let product = productsById.get(reqItem.productId);
+        if (!product) {
+          const lockClause = tx.dialect === "postgres" ? " FOR UPDATE" : "";
+          product = await tx.prepare(`
           SELECT * FROM products WHERE id = ? AND tenant_id = ? AND is_active = 1
+          ${lockClause}
         `).get(reqItem.productId, tenant.id);
+          productsById.set(reqItem.productId, product);
+        }
 
         if (!product) {
-          db.exec("ROLLBACK");
           return reply.code(404).send({ error: `Product ${reqItem.productId} not found.` });
         }
 
-        const updated = db.prepare(`
-          UPDATE products SET stock_qty = stock_qty - ?
-          WHERE id = ? AND tenant_id = ? AND stock_qty >= ?
-        `).run(reqItem.qty, product.id, tenant.id, reqItem.qty);
+        quantitiesById.set(reqItem.productId, (quantitiesById.get(reqItem.productId) || 0) + reqItem.qty);
+      }
 
-        if (updated.changes === 0) {
-          db.exec("ROLLBACK");
+      for (const [productId, requestedQty] of quantitiesById) {
+        const product = productsById.get(productId);
+        if (product.stock_qty < requestedQty) {
           return reply.code(409).send({
             error: `Insufficient stock for ${product.name} (${product.stock_qty} remaining).`,
             code: "OUT_OF_STOCK"
           });
         }
+      }
 
-        const newBalance = product.stock_qty - reqItem.qty;
-        db.prepare(`
+      const remainingStock = new Map(
+        [...productsById].map(([productId, product]) => [productId, product.stock_qty])
+      );
+      for (const reqItem of items) {
+        const product = productsById.get(reqItem.productId);
+        const updated = await tx.prepare(`
+          UPDATE products SET stock_qty = stock_qty - ?
+          WHERE id = ? AND tenant_id = ? AND stock_qty >= ?
+        `).run(reqItem.qty, product.id, tenant.id, reqItem.qty);
+
+        if (updated.changes === 0) {
+          throw new CheckoutStockError({ ...product, stock_qty: remainingStock.get(product.id) });
+        }
+
+        const newBalance = remainingStock.get(product.id) - reqItem.qty;
+        remainingStock.set(product.id, newBalance);
+        await tx.prepare(`
           INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
           VALUES (?, ?, ?, ?, ?, 'order_lock', ?, ?, ?)
         `).run(uid("invl"), tenant.id, product.id, -reqItem.qty, newBalance, orderId, customerEmail, now);
@@ -157,37 +190,37 @@ export function registerPublicSsrRoutes(app, db) {
         });
       }
 
-      const orderCount = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ?").get(tenant.id).c;
+      const orderCount = (await tx.prepare("SELECT COUNT(*) AS c FROM orders WHERE tenant_id = ?").get(tenant.id)).c;
       const orderNumber = `NC-${1025 + orderCount}`;
-      const invCount = db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(tenant.id).c;
+      const invCount = (await tx.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ?").get(tenant.id)).c;
       const invoiceNumber = `INV-${1001 + invCount}`;
 
       const isPaidNow = gateway !== "COD";
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO orders (id, tenant_id, order_number, customer_id, customer_name, customer_email, customer_phone, channel, status, currency_code, total_minor, payment_status, payment_gateway, items_json, created_at)
         VALUES (?, ?, ?, NULL, ?, ?, ?, 'Storefront', 'Processing', ?, ?, ?, ?, ?, ?)
       `).run(orderId, tenant.id, orderNumber, customerName, customerEmail, customerPhone, currency, totalMinorBDT, isPaidNow ? "Paid" : "Unpaid", gateway, JSON.stringify(lineItems), now);
 
       const issueDate = now.slice(0, 10);
       const dueDate = new Date(Date.now() + 7 * 86400 * 1000).toISOString().slice(0, 10);
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO invoices (id, tenant_id, invoice_number, pay_token, order_id, customer_name, customer_email, currency_code, subtotal_minor, total_minor, status, issue_date, due_date, line_items_json, note, created_at, paid_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(invoiceId, tenant.id, invoiceNumber, payToken, orderId, customerName, customerEmail, currency, totalMinorBDT, totalMinorBDT, isPaidNow ? "Paid" : "Sent", issueDate, dueDate, JSON.stringify(lineItems), `Storefront order ${orderNumber}`, now, isPaidNow ? now : null);
 
       if (isPaidNow) {
-        db.prepare(`
+        await tx.prepare(`
           INSERT INTO payments (id, tenant_id, invoice_id, order_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
         `).run(uid("pay"), tenant.id, invoiceId, orderId, gateway, `${gateway.toUpperCase()}-${orderNumber}`, currency, totalMinorBDT, now);
 
-        db.prepare(`
+        await tx.prepare(`
           INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
           VALUES (?, ?, 'income', 'sales', 'Storefront Sales', ?, 'BDT', ?, ?, ?, ?, ?)
         `).run(uid("led"), tenant.id, `Storefront order ${orderNumber} (${gateway})`, totalMinorBDT, issueDate, orderId, customerEmail, now);
       }
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: tenant.id,
         actorUserId: customerEmail,
         actorRole: "Customer",
@@ -197,7 +230,6 @@ export function registerPublicSsrRoutes(app, db) {
         after: { orderNumber, totalMinorBDT, currency, gateway, itemsCount: lineItems.length }
       });
 
-      db.exec("COMMIT");
       return reply.code(201).send({
         ok: true,
         orderId,
@@ -207,9 +239,15 @@ export function registerPublicSsrRoutes(app, db) {
         paymentStatus: isPaidNow ? "Paid" : "Unpaid",
         totalFormatted: formatMoney(totalMinorBDT, currency)
       });
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
+      });
+    } catch (error) {
+      if (error instanceof CheckoutStockError) {
+        return reply.code(409).send({
+          error: error.message,
+          code: "OUT_OF_STOCK"
+        });
+      }
+      throw error;
     }
   });
 
@@ -217,13 +255,13 @@ export function registerPublicSsrRoutes(app, db) {
   app.get("/shop/:slug", async (req, reply) => {
     const { slug } = req.params;
     const currency = CURRENCIES[req.query?.currency] ? req.query.currency : "BDT";
-    const tenant = db.prepare("SELECT * FROM tenants WHERE slug = ?").get(slug);
+    const tenant = (await db.prepare("SELECT * FROM tenants WHERE slug = ?").get(slug));
     if (!tenant) {
       return reply.code(404).type("text/html").send("<h1>Storefront not found</h1>");
     }
-    const products = db.prepare(`
+    const products = (await db.prepare(`
       SELECT * FROM products WHERE tenant_id = ? AND is_active = 1 ORDER BY created_at ASC
-    `).all(tenant.id);
+    `).all(tenant.id));
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -366,11 +404,11 @@ document.getElementById("checkoutForm").addEventListener("submit", async (e) => 
 
   // Hosted Invoice Pay Link (pay.<domain>/i/<token>) — Stripe Invoicing style
   app.get("/pay/i/:token", async (req, reply) => {
-    const inv = db.prepare(`
+    const inv = (await db.prepare(`
       SELECT i.*, t.business_name, t.slug FROM invoices i
       JOIN tenants t ON t.id = i.tenant_id
       WHERE i.pay_token = ?
-    `).get(req.params.token);
+    `).get(req.params.token));
 
     if (!inv) {
       return reply.code(404).type("text/html").send("<h1>Invoice link not found or expired</h1>");
@@ -467,29 +505,29 @@ async function payWith(gateway){
       return reply.code(400).send({ error: "Invalid gateway selection" });
     }
     const { gateway } = parsed.data;
-    const inv = db.prepare("SELECT * FROM invoices WHERE pay_token = ?").get(req.params.token);
-    if (!inv) return reply.code(404).send({ error: "Invoice not found" });
-    if (inv.status === "Paid") return reply.send({ ok: true, status: "Paid", alreadyPaid: true });
-    if (inv.status === "Void") return reply.code(400).send({ error: "Cannot pay a voided invoice" });
-
     const now = new Date().toISOString();
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("UPDATE invoices SET status = 'Paid', paid_at = ? WHERE id = ?").run(now, inv.id);
+    return withTransaction(db, async (tx) => {
+      const lockClause = tx.dialect === "postgres" ? " FOR UPDATE" : "";
+      const inv = await tx.prepare(`SELECT * FROM invoices WHERE pay_token = ?${lockClause}`).get(req.params.token);
+      if (!inv) return reply.code(404).send({ error: "Invoice not found" });
+      if (inv.status === "Paid") return reply.send({ ok: true, status: "Paid", alreadyPaid: true });
+      if (inv.status === "Void") return reply.code(400).send({ error: "Cannot pay a voided invoice" });
+
+      await tx.prepare("UPDATE invoices SET status = 'Paid', paid_at = ? WHERE id = ?").run(now, inv.id);
       if (inv.order_id) {
-        db.prepare("UPDATE orders SET payment_status = 'Paid', payment_gateway = ? WHERE id = ?").run(gateway, inv.order_id);
+        await tx.prepare("UPDATE orders SET payment_status = 'Paid', payment_gateway = ? WHERE id = ?").run(gateway, inv.order_id);
       }
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO payments (id, tenant_id, invoice_id, order_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
       `).run(uid("pay"), inv.tenant_id, inv.id, inv.order_id, gateway, `${gateway.toUpperCase()}-${inv.invoice_number}`, inv.currency_code, inv.total_minor, now);
 
-      db.prepare(`
+      await tx.prepare(`
         INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
         VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, 'hosted_pay_link', ?)
       `).run(uid("led"), inv.tenant_id, `${inv.invoice_number} settled via ${gateway}`, inv.total_minor, now.slice(0, 10), inv.id, now);
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId: inv.tenant_id,
         actorUserId: inv.customer_email || inv.customer_name,
         actorRole: "Customer",
@@ -500,11 +538,7 @@ async function payWith(gateway){
         after: { status: "Paid", gateway, totalMinor: inv.total_minor }
       });
 
-      db.exec("COMMIT");
       return reply.send({ ok: true, status: "Paid", gateway });
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+    });
   });
 }

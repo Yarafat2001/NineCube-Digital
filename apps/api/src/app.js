@@ -5,7 +5,8 @@ import fastifyStatic from "@fastify/static";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDatabase, seedTenantWorkspace } from "./db/database.js";
+import { createDatabase, seedTenantWorkspace, withTransaction } from "./db/database.js";
+import { createPostgresDatabase } from "./db/postgres.js";
 import { attachAuth } from "./middleware/auth.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerPublicSsrRoutes } from "./routes/public-ssr.js";
@@ -14,24 +15,37 @@ import { registerExecutiveRoutes } from "./routes/executive.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export function buildApp({
-  dbPath = process.env.DB_PATH || path.resolve(__dirname, "../../data/ninecube.db"),
-  logger = false
-} = {}) {
-  const db = createDatabase(dbPath);
+export async function buildApp(options = {}) {
+  const logger = options.logger ?? false;
+  const databaseUrl = options.databaseUrl ?? (Object.hasOwn(options, "dbPath") ? null : process.env.DATABASE_URL);
+  const dbPath = options.dbPath || process.env.DB_PATH || path.resolve(__dirname, "../../data/ninecube.db");
+  if (process.env.NODE_ENV === "production" && !databaseUrl) {
+    throw new Error("DATABASE_URL is required in production. Configure the Neon connection in the hosting provider's environment.");
+  }
 
-  const existingTenant = db.prepare("SELECT id FROM tenants WHERE id = 'ten_dhaka_thread'").get();
-  if (!existingTenant) {
-    seedTenantWorkspace(db, {
-      tenantId: "ten_dhaka_thread",
-      slug: "dhaka-thread",
-      businessName: "Dhaka Thread & Co.",
-      businessType: "Fashion / Lifestyle",
-      stage: "Growing an existing business",
-      isSandbox: false,
-      actorUserId: "usr_owner_demo",
-      createDemoUsers: true
+  const db = databaseUrl ? await createPostgresDatabase(databaseUrl) : createDatabase(dbPath);
+  try {
+    await withTransaction(db, async (tx) => {
+      if (tx.dialect === "postgres") {
+        await tx.exec("SELECT pg_advisory_xact_lock(hashtext($1))", ["ninecube:initial-seed"]);
+      }
+      const existingTenant = await tx.prepare("SELECT id FROM tenants WHERE id = 'ten_dhaka_thread'").get();
+      if (!existingTenant) {
+        await seedTenantWorkspace(tx, {
+          tenantId: "ten_dhaka_thread",
+          slug: "dhaka-thread",
+          businessName: "Dhaka Thread & Co.",
+          businessType: "Fashion / Lifestyle",
+          stage: "Growing an existing business",
+          isSandbox: false,
+          actorUserId: "usr_owner_demo",
+          createDemoUsers: true
+        });
+      }
     });
+  } catch (error) {
+    await db.close();
+    throw error;
   }
 
   const app = Fastify({ logger });
@@ -62,7 +76,7 @@ export function buildApp({
   }
 
   app.addHook("onClose", async () => {
-    try { db.close(); } catch {}
+    await db.close();
   });
 
   return { app, db };

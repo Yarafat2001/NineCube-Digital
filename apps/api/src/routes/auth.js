@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { seedTenantWorkspace, writeAuditLog } from "../db/database.js";
+import { seedTenantWorkspace, withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, signToken, uid, verifyPassword } from "../utils/security.js";
 
@@ -35,7 +35,7 @@ export function registerAuthRoutes(app, db) {
       return reply.code(400).send({ error: "Invalid registration input", issues: parsed.error.flatten() });
     }
     const { fullName, phone, email, password, businessName, businessType, stage } = parsed.data;
-    const existing = db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(email);
+    const existing = (await db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(email));
     if (existing) {
       return reply.code(409).send({ error: "An account with this email already exists." });
     }
@@ -46,14 +46,13 @@ export function registerAuthRoutes(app, db) {
     const slug = `${slugBase}-${tenantId.slice(-4)}`;
     const now = new Date().toISOString();
 
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare(`
+    await withTransaction(db, async (tx) => {
+      (await tx.prepare(`
         INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).run(userId, email.toLowerCase(), phone, fullName, hashPassword(password), now);
+      `).run(userId, email.toLowerCase(), phone, fullName, hashPassword(password), now));
 
-      seedTenantWorkspace(db, {
+      await seedTenantWorkspace(tx, {
         tenantId,
         slug,
         businessName,
@@ -64,12 +63,12 @@ export function registerAuthRoutes(app, db) {
         createDemoUsers: false
       });
 
-      db.prepare(`
+      (await tx.prepare(`
         INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
         VALUES (?, ?, ?, 'Owner', ?)
-      `).run(uid("mem"), tenantId, userId, now);
+      `).run(uid("mem"), tenantId, userId, now));
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         tenantId,
         actorUserId: userId,
         actorRole: "Owner",
@@ -79,11 +78,7 @@ export function registerAuthRoutes(app, db) {
         after: { email: email.toLowerCase(), businessName }
       });
 
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+    });
 
     const token = signToken({ userId, tenantId, role: "Owner", exp: Date.now() + 7 * 86400 * 1000 });
     setSessionCookie(reply, token);
@@ -108,18 +103,18 @@ export function registerAuthRoutes(app, db) {
         Inventory: "inventory@dhakathread.com",
         Customer: "customer@dhakathread.com"
       };
-      row = db.prepare(`
+      row = (await db.prepare(`
         SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
         FROM users u
         JOIN memberships m ON m.user_id = u.id
         JOIN tenants t ON t.id = m.tenant_id
         WHERE u.email = ? AND t.id = 'ten_dhaka_thread'
-      `).get(roleEmailMap[demoRole]);
+      `).get(roleEmailMap[demoRole]));
     } else {
       if (!email || !password) {
         return reply.code(400).send({ error: "Email and password are required." });
       }
-      row = db.prepare(`
+      row = (await db.prepare(`
         SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
         FROM users u
         JOIN memberships m ON m.user_id = u.id
@@ -127,7 +122,7 @@ export function registerAuthRoutes(app, db) {
         WHERE LOWER(u.email) = LOWER(?)
         ORDER BY t.is_sandbox ASC, m.created_at DESC
         LIMIT 1
-      `).get(email);
+      `).get(email));
       if (!row || !verifyPassword(password, row.password_hash)) {
         return reply.code(401).send({ error: "Invalid email or password." });
       }
@@ -137,7 +132,7 @@ export function registerAuthRoutes(app, db) {
       return reply.code(404).send({ error: "Account not found." });
     }
 
-    writeAuditLog(db, {
+    await writeAuditLog(db, {
       tenantId: row.tenant_id,
       actorUserId: row.id,
       actorRole: row.role,
@@ -171,14 +166,13 @@ export function registerAuthRoutes(app, db) {
     const slug = `sandbox-${tenantId.slice(-5)}`;
     const now = new Date().toISOString();
 
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare(`
+    await withTransaction(db, async (tx) => {
+      (await tx.prepare(`
         INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
         VALUES (?, ?, '+880 1700 000000', 'Sandbox Explorer', ?, ?)
-      `).run(userId, `${slug}@sandbox.ninecubedigital.online`, hashPassword("Sandbox2026!"), now);
+      `).run(userId, `${slug}@sandbox.ninecubedigital.online`, hashPassword("Sandbox2026!"), now));
 
-      seedTenantWorkspace(db, {
+      await seedTenantWorkspace(tx, {
         tenantId,
         slug,
         businessName: "Dhaka Craft Sandbox",
@@ -189,16 +183,11 @@ export function registerAuthRoutes(app, db) {
         createDemoUsers: false
       });
 
-      db.prepare(`
+      (await tx.prepare(`
         INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
         VALUES (?, ?, ?, 'Owner', ?)
-      `).run(uid("mem"), tenantId, userId, now);
-
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+      `).run(uid("mem"), tenantId, userId, now));
+    });
 
     const token = signToken({ userId, tenantId, role: "Owner", exp: Date.now() + 24 * 60 * 60 * 1000 });
     setSessionCookie(reply, token);
@@ -220,7 +209,7 @@ export function registerAuthRoutes(app, db) {
 
   app.post("/api/auth/logout", async (req, reply) => {
     if (req.auth) {
-      writeAuditLog(db, {
+      await writeAuditLog(db, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
         actorRole: req.auth.role,
@@ -234,7 +223,7 @@ export function registerAuthRoutes(app, db) {
   });
 
   app.get("/api/auth/me", { preHandler: requireAuth }, async (req) => {
-    const tState = db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId);
+    const tState = (await db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId));
     return {
       user: req.auth,
       tenantState: tState

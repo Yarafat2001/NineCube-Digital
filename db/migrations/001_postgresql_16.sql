@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   default_currency TEXT NOT NULL DEFAULT 'BDT' CHECK (default_currency IN ('BDT','USD','AED','GBP','EUR','SGD')),
   plan_tier TEXT NOT NULL DEFAULT 'Starter' CHECK (plan_tier IN ('Starter','Growth','Professional','Enterprise')),
   store_status TEXT NOT NULL DEFAULT 'Live',
-  is_sandbox BOOLEAN NOT NULL DEFAULT FALSE,
+  is_sandbox INTEGER NOT NULL DEFAULT 0,
   expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS products (
   price_minor BIGINT NOT NULL CHECK (price_minor >= 0),
   stock_qty INTEGER NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
   reorder_point INTEGER NOT NULL DEFAULT 10,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_active INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (tenant_id, sku)
 );

@@ -1,9 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildApp } from "../src/app.js";
+import { createPostgresDatabase, toPostgresPlaceholders } from "../src/db/postgres.js";
+
+test("PostgreSQL placeholders ignore quoted strings and comments", () => {
+  const sql = "SELECT ? AS value, '?' AS literal -- ?\n, ? /* ? */";
+  assert.equal(toPostgresPlaceholders(sql), "SELECT $1 AS value, '?' AS literal -- ?\n, $2 /* ? */");
+});
+
+test("PostgreSQL startup rejects pooled-only migration configuration", async () => {
+  const previousUnpooledUrl = process.env.DATABASE_URL_UNPOOLED;
+  delete process.env.DATABASE_URL_UNPOOLED;
+  try {
+    await assert.rejects(
+      createPostgresDatabase("postgresql://test:test@ep-example-pooler.us-east-2.aws.neon.tech/ninecube"),
+      /DATABASE_URL_UNPOOLED/
+    );
+  } finally {
+    if (previousUnpooledUrl === undefined) delete process.env.DATABASE_URL_UNPOOLED;
+    else process.env.DATABASE_URL_UNPOOLED = previousUnpooledUrl;
+  }
+});
 
 test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verification", async (t) => {
-  const { app, db } = buildApp({ dbPath: ":memory:" });
+  const { app, db } = await buildApp({ dbPath: ":memory:" });
   t.after(async () => {
     await app.close();
   });
@@ -49,6 +69,10 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   const staffInvoices = await app.inject({ method: "GET", url: "/api/invoices", headers: { authorization: `Bearer ${staffToken}` } });
   assert.equal(staffInvoices.statusCode, 200);
   const firstInvId = staffInvoices.json().invoices[0].id;
+
+  const departments = await app.inject({ method: "GET", url: "/api/departments", headers: { authorization: `Bearer ${staffToken}` } });
+  assert.equal(departments.statusCode, 200);
+  assert.ok(departments.json().departments.length > 0);
 
   const staffCmp = await app.inject({ method: "GET", url: "/api/cmp/overview", headers: { authorization: `Bearer ${staffToken}` } });
   assert.equal(staffCmp.statusCode, 403);
@@ -177,6 +201,22 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   });
   assert.equal(sync2.statusCode, 200);
   assert.equal(sync2.json().deduplicated, true);
+
+  const parallelSyncs = await Promise.all([
+    app.inject({
+      method: "POST",
+      url: "/api/connectors/WooCommerce/sync",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { externalEventId: "wc_batch_parallel" }
+    }),
+    app.inject({
+      method: "POST",
+      url: "/api/connectors/WooCommerce/sync",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: { externalEventId: "wc_batch_parallel" }
+    })
+  ]);
+  assert.deepEqual(parallelSyncs.map((response) => response.json().deduplicated).sort(), [false, true]);
 
   // 7. Store settings persistence (fixes dead saveStoreSettings no-op)
   const storePatch = await app.inject({

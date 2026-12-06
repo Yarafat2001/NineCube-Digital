@@ -2,7 +2,7 @@
 
 Complete implementation of the 14-day roadmap from [CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md](docs/prototype-audit/CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md):
 
-- **Backend (`apps/api`)**: Node 22 LTS + Fastify 5 + Zod + `node:sqlite` ACID runtime database (with PostgreSQL 16 RLS DDL parity in `db/migrations/001_postgresql_16.sql`).
+- **Backend (`apps/api`)**: Node 22 LTS + Fastify 5 + Zod + SQLite for local development/tests and PostgreSQL for production.
 - **Frontend (`apps/web`)**: React 19 + TypeScript + Tailwind CSS v4 + Radix UI (`Dialog`, `Popover`) + Lucide icons (`DM Sans` + `JetBrains Mono` `tabular-nums`).
 - **SSR & Hosted Surfaces**:
   - Public Front Door + `#contact` lead capture (`/` + `POST /api/contact`)
@@ -34,11 +34,13 @@ Runs `apps/api/tests/api.test.js` covering 5-role RBAC enforcement, parallel che
 
 Create a Render Web Service from this repository, select **Docker** as the runtime, use `/Dockerfile` as the Dockerfile path and `/` as the build context. The container listens on Render's `PORT` (defaulting to `10000`) and serves the built frontend and API from the same service. Set the health check path to `/api/health`.
 
-The app stores its SQLite database at `/var/data/ninecube.db` by default. To preserve orders and other app data across deploys, attach a Render persistent disk mounted at `/var/data`. Without a disk, Render's filesystem is ephemeral and that database is lost on restart or redeploy. You can override the database location with the `DB_PATH` environment variable.
+In Render, set `DATABASE_URL` to the rotated Neon pooled connection string and `DATABASE_URL_UNPOOLED` to its direct (non-pooled) connection string. Add both as secret environment variables; never commit them to the repository. The direct URL is used for startup schema migrations, while the pooled URL serves application queries. The container applies numbered SQL files from `db/migrations` before starting the API.
+
+Local development and tests continue to use SQLite. Its default file is `apps/api/data/ninecube.db`; `DB_PATH` overrides the location. Production uses Neon and does not rely on a container disk.
 
 To build and run the image locally:
 
 ```bash
 docker build -t ninecube-digital .
-docker run --rm -p 10000:10000 -v ninecube-data:/var/data ninecube-digital
+docker run --rm -p 10000:10000 -e DATABASE_URL -e DATABASE_URL_UNPOOLED ninecube-digital
 ```

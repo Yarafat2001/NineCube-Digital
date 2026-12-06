@@ -25,7 +25,7 @@ export function attachAuth(app, db) {
     if (!payload || !payload.userId || !payload.tenantId) return;
     if (payload.exp && Date.now() > payload.exp) return;
 
-    const membership = db.prepare(`
+    const membership = (await db.prepare(`
       SELECT m.role, m.department_id, u.id AS user_id, u.email, u.full_name, u.phone,
              t.id AS tenant_id, t.slug, t.business_name, t.business_type, t.default_currency,
              t.plan_tier, t.store_status, t.is_sandbox, t.expires_at
@@ -33,7 +33,7 @@ export function attachAuth(app, db) {
       JOIN users u ON u.id = m.user_id
       JOIN tenants t ON t.id = m.tenant_id
       WHERE m.user_id = ? AND m.tenant_id = ?
-    `).get(payload.userId, payload.tenantId);
+    `).get(payload.userId, payload.tenantId));
 
     if (!membership) return;
     req.auth = {
