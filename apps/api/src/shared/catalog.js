@@ -3,11 +3,7 @@
 
 export const CURRENCIES = {
   BDT: { code: "BDT", symbol: "৳", name: "Bangladeshi Taka", decimals: 0, rateFromBDT: 1 },
-  USD: { code: "USD", symbol: "$", name: "US Dollar", decimals: 2, rateFromBDT: 1 / 120 },
-  AED: { code: "AED", symbol: "AED ", name: "UAE Dirham", decimals: 2, rateFromBDT: 3.67 / 120 },
-  GBP: { code: "GBP", symbol: "£", name: "British Pound", decimals: 2, rateFromBDT: 0.79 / 120 },
-  EUR: { code: "EUR", symbol: "€", name: "Euro", decimals: 2, rateFromBDT: 0.92 / 120 },
-  SGD: { code: "SGD", symbol: "S$", name: "Singapore Dollar", decimals: 2, rateFromBDT: 1.34 / 120 }
+  USD: { code: "USD", symbol: "$", name: "US Dollar", decimals: 2, rateFromBDT: 1 / 120 }
 };
 
 export const BUNDLED_TIERS = [
@@ -16,7 +12,7 @@ export const BUNDLED_TIERS = [
     name: "Starter",
     tagline: "Single-storefront launch + core recordable ledger",
     monthlyMinorBDT: 5000,
-    limits: "1 storefront · 100 SKUs · 3 staff seats · BDT/USD checkout",
+    limits: "1 storefront · 100 SKUs · 3 staff seats · BDT & USD checkout",
     includes: ["Online Shop", "Stock Tracker", "Sales & Orders Tracker", "Billing & Invoices"]
   },
   {
@@ -30,9 +26,9 @@ export const BUNDLED_TIERS = [
   {
     id: "Professional",
     name: "Professional",
-    tagline: "Full Layer 4 CMP Executive Cockpit + multi-currency",
+    tagline: "Full Layer 4 CMP Executive Cockpit + BDT & USD",
     monthlyMinorBDT: 24000,
-    limits: "5 storefronts · 10,000 SKUs · Unlimited staff · 6 currencies",
+    limits: "5 storefronts · 10,000 SKUs · Unlimited staff · BDT & USD",
     includes: ["Everything in Growth", "Layer 4 Dark CMP Cockpit", "3-Way Settlement Reconciliation", "Merchant Club Included"]
   },
   {

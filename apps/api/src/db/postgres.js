@@ -80,6 +80,33 @@ function normalizeRow(row) {
   }));
 }
 
+const TRANSIENT_PG_CODES = new Set([
+  "ECONNRESET",
+  "EPIPE",
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "57P01",
+  "57P02",
+  "57P03",
+  "08006",
+  "08003",
+  "08000"
+]);
+
+export function isTransientPostgresError(error) {
+  if (!error) return false;
+  if (TRANSIENT_PG_CODES.has(error.code)) return true;
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    msg.includes("econnreset") ||
+    msg.includes("connection terminated") ||
+    msg.includes("socket hang up") ||
+    msg.includes("epipe") ||
+    msg.includes("etimedout") ||
+    msg.includes("connection error")
+  );
+}
+
 class PostgresDatabase {
   constructor(pool, client = null) {
     this.pool = pool;
@@ -87,12 +114,24 @@ class PostgresDatabase {
     this.dialect = "postgres";
   }
 
+  async _runWithRetry(fn) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (!this.client && isTransientPostgresError(error)) {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        return fn();
+      }
+      throw error;
+    }
+  }
+
   prepare(sql) {
     const queryText = toPostgresPlaceholders(sql);
-    const query = async (params) => (this.client || this.pool).query(
-      queryText,
-      params.map((value) => value === undefined ? null : value)
-    );
+    const query = async (params) => {
+      const bound = params.map((value) => (value === undefined ? null : value));
+      return this._runWithRetry(() => (this.client || this.pool).query(queryText, bound));
+    };
 
     return {
       get: async (...params) => {
@@ -111,27 +150,47 @@ class PostgresDatabase {
   }
 
   async exec(sql, params = []) {
-    return (this.client || this.pool).query(sql, params);
+    return this._runWithRetry(() => (this.client || this.pool).query(sql, params));
   }
 
   async transaction(callback) {
-    const client = await this.pool.connect();
+    let client;
+    let began = false;
+    try {
+      client = await this.pool.connect();
+      await client.query("BEGIN");
+      began = true;
+    } catch (error) {
+      if (client) client.release(true);
+      if (!isTransientPostgresError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      client = await this.pool.connect();
+      await client.query("BEGIN");
+      began = true;
+    }
+
     const transactionDb = new PostgresDatabase(this.pool, client);
+    let brokenClient = false;
 
     try {
-      await client.query("BEGIN");
       const result = await callback(transactionDb);
       await client.query("COMMIT");
       return result;
     } catch (error) {
-      try {
-        await client.query("ROLLBACK");
-      } catch (rollbackError) {
-        error.rollbackError = rollbackError;
+      if (isTransientPostgresError(error)) {
+        brokenClient = true;
+      }
+      if (began && !brokenClient) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          if (isTransientPostgresError(rollbackError)) brokenClient = true;
+          error.rollbackError = rollbackError;
+        }
       }
       throw error;
     } finally {
-      client.release();
+      client.release(brokenClient);
     }
   }
 
@@ -191,8 +250,13 @@ export async function createPostgresDatabase(connectionString) {
   const pool = new Pool({
     connectionString,
     max: 5,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
     connectionTimeoutMillis: 10000,
-    idleTimeoutMillis: 30000
+    idleTimeoutMillis: 10000
+  });
+  pool.on("error", (err) => {
+    console.warn("[NineCube PG Pool] Idle client reset:", err?.message || err);
   });
   const db = new PostgresDatabase(pool);
 
@@ -203,8 +267,9 @@ export async function createPostgresDatabase(connectionString) {
       : new Pool({
         connectionString: migrationConnectionString,
         max: 1,
+        keepAlive: true,
         connectionTimeoutMillis: 10000,
-        idleTimeoutMillis: 30000
+        idleTimeoutMillis: 10000
       });
     try {
       await applyMigrations(migrationPool);

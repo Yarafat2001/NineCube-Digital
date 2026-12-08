@@ -1,5 +1,5 @@
 export type Role = "Guest" | "Customer" | "Staff" | "Inventory" | "Owner";
-export type CurrencyCode = "BDT" | "USD" | "AED" | "GBP" | "EUR" | "SGD";
+export type CurrencyCode = "BDT" | "USD";
 
 export interface AuthUser {
   userId: string;
@@ -16,13 +16,11 @@ export interface AuthUser {
   isSandbox?: boolean;
 }
 
+export const ACTIVE_CURRENCIES: CurrencyCode[] = ["BDT", "USD"];
+
 export const CURRENCIES: Record<CurrencyCode, { code: CurrencyCode; symbol: string; decimals: number; rateFromBDT: number }> = {
   BDT: { code: "BDT", symbol: "৳", decimals: 0, rateFromBDT: 1 },
-  USD: { code: "USD", symbol: "$", decimals: 2, rateFromBDT: 1 / 120 },
-  AED: { code: "AED", symbol: "AED ", decimals: 2, rateFromBDT: 3.67 / 120 },
-  GBP: { code: "GBP", symbol: "£", decimals: 2, rateFromBDT: 0.79 / 120 },
-  EUR: { code: "EUR", symbol: "€", decimals: 2, rateFromBDT: 0.92 / 120 },
-  SGD: { code: "SGD", symbol: "S$", decimals: 2, rateFromBDT: 1.34 / 120 }
+  USD: { code: "USD", symbol: "$", decimals: 2, rateFromBDT: 1 / 120 }
 };
 
 export function formatMoney(amountMinorBDT: number, currency: CurrencyCode = "BDT"): string {
@@ -85,41 +83,74 @@ export function invalidateApiPrefix(prefixes: string | string[]): void {
   }
 }
 
+export function invalidateForEventType(eventType: string): void {
+  if (!eventType) return;
+  if (eventType.startsWith("order.") || eventType.startsWith("inventory.") || eventType.startsWith("product.") || eventType.startsWith("shipment.")) {
+    invalidateApiPrefix(["/api/store/", "/api/invoices", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("invoice.")) {
+    invalidateApiPrefix(["/api/invoices", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("department.") || eventType.startsWith("kpi.") || eventType.startsWith("project.") || eventType.startsWith("executive_order.")) {
+    invalidateApiPrefix(["/api/departments", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("finance.")) {
+    invalidateApiPrefix(["/api/finance/", "/api/cmp/overview", "/api/departments", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("connector.")) {
+    invalidateApiPrefix(["/api/connectors", "/api/cmp/overview", "/api/finance/", "/api/store/", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("ticket.")) {
+    invalidateApiPrefix(["/api/tickets", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  if (eventType.startsWith("club.")) {
+    invalidateApiPrefix(["/api/club", "/api/events/", "/api/audit-logs"]);
+    return;
+  }
+  invalidateApiPrefix(["/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+}
+
 function invalidateForMutation(path: string): void {
   if (path.startsWith("/api/auth/")) {
     clearApiCache();
     return;
   }
   if (path.startsWith("/api/store/")) {
-    invalidateApiPrefix(["/api/store/", "/api/cmp/overview", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/store/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/invoices") || path.startsWith("/api/subscriptions")) {
-    invalidateApiPrefix(["/api/invoices", "/api/finance/", "/api/cmp/overview", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/invoices", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/billing/settings")) {
-    invalidateApiPrefix(["/api/auth/me", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/auth/me", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/departments") || path.startsWith("/api/projects") || path.startsWith("/api/executive-orders")) {
-    invalidateApiPrefix(["/api/departments", "/api/finance/", "/api/cmp/overview", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/departments", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/finance/")) {
-    invalidateApiPrefix(["/api/finance/", "/api/cmp/overview", "/api/departments", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/finance/", "/api/cmp/overview", "/api/departments", "/api/events/", "/api/audit-logs"]);
     return;
   }
-  if (path.startsWith("/api/connectors")) {
-    invalidateApiPrefix(["/api/connectors", "/api/cmp/overview", "/api/finance/", "/api/store/", "/api/audit-logs"]);
+  if (path.startsWith("/api/connectors") || path.startsWith("/api/events/")) {
+    invalidateApiPrefix(["/api/connectors", "/api/cmp/overview", "/api/finance/", "/api/store/", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/tickets")) {
-    invalidateApiPrefix(["/api/tickets", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/tickets", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/club")) {
-    invalidateApiPrefix(["/api/club", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/club", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/guide/chat")) {

@@ -4,6 +4,7 @@ import { formatMoney } from "../middleware/auth.js";
 import { CURRENCIES } from "../shared/catalog.js";
 import { buildPublicGuideReply } from "../shared/guide.js";
 import { escHtml, uid } from "../utils/security.js";
+import { emitOutboxEvent } from "../events/eventBus.js";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -18,8 +19,8 @@ const checkoutSchema = z.object({
   customerName: z.string().trim().min(2).max(120),
   customerEmail: z.string().trim().email().max(180),
   customerPhone: z.string().trim().min(5).max(32),
-  currency: z.enum(["BDT", "USD", "AED", "GBP", "EUR", "SGD"]).default("BDT"),
-  gateway: z.enum(["SSLCommerz", "Stripe", "COD"]).default("SSLCommerz"),
+  currency: z.enum(["BDT", "USD"]).default("BDT"),
+  gateway: z.enum(["SSLCommerz", "bKash", "Nagad", "Stripe", "COD"]).default("SSLCommerz"),
   items: z.array(z.object({
     productId: z.string().min(1),
     qty: z.number().int().min(1).max(100)
@@ -27,7 +28,7 @@ const checkoutSchema = z.object({
 });
 
 const payLinkSchema = z.object({
-  gateway: z.enum(["Stripe", "SSLCommerz", "bKash", "Bank"]).default("SSLCommerz")
+  gateway: z.enum(["Stripe", "SSLCommerz", "bKash", "Nagad", "Bank"]).default("SSLCommerz")
 });
 
 const guideSchema = z.object({
@@ -49,7 +50,7 @@ class CheckoutStockError extends Error {
   }
 }
 
-export function registerPublicSsrRoutes(app, db) {
+export function registerPublicSsrRoutes(app, db, eventBus = null) {
   // Public consultative lead capture (/api/contact)
   app.post("/api/contact", async (req, reply) => {
     const parsed = contactSchema.safeParse(req.body);
@@ -60,20 +61,32 @@ export function registerPublicSsrRoutes(app, db) {
     const reqId = uid("req");
     const now = new Date().toISOString();
 
-    (await db.prepare(`
-      INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
-      VALUES (?, 'ten_dhaka_thread', ?, ?, ?, ?, ?, ?, 'Walkthrough', ?, 'Walkthrough Scheduled', ?)
-    `).run(reqId, name, email, phone, businessName, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now));
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
+        VALUES (?, 'ten_dhaka_thread', ?, ?, ?, ?, ?, ?, 'Walkthrough', ?, 'Walkthrough Scheduled', ?)
+      `).run(reqId, name, email, phone, businessName, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now);
 
-    await writeAuditLog(db, {
-      tenantId: "ten_dhaka_thread",
-      actorUserId: email,
-      actorRole: "Guest",
-      action: "lead.walkthrough_requested",
-      entityType: "service_request",
-      entityId: reqId,
-      after: { businessName, planTier }
+      await writeAuditLog(tx, {
+        tenantId: "ten_dhaka_thread",
+        actorUserId: email,
+        actorRole: "Guest",
+        action: "lead.walkthrough_requested",
+        entityType: "service_request",
+        entityId: reqId,
+        after: { businessName, planTier }
+      });
+
+      await emitOutboxEvent(tx, {
+        tenantId: "ten_dhaka_thread",
+        eventType: "lead.walkthrough_requested",
+        aggregateType: "service_request",
+        aggregateId: reqId,
+        idempotencyKey: `lead:${reqId}`,
+        payload: { businessName, planTier, requesterEmail: email }
+      });
     });
+    eventBus?.scheduleDrain();
 
     return reply.code(201).send({
       ok: true,
@@ -229,6 +242,26 @@ export function registerPublicSsrRoutes(app, db) {
         entityId: orderId,
         after: { orderNumber, totalMinorBDT, currency, gateway, itemsCount: lineItems.length }
       });
+
+      await emitOutboxEvent(tx, {
+        tenantId: tenant.id,
+        eventType: "order.placed",
+        aggregateType: "order",
+        aggregateId: orderId,
+        idempotencyKey: `order:${orderId}`,
+        payload: {
+          orderNumber,
+          invoiceId,
+          invoiceNumber,
+          customerEmail,
+          totalMinorBDT,
+          currency,
+          gateway,
+          isPaid: isPaidNow,
+          itemsCount: lineItems.length
+        }
+      });
+      eventBus?.scheduleDrain();
 
       return reply.code(201).send({
         ok: true,
@@ -542,6 +575,21 @@ async function payWith(gateway){
         before: { status: inv.status },
         after: { status: "Paid", gateway, totalMinor: inv.total_minor }
       });
+
+      await emitOutboxEvent(tx, {
+        tenantId: inv.tenant_id,
+        eventType: "invoice.paid_via_link",
+        aggregateType: "invoice",
+        aggregateId: inv.id,
+        idempotencyKey: `inv_pay_link:${inv.id}`,
+        payload: {
+          invoiceNumber: inv.invoice_number,
+          customerEmail: inv.customer_email,
+          gateway,
+          totalMinor: inv.total_minor
+        }
+      });
+      eventBus?.scheduleDrain();
 
       return reply.send({ ok: true, status: "Paid", gateway });
     });

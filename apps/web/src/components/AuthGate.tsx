@@ -28,15 +28,21 @@ const AUTH_MODES: { id: "roles" | "login" | "register"; label: string }[] = [
 ];
 
 export function AuthGate({
+  initialMode = "roles",
   onAuthenticated,
   onBackPublic,
   onToast
 }: {
+  initialMode?: "roles" | "login" | "register";
   onAuthenticated: (user: AuthUser) => void;
   onBackPublic: () => void;
   onToast: (msg: string) => void;
 }) {
-  const [mode, setMode] = useState<"roles" | "login" | "register">("roles");
+  const [mode, setMode] = useState<"roles" | "login" | "register">(initialMode);
+
+  React.useEffect(() => {
+    if (initialMode) setMode(initialMode);
+  }, [initialMode]);
   const [regStep, setRegStep] = useState<1 | 2>(1);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);

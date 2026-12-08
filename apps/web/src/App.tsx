@@ -1,30 +1,38 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
-import { api, AuthUser, BillingSettings, CurrencyCode } from "./lib/api";
+import React, { useEffect, useState } from "react";
+import { api, AuthUser, BillingSettings, CurrencyCode, invalidateForEventType } from "./lib/api";
 import { AppBootSkeleton, KpiCardsSkeleton } from "./components/Skeletons";
 import { canAccessWorkspaceRoute, hasWorkspaceNavAccess } from "./lib/guide";
 import { warmPrimaryWorkspaceData } from "./lib/routePreload";
+import { ServiceConfigurationProvider } from "./lib/ServiceConfigurationProvider";
 
-const PublicLanding = lazy(() => import("./components/PublicLanding").then((m) => ({ default: m.PublicLanding })));
-const AuthGate = lazy(() => import("./components/AuthGate").then((m) => ({ default: m.AuthGate })));
-const WorkspaceShell = lazy(() => import("./components/WorkspaceShell").then((m) => ({ default: m.WorkspaceShell })));
-const FloatingGuideWidget = lazy(() => import("./components/FloatingGuideWidget").then((m) => ({ default: m.FloatingGuideWidget })));
+import { PublicLanding } from "./components/PublicLanding";
+import { AuthGate } from "./components/AuthGate";
+import { WorkspaceShell } from "./components/WorkspaceShell";
+import { FloatingGuideWidget } from "./components/FloatingGuideWidget";
 
-const HomePage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.HomePage })));
-const CmpCockpitPage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.CmpCockpitPage })));
-const ConnectorsPage = lazy(() => import("./pages/OverviewAndCmpPages").then((m) => ({ default: m.ConnectorsPage })));
-const StoreAdminPage = lazy(() => import("./pages/StoreAndBillingPages").then((m) => ({ default: m.StoreAdminPage })));
-const BillingInvoicesPage = lazy(() => import("./pages/StoreAndBillingPages").then((m) => ({ default: m.BillingInvoicesPage })));
-const TeamsBudgetsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.TeamsBudgetsPage })));
-const MoneyProfitPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.MoneyProfitPage })));
-const SolutionsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.SolutionsPage })));
-const MerchantClubPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.MerchantClubPage })));
-const AskGuidePage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.AskGuidePage })));
-const AuditLogsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.AuditLogsPage })));
-const TicketsPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.TicketsPage })));
-const ActivationAccountPage = lazy(() => import("./pages/TeamsFinanceAndCatalogPages").then((m) => ({ default: m.ActivationAccountPage })));
+import {
+  HomePage,
+  CmpCockpitPage,
+  ConnectorsPage
+} from "./pages/OverviewAndCmpPages";
+import {
+  StoreAdminPage,
+  BillingInvoicesPage
+} from "./pages/StoreAndBillingPages";
+import {
+  TeamsBudgetsPage,
+  MoneyProfitPage,
+  SolutionsPage,
+  MerchantClubPage,
+  AskGuidePage,
+  AuditLogsPage,
+  TicketsPage,
+  ActivationAccountPage
+} from "./pages/TeamsFinanceAndCatalogPages";
 
 export function App() {
   const [view, setView] = useState<"loading" | "public" | "auth" | "app">("loading");
+  const [authMode, setAuthMode] = useState<"roles" | "login" | "register">("roles");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [page, setPage] = useState<string>("home");
   const [currency, setCurrency] = useState<CurrencyCode>("BDT");
@@ -76,6 +84,27 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  useEffect(() => {
+    if (view !== "app" || !user?.userId || typeof EventSource === "undefined") return;
+    const es = new EventSource("/api/events/stream", { withCredentials: true });
+    const onDomain = (msg: MessageEvent) => {
+      try {
+        const ev = JSON.parse(msg.data);
+        if (ev?.eventType) {
+          invalidateForEventType(ev.eventType);
+          window.dispatchEvent(new CustomEvent("nc:domain-event", { detail: ev }));
+        }
+      } catch {
+        // ignore malformed frame
+      }
+    };
+    es.addEventListener("domain", onDomain);
+    return () => {
+      es.removeEventListener("domain", onDomain);
+      es.close();
+    };
+  }, [view, user?.userId, user?.tenantId, user?.role]);
+
   async function trySandbox() {
     try {
       const res = await api<{ user: AuthUser }>("/api/auth/sandbox", { method: "POST" });
@@ -118,88 +147,84 @@ export function App() {
   }
 
   return (
-    <>
+    <ServiceConfigurationProvider>
       {view === "loading" && <AppBootSkeleton />}
 
-      <Suspense fallback={<AppBootSkeleton />}>
-        {view === "public" && (
-          <PublicLanding
-            onGoLogin={() => { window.location.hash = "#/login"; setView("auth"); }}
-            onTrySandbox={trySandbox}
-            onToast={toast}
-          />
-        )}
+      {view === "public" && (
+        <PublicLanding
+          onGoLogin={() => { setAuthMode("roles"); window.location.hash = "#/login"; setView("auth"); }}
+          onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
+          onTrySandbox={trySandbox}
+          onToast={toast}
+        />
+      )}
 
-        {view === "auth" && (
-          <AuthGate
-            onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
-            onAuthenticated={async () => { await syncSession(); }}
-            onToast={toast}
-          />
-        )}
+      {view === "auth" && (
+        <AuthGate
+          initialMode={authMode}
+          onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
+          onAuthenticated={async () => { await syncSession(); }}
+          onToast={toast}
+        />
+      )}
 
-        {view === "app" && user && (
-          <WorkspaceShell
-            user={user}
-            page={page}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-            onNavigate={navigate}
-            onLogout={handleLogout}
-          >
-            <Suspense fallback={<KpiCardsSkeleton count={4} />}>
-              {page === "home" && (
-                <HomePage
-                  user={user}
-                  currency={currency}
-                  activation={activation}
-                  dismissed={dismissed}
-                  onDismiss={dismissHelp}
-                  onNavigate={navigate}
-                />
-              )}
-              {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
-              {page === "connectors" && <ConnectorsPage onToast={toast} />}
-              {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
-              {page === "billing" && (
-                <BillingInvoicesPage
-                  user={user}
-                  currency={currency}
-                  dismissed={dismissed}
-                  billingSettings={billingSettings}
-                  onBillingSettingsChange={setBillingSettings}
-                  onDismiss={dismissHelp}
-                  onToast={toast}
-                />
-              )}
-              {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
-              {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
-              {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
-              {page === "club" && <MerchantClubPage user={user} currency={currency} onToast={toast} />}
-              {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
-                <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
-              )}
-              {page === "audit" && <AuditLogsPage user={user} />}
-              {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
-              {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
-              {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
-            </Suspense>
-          </WorkspaceShell>
-        )}
-      </Suspense>
+      {view === "app" && user && (
+        <WorkspaceShell
+          user={user}
+          page={page}
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+        >
+          {page === "home" && (
+            <HomePage
+              user={user}
+              currency={currency}
+              activation={activation}
+              dismissed={dismissed}
+              onDismiss={dismissHelp}
+              onNavigate={navigate}
+            />
+          )}
+          {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
+          {page === "connectors" && <ConnectorsPage onToast={toast} />}
+          {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "billing" && (
+            <BillingInvoicesPage
+              user={user}
+              currency={currency}
+              dismissed={dismissed}
+              billingSettings={billingSettings}
+              onBillingSettingsChange={setBillingSettings}
+              onDismiss={dismissHelp}
+              onToast={toast}
+            />
+          )}
+          {page === "departments" && <TeamsBudgetsPage currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
+          {page === "finance" && <MoneyProfitPage currency={currency} onToast={toast} />}
+          {page === "solutions" && <SolutionsPage currency={currency} onToast={toast} />}
+          {page === "club" && <MerchantClubPage user={user} currency={currency} onToast={toast} />}
+          {page === "assistant" && canAccessWorkspaceRoute(user.role, "assistant") && (
+            <AskGuidePage user={user} onNavigate={navigate} onToast={toast} />
+          )}
+          {page === "audit" && <AuditLogsPage user={user} />}
+          {page === "tickets" && <TicketsPage user={user} onToast={toast} />}
+          {page === "activation" && <ActivationAccountPage mode="activation" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+          {page === "account" && <ActivationAccountPage mode="account" user={user} activation={activation} onUpdateActivation={updateActivation} onToast={toast} />}
+        </WorkspaceShell>
+      )}
 
       {/* Persistent Floating Guide Chatbot on both Public & Workspace surfaces (except AuthGate & dedicated Ask Guide page) */}
       {(view === "public" || (view === "app" && page !== "assistant")) && (
-        <Suspense fallback={null}>
-          <FloatingGuideWidget
-            user={view === "app" ? user : null}
-            onNavigateWorkspace={navigate}
-            onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
-            onTrySandbox={trySandbox}
-            onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
-            onToast={toast}
-          />
-        </Suspense>
+        <FloatingGuideWidget
+          user={view === "app" ? user : null}
+          onNavigateWorkspace={navigate}
+          onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
+          onTrySandbox={trySandbox}
+          onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
+          onToast={toast}
+        />
       )}
 
       {/* Top-right ToastViewport: never collides with bottom-right Floating Guide or mobile bottom nav */}
@@ -212,6 +237,6 @@ export function App() {
           {toastMsg}
         </div>
       )}
-    </>
+    </ServiceConfigurationProvider>
   );
 }

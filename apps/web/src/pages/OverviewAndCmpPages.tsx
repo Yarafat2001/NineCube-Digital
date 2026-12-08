@@ -94,12 +94,27 @@ export function HomePage({
       );
     }
 
+    const refreshFromEvent = () => {
+      if (!active) return;
+      if (user.role === "Owner") {
+        api("/api/cmp/overview").then((r) => { if (active) setCmp(r); }).catch(() => {});
+      }
+      if (["Owner", "Staff", "Inventory", "Customer"].includes(user.role)) {
+        api("/api/store/orders").then((r) => { if (active) setOrders(r.orders || []); }).catch(() => {});
+      }
+      if (["Owner", "Staff", "Customer"].includes(user.role)) {
+        api("/api/invoices").then((r) => { if (active) setInvoices(r.invoices || []); }).catch(() => {});
+      }
+    };
+
     Promise.allSettled(reqs).finally(() => {
       if (active) setLoading(false);
     });
 
+    window.addEventListener("nc:domain-event", refreshFromEvent);
     return () => {
       active = false;
+      window.removeEventListener("nc:domain-event", refreshFromEvent);
     };
   }, [user.role, user.userId]);
 
@@ -297,7 +312,17 @@ export function CmpCockpitPage({
       .finally(() => setRefreshing(false));
   };
 
-  useEffect(() => { load(false); }, []);
+  useEffect(() => {
+    load(false);
+    const onDomainEvent = (e: Event) => {
+      const type = String((e as CustomEvent)?.detail?.eventType || "");
+      if (type && type !== "system.heartbeat") {
+        load(true);
+      }
+    };
+    window.addEventListener("nc:domain-event", onDomainEvent);
+    return () => window.removeEventListener("nc:domain-event", onDomainEvent);
+  }, []);
 
   async function submitDirective(e: React.FormEvent) {
     e.preventDefault();
@@ -322,7 +347,7 @@ export function CmpCockpitPage({
   }
   if (!data) return <CmpCockpitSkeleton />;
 
-  const { kpis, weeklyTrend, channels, alerts, departments, projects, executiveOrders } = data;
+  const { kpis, weeklyTrend, channels, alerts, projectionMeta, departments, projects, executiveOrders } = data;
   const maxTrend = Math.max(...weeklyTrend.map((w: any) => w.revenueMinor), 1);
   const totalChannelRev = channels.reduce((s: number, c: any) => s + c.revenue_minor, 0) || 1;
 
@@ -419,9 +444,16 @@ export function CmpCockpitPage({
         </div>
 
         <div className="nc-neu-dark-card nc-card-pad rounded-2xl xl:col-span-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="nc-card-title">Needs attention</h2>
-            <span className="nc-text-xs rounded-md bg-[#262223] px-2 py-0.5 font-mono-num text-[#F59626]">{alerts.length}</span>
+            <div className="flex items-center gap-2">
+              {projectionMeta?.eventSeq ? (
+                <span className="font-mono-num nc-text-xs text-[#8E8780]">
+                  Seq #{projectionMeta.eventSeq}
+                </span>
+              ) : null}
+              <span className="nc-text-xs rounded-md bg-[#262223] px-2 py-0.5 font-mono-num text-[#F59626]">{alerts.length}</span>
+            </div>
           </div>
           <div className="mt-3 divide-y divide-[rgba(239,233,222,0.08)]">
             {alerts.length ? alerts.map((a: any) => (
@@ -519,38 +551,63 @@ export function CmpCockpitPage({
 // ---------- LAYER 3 CONNECTORS HUB (Owner-only) ----------
 export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) {
   const cachedConns = getCachedData<{ connectors?: any[]; recentEvents?: any[] }>("/api/connectors");
+  const cachedOutbox = getCachedData<{ counts?: any; events?: any[]; deliveries?: any[]; projection?: any }>("/api/events/outbox");
   const [connectors, setConnectors] = useState<any[]>(() => cachedConns?.connectors || []);
   const [events, setEvents] = useState<any[]>(() => cachedConns?.recentEvents || []);
+  const [outbox, setOutbox] = useState<any>(() => cachedOutbox || null);
   const [loading, setLoading] = useState(() => !cachedConns);
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
+  const [flushingOutbox, setFlushingOutbox] = useState(false);
 
   const load = (force = false) => {
     if (!getCachedData("/api/connectors") && !force) setLoading(true);
-    cachedApi("/api/connectors", {
-      force,
-      onUpdate: (r) => {
-        setConnectors(r.connectors || []);
-        setEvents(r.recentEvents || []);
-      }
-    })
-      .then((r) => { setConnectors(r.connectors || []); setEvents(r.recentEvents || []); })
+    Promise.all([
+      cachedApi("/api/connectors", {
+        force,
+        onUpdate: (r) => {
+          setConnectors(r.connectors || []);
+          setEvents(r.recentEvents || []);
+        }
+      }),
+      cachedApi("/api/events/outbox", {
+        force,
+        onUpdate: (r) => setOutbox(r)
+      }).catch(() => null)
+    ])
+      .then(([connRes, outboxRes]) => {
+        setConnectors(connRes.connectors || []);
+        setEvents(connRes.recentEvents || []);
+        if (outboxRes) setOutbox(outboxRes);
+      })
       .catch((e) => onToast(e.message))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { load(false); }, []);
 
-  async function runAction(provider: string, action: "connect" | "sync" | "disconnect") {
+  useEffect(() => {
+    load(false);
+    const onDomainEvent = () => load(true);
+    window.addEventListener("nc:domain-event", onDomainEvent);
+    return () => window.removeEventListener("nc:domain-event", onDomainEvent);
+  }, []);
+
+  async function runAction(provider: string, action: "connect" | "sync" | "ingest" | "disconnect") {
     setBusyProvider(provider);
     try {
       const res = await api(`/api/connectors/${encodeURIComponent(provider)}/${action}`, {
         method: "POST",
         body: JSON.stringify({})
       });
-      onToast(
-        action === "sync"
-          ? res.deduplicated ? "Event deduplicated cleanly." : `${provider} synced new batch into CMP & Ledger.`
-          : `${provider} ${action}ed.`
-      );
+      if (action === "sync") {
+        onToast(res.deduplicated ? "Event deduplicated cleanly." : `${provider} synced new batch into CMP & Ledger.`);
+      } else if (action === "ingest") {
+        onToast(
+          res.deduplicated
+            ? "Webhook already queued idempotently."
+            : `${provider} webhook queued (202 Accepted) via transactional outbox.`
+        );
+      } else {
+        onToast(`${provider} ${action}ed.`);
+      }
       load(true);
     } catch (e: any) {
       onToast(e.message);
@@ -559,12 +616,45 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
     }
   }
 
+  async function handleFlushOutbox() {
+    setFlushingOutbox(true);
+    try {
+      const res = await api<{ processed: number; failed: number }>("/api/events/outbox/flush", {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+      onToast(`Processed ${res.processed} queued event(s)${res.failed ? `, ${res.failed} failed` : ""}.`);
+      load(true);
+    } catch (e: any) {
+      onToast(e.message);
+    } finally {
+      setFlushingOutbox(false);
+    }
+  }
+
+  async function handleRetryOutbox(eventId: string) {
+    try {
+      await api(`/api/events/outbox/${encodeURIComponent(eventId)}/retry`, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+      onToast("Outbox event re-queued and processed.");
+      load(true);
+    } catch (e: any) {
+      onToast(e.message);
+    }
+  }
+
+  const outboxCounts = outbox?.counts || { pending: 0, processing: 0, processed: 0, failed: 0 };
+  const outboxEvents = outbox?.events || [];
+  const deliveries = outbox?.deliveries || [];
+
   return (
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
         <h1 className="nc-page-title">Connectors Hub (Layer 3 · CCE v1)</h1>
         <p className="nc-text-sm mt-1 text-[#55514F]">
-          Link existing storefronts, payment gateways, and couriers without migrating away from what already works.
+          Link existing storefronts, payment gateways, and couriers via atomic sync or asynchronous 202 outbox ingestion.
         </p>
       </div>
 
@@ -604,6 +694,14 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
                       className="nc-neu-accent nc-btn-press nc-text-xs min-h-11 flex-1 rounded-xl px-3 font-semibold text-[#1E1B1C]"
                     >
                       <RefreshCw className="mr-1 inline h-3.5 w-3.5" /> Sync now
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyProvider === c.provider}
+                      onClick={() => runAction(c.provider, "ingest")}
+                      className="nc-neu-btn nc-text-xs min-h-11 rounded-xl px-3 font-medium text-[#1E1B1C]"
+                    >
+                      <Sparkles className="mr-1 inline h-3.5 w-3.5 text-[#A85F00]" /> Async (202)
                     </button>
                     <button
                       type="button"
@@ -651,8 +749,113 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
             </table>
           </div>
         ) : (
-          <p className="nc-text-sm mt-2 text-[#6B6C6E]">Trigger "Sync now" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
+          <p className="nc-text-sm mt-2 text-[#6B6C6E]">Trigger "Sync now" or "Async (202)" on WooCommerce or SSLCommerz above to inspect live ingestion events.</p>
         )}
+      </div>
+
+      <div className="nc-neu-card nc-card-pad space-y-4 rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="nc-card-title">Transactional Event Outbox &amp; Consumer Deliveries</h2>
+            <p className="nc-text-xs mt-1 text-[#55514F]">
+              Domain events persisted atomically alongside SQL writes and dispatched idempotently to CMP projections, stock guards, and live SSE streams.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-num nc-text-xs rounded-lg border border-[#E3E0DB] bg-[#F7F5F2] px-2.5 py-1 text-[#55514F]">
+              Pending {outboxCounts.pending} · Processed {outboxCounts.processed} · Failed {outboxCounts.failed}
+            </span>
+            <button
+              type="button"
+              onClick={handleFlushOutbox}
+              disabled={flushingOutbox}
+              className="nc-neu-btn nc-text-xs inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 font-medium"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${flushingOutbox ? "animate-spin" : ""}`} /> Flush outbox
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="xl:col-span-7">
+            <div className="nc-text-xs mb-2 font-semibold uppercase tracking-wider text-[#6B6C6E]">Outbox Queue</div>
+            {outboxEvents.length ? (
+              <div className="nc-neu-table-wrap">
+                <table className="nc-neu-table nc-text-sm">
+                  <thead>
+                    <tr>
+                      <th>Domain Event</th>
+                      <th>Aggregate</th>
+                      <th>Status</th>
+                      <th className="text-right">Attempts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outboxEvents.slice(0, 10).map((ev: any) => (
+                      <tr key={ev.id}>
+                        <td className="font-mono-num nc-text-xs font-medium text-[#1E1B1C]">{ev.event_type}</td>
+                        <td className="nc-text-xs text-[#55514F]">{ev.aggregate_type}</td>
+                        <td>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`nc-text-xs rounded-md px-2 py-0.5 font-medium ${
+                                ev.status === "processed"
+                                  ? "bg-[#E6F5ED] text-[#1E8A5C]"
+                                  : ev.status === "failed"
+                                    ? "bg-[#FCEBEB] text-[#C24444]"
+                                    : "bg-[#FFF3E3] text-[#A85F00]"
+                              }`}
+                            >
+                              {ev.status}
+                            </span>
+                            {ev.status === "failed" && (
+                              <button
+                                type="button"
+                                onClick={() => handleRetryOutbox(ev.id)}
+                                className="nc-text-xs font-medium text-[#A85F00] hover:underline"
+                              >
+                                Retry
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                        <td className="font-mono-num nc-text-xs text-right text-[#6B6C6E]">{ev.attempts}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="nc-text-sm text-[#6B6C6E]">No outbox events recorded yet.</p>
+            )}
+          </div>
+
+          <div className="xl:col-span-5">
+            <div className="nc-text-xs mb-2 font-semibold uppercase tracking-wider text-[#6B6C6E]">Idempotent Consumer Deliveries</div>
+            {deliveries.length ? (
+              <div className="nc-neu-table-wrap">
+                <table className="nc-neu-table nc-text-sm">
+                  <thead>
+                    <tr>
+                      <th>Consumer</th>
+                      <th>Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deliveries.slice(0, 10).map((d: any) => (
+                      <tr key={d.id}>
+                        <td className="font-mono-num nc-text-xs font-medium text-[#1E1B1C]">{d.consumer_name}</td>
+                        <td className="nc-text-xs text-[#55514F]">{d.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="nc-text-sm text-[#6B6C6E]">Consumer deliveries will appear after the outbox worker processes events.</p>
+            )}
+          </div>
+        </div>
       </div>
       </>
       )}

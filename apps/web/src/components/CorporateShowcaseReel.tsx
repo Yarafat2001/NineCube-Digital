@@ -33,13 +33,13 @@ export const REEL_CHAPTERS: ReelChapter[] = [
     id: "storefront",
     num: "02",
     label: "Online Storefront",
-    title: "Sell globally through a fast brand storefront backed by live stock.",
-    caption: "Run flagship direct-to-consumer shops across six currencies while preventing overselling during checkout.",
+    title: "Sell smoothly through a fast brand storefront backed by live stock.",
+    caption: "Run flagship direct-to-consumer shops in BDT and USD while preventing overselling during checkout.",
     durationSec: 15,
     image: "/images/story-boutique.jpg",
     alt: "Brand merchandiser curating handcrafted leather bags on boutique shelving",
     stageTag: "Stage 02",
-    outcome: "6-Currency Checkout",
+    outcome: "BDT & USD Checkout",
     motionClass: "nc-kb-zoom-in"
   },
   {
@@ -47,7 +47,7 @@ export const REEL_CHAPTERS: ReelChapter[] = [
     num: "03",
     label: "Channels & Payments",
     title: "Connect existing shops, payment gateways, and couriers without migrating.",
-    caption: "Bring WooCommerce, Shopify, SSLCommerz, Stripe, bKash, and delivery partners into one operating view.",
+    caption: "Bring WooCommerce, Shopify, bKash, Nagad, SSLCommerz, Stripe, and Steadfast delivery into one operating view.",
     durationSec: 15,
     image: "/images/corp-layer-connectors.jpg",
     alt: "Payment terminal, logistics dispatch tablet, and operational commerce desk",
@@ -280,44 +280,6 @@ export function CorporateShowcaseReel({
             </div>
           </div>
         </div>
-      </div>
-
-      {/* 5 Aligned Neumorphic Stage Selector Cards — Horizontal Snap Track on Phone/Tablet, 5-Col Grid on Desktop */}
-      <div className="nc-no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-5 lg:gap-3.5 lg:overflow-visible lg:pb-0">
-        {REEL_CHAPTERS.map((ch, idx) => {
-          const isCurrent = idx === activeIdx;
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              onClick={() => selectChapter(idx)}
-              className={`nc-transition nc-card-pad-sm flex min-w-[205px] shrink-0 snap-start flex-col justify-between rounded-2xl text-left lg:min-w-0 ${
-                isCurrent ? "nc-neu-card-featured nc-neu-card-hover" : "nc-neu-card nc-neu-card-hover"
-              }`}
-            >
-              <div>
-                <div className="nc-text-xs flex items-center justify-between gap-2">
-                  <span className={`font-mono-num font-semibold ${isCurrent ? "text-[#9E5700]" : "text-[#6E6966]"}`}>
-                    {ch.stageTag}
-                  </span>
-                  <span className="font-mono-num text-[#6E6966]">00:{String(ch.durationSec).padStart(2, "0")}</span>
-                </div>
-                <div className="font-display nc-text-sm mt-1.5 font-semibold text-[#141213]">
-                  {ch.label}
-                </div>
-                <div className="nc-text-xs mt-1 truncate text-[#504C4A]">
-                  {ch.outcome}
-                </div>
-              </div>
-              <div className="nc-neu-inset mt-3 h-1 w-full overflow-hidden rounded-full">
-                <div
-                  className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
-                  style={{ width: `${idx < activeIdx ? 100 : isCurrent ? progress : 0}%` }}
-                />
-              </div>
-            </button>
-          );
-        })}
       </div>
     </div>
   );

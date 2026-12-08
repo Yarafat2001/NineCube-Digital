@@ -15,5 +15,8 @@
     "lint": "npm --workspace=apps/web run lint && node --check apps/api/src/server.js",
     "start": "npm --workspace=apps/api run start",
     "test": "npm --workspace=apps/api test"
+  },
+  "dependencies": {
+    "swr": "^2.5.1"
   }
 }

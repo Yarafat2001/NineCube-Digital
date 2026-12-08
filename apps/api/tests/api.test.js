@@ -1,11 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildApp } from "../src/app.js";
-import { createPostgresDatabase, toPostgresPlaceholders } from "../src/db/postgres.js";
+import { createPostgresDatabase, isTransientPostgresError, toPostgresPlaceholders } from "../src/db/postgres.js";
 
 test("PostgreSQL placeholders ignore quoted strings and comments", () => {
   const sql = "SELECT ? AS value, '?' AS literal -- ?\n, ? /* ? */";
   assert.equal(toPostgresPlaceholders(sql), "SELECT $1 AS value, '?' AS literal -- ?\n, $2 /* ? */");
+});
+
+test("PostgreSQL transient connection error classifier handles ECONNRESET", () => {
+  assert.equal(isTransientPostgresError(Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" })), true);
+  assert.equal(isTransientPostgresError(new Error("read ECONNRESET")), true);
+  assert.equal(isTransientPostgresError(Object.assign(new Error("syntax error"), { code: "42601" })), false);
 });
 
 test("PostgreSQL startup rejects pooled-only migration configuration", async () => {
@@ -264,4 +270,79 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   const auditRes = await app.inject({ method: "GET", url: "/api/audit-logs", headers: { authorization: `Bearer ${ownerToken}` } });
   assert.equal(auditRes.statusCode, 200);
   assert.ok(auditRes.json().logs.length >= 6);
+
+  // 12. Hybrid Event-Driven Architecture: Outbox, Idempotent Consumers, CQRS Projections & Async 202 Ingestion
+  const guestStream = await app.inject({ method: "GET", url: "/api/events/stream" });
+  assert.equal(guestStream.statusCode, 401);
+
+  const staffOutbox = await app.inject({ method: "GET", url: "/api/events/outbox", headers: { authorization: `Bearer ${staffToken}` } });
+  assert.equal(staffOutbox.statusCode, 403);
+
+  const staffIngest = await app.inject({
+    method: "POST",
+    url: "/api/connectors/WooCommerce/ingest",
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { externalEventId: "wc_rbac_block" }
+  });
+  assert.equal(staffIngest.statusCode, 403);
+
+  const ingest1 = await app.inject({
+    method: "POST",
+    url: "/api/connectors/WooCommerce/ingest",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { externalEventId: "wc_async_202_1" }
+  });
+  assert.equal(ingest1.statusCode, 202);
+  assert.equal(ingest1.json().accepted, true);
+  assert.equal(ingest1.json().deduplicated, false);
+  assert.equal(ingest1.json().status, "queued");
+
+  const ingestDup = await app.inject({
+    method: "POST",
+    url: "/api/connectors/WooCommerce/ingest",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { externalEventId: "wc_async_202_1" }
+  });
+  assert.equal(ingestDup.statusCode, 202);
+  assert.equal(ingestDup.json().deduplicated, true);
+
+  const flushRes = await app.inject({
+    method: "POST",
+    url: "/api/events/outbox/flush",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {}
+  });
+  assert.equal(flushRes.statusCode, 200);
+  assert.ok(flushRes.json().processed >= 1, "Flushing outbox must process queued domain and async webhook events");
+
+  const outboxAfterFlush = await app.inject({
+    method: "GET",
+    url: "/api/events/outbox?limit=50",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(outboxAfterFlush.statusCode, 200);
+  const outboxData = outboxAfterFlush.json();
+  assert.equal(outboxData.counts.pending, 0);
+  assert.ok(outboxData.counts.processed >= 4);
+  assert.ok(outboxData.deliveries.some((d) => d.consumer_name === "cmp_alert_projector"));
+  assert.ok(outboxData.deliveries.some((d) => d.consumer_name === "connector_async_ingestor"));
+  assert.ok(outboxData.deliveries.some((d) => d.consumer_name === "inventory_reorder_guard"));
+
+  // Re-flushing an empty queue must remain a safe no-op without duplicating deliveries
+  const deliveryCountBefore = db.prepare("SELECT COUNT(*) AS c FROM event_deliveries WHERE tenant_id = 'ten_dhaka_thread'").get().c;
+  const secondFlush = await app.inject({
+    method: "POST",
+    url: "/api/events/outbox/flush",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {}
+  });
+  assert.equal(secondFlush.json().processed, 0);
+  const deliveryCountAfter = db.prepare("SELECT COUNT(*) AS c FROM event_deliveries WHERE tenant_id = 'ten_dhaka_thread'").get().c;
+  assert.equal(deliveryCountAfter, deliveryCountBefore);
+
+  // CMP overview now serves alerts from the CQRS projection maintained by cmp_alert_projector
+  const cmpProjected = await app.inject({ method: "GET", url: "/api/cmp/overview", headers: { authorization: `Bearer ${ownerToken}` } });
+  assert.equal(cmpProjected.statusCode, 200);
+  assert.equal(cmpProjected.json().projectionMeta?.source, "cqrs_projection");
+  assert.ok(cmpProjected.json().projectionMeta?.eventSeq >= 1);
 });

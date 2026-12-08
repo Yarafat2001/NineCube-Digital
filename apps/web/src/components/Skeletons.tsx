@@ -1,17 +1,22 @@
 import React from "react";
 import { CubeMark } from "./CubeMark";
 
+const PULSE_DELAYS = ["", "nc-pulse-d1", "nc-pulse-d2", "nc-pulse-d3", "nc-pulse-d4"];
+
 export function SkeletonBar({
   className = "h-4 w-24",
-  dark = false
+  dark = false,
+  step = 0
 }: {
   className?: string;
   dark?: boolean;
+  step?: number;
 }) {
+  const delayClass = PULSE_DELAYS[Math.abs(step) % PULSE_DELAYS.length];
   return (
     <span
       aria-hidden="true"
-      className={`inline-block rounded-md align-middle ${dark ? "nc-skeleton-dark" : "nc-skeleton"} ${className}`}
+      className={`inline-block rounded-md align-middle ${dark ? "nc-skeleton-dark" : "nc-skeleton"} ${delayClass} ${className}`}
     />
   );
 }
@@ -46,16 +51,17 @@ export function KpiCardsSkeleton({
           key={idx}
           className={`${dark ? "nc-neu-dark-card" : "nc-neu-card"} rounded-2xl ${compact ? "nc-card-pad-sm" : "nc-card-pad"}`}
         >
-          <SkeletonBar dark={dark} className={`h-3.5 ${labelWidths[idx % labelWidths.length]}`} />
+          <SkeletonBar dark={dark} step={idx} className={`h-3.5 ${labelWidths[idx % labelWidths.length]}`} />
           <div className={compact ? "mt-2" : "mt-2.5"}>
             <SkeletonBar
               dark={dark}
+              step={idx + 1}
               className={`${compact ? "h-7" : "h-8"} ${valueWidths[idx % valueWidths.length]}`}
             />
           </div>
           {withSub && (
             <div className="mt-2">
-              <SkeletonBar dark={dark} className="h-3 w-28" />
+              <SkeletonBar dark={dark} step={idx + 2} className="h-3 w-28" />
             </div>
           )}
         </div>
@@ -97,10 +103,11 @@ export function TableRowsSkeleton({
                 <div className={`flex flex-col gap-1.5 ${col.align === "right" ? "items-end" : "items-start"}`}>
                   <SkeletonBar
                     dark={dark}
+                    step={rIdx}
                     className={`${col.badge ? "h-5 rounded-md" : "h-3.5"} ${col.width}`}
                   />
                   {col.subWidth && (
-                    <SkeletonBar dark={dark} className={`h-3 ${col.subWidth}`} />
+                    <SkeletonBar dark={dark} step={rIdx + 1} className={`h-3 ${col.subWidth}`} />
                   )}
                 </div>
               </td>
@@ -133,15 +140,15 @@ export function ListRowsSkeleton({
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="flex items-center justify-between gap-3 py-3">
           <div className="min-w-0 flex-1 space-y-2">
-            <SkeletonBar dark={dark} className={`h-3.5 ${widths[idx % widths.length]}`} />
+            <SkeletonBar dark={dark} step={idx} className={`h-3.5 ${widths[idx % widths.length]}`} />
             {withSub && (
               <div>
-                <SkeletonBar dark={dark} className="h-3 w-1/2" />
+                <SkeletonBar dark={dark} step={idx + 1} className="h-3 w-1/2" />
               </div>
             )}
           </div>
           {withAction && (
-            <SkeletonBar dark={dark} className="h-9 w-20 shrink-0 rounded-lg" />
+            <SkeletonBar dark={dark} step={idx + 1} className="h-9 w-20 shrink-0 rounded-lg" />
           )}
         </div>
       ))}
@@ -184,10 +191,10 @@ export function CmpCockpitSkeleton() {
             {barHeights.map((h, i) => (
               <div key={i} className="flex flex-1 flex-col items-center gap-2">
                 <div
-                  className="nc-skeleton-dark w-full max-w-[34px] rounded-[5px]"
+                  className={`nc-skeleton-dark ${PULSE_DELAYS[i % PULSE_DELAYS.length]} w-full max-w-[34px] rounded-[5px]`}
                   style={{ height: `${h}px` }}
                 />
-                <SkeletonBar dark className="h-2.5 w-6" />
+                <SkeletonBar dark step={i} className="h-2.5 w-6" />
               </div>
             ))}
           </div>
@@ -279,22 +286,22 @@ export function ConnectorsSkeleton() {
           <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <SkeletonBar className="h-4 w-28" />
-                <SkeletonBar className="h-5 w-20 rounded-md" />
+                <SkeletonBar step={idx} className="h-4 w-28" />
+                <SkeletonBar step={idx + 1} className="h-5 w-20 rounded-md" />
               </div>
               <div className="mt-2">
-                <SkeletonBar className="h-3 w-24" />
+                <SkeletonBar step={idx + 1} className="h-3 w-24" />
               </div>
               <div className="mt-3 rounded-lg bg-[#F7F5F2] px-3 py-2.5">
-                <SkeletonBar className="h-3.5 w-40" />
+                <SkeletonBar step={idx + 2} className="h-3.5 w-40" />
               </div>
               <div className="mt-3 flex items-center justify-between">
-                <SkeletonBar className="h-3 w-24" />
-                <SkeletonBar className="h-3 w-16" />
+                <SkeletonBar step={idx + 2} className="h-3 w-24" />
+                <SkeletonBar step={idx + 3} className="h-3 w-16" />
               </div>
             </div>
             <div className="mt-4">
-              <SkeletonBar className="h-11 w-full rounded-lg" />
+              <SkeletonBar step={idx + 3} className="h-11 w-full rounded-lg" />
             </div>
           </div>
         ))}
@@ -350,11 +357,11 @@ export function MoneyProfitSkeleton() {
           <div className="mt-4 space-y-3.5">
             {[82, 68, 56, 44, 34, 24, 18].map((w, i) => (
               <div key={i} className="grid grid-cols-12 items-center gap-3">
-                <div className="col-span-4"><SkeletonBar className="h-3.5 w-24" /></div>
+                <div className="col-span-4"><SkeletonBar step={i} className="h-3.5 w-24" /></div>
                 <div className="nc-neu-inset col-span-5 h-2.5 overflow-hidden rounded-full">
-                  <div className="nc-skeleton h-full rounded-full" style={{ width: `${w}%` }} />
+                  <div className={`nc-skeleton ${PULSE_DELAYS[i % PULSE_DELAYS.length]} h-full rounded-full`} style={{ width: `${w}%` }} />
                 </div>
-                <div className="col-span-3 text-right"><SkeletonBar className="h-3.5 w-20" /></div>
+                <div className="col-span-3 text-right"><SkeletonBar step={i + 1} className="h-3.5 w-20" /></div>
               </div>
             ))}
           </div>
@@ -453,17 +460,17 @@ export function SolutionsCardsSkeleton({ mode = "cards" }: { mode?: "cards" | "b
         {Array.from({ length: 4 }).map((_, idx) => (
           <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
             <div className="space-y-3">
-              <SkeletonBar className="h-5 w-28" />
-              <SkeletonBar className="h-7 w-32" />
-              <SkeletonBar className="h-3.5 w-full" />
-              <SkeletonBar className="h-3 w-3/4" />
+              <SkeletonBar step={idx} className="h-5 w-28" />
+              <SkeletonBar step={idx + 1} className="h-7 w-32" />
+              <SkeletonBar step={idx + 1} className="h-3.5 w-full" />
+              <SkeletonBar step={idx + 2} className="h-3 w-3/4" />
               <div className="space-y-2 pt-2">
-                <SkeletonBar className="h-3.5 w-5/6" />
-                <SkeletonBar className="h-3.5 w-4/5" />
-                <SkeletonBar className="h-3.5 w-2/3" />
+                <SkeletonBar step={idx + 2} className="h-3.5 w-5/6" />
+                <SkeletonBar step={idx + 3} className="h-3.5 w-4/5" />
+                <SkeletonBar step={idx + 4} className="h-3.5 w-2/3" />
               </div>
             </div>
-            <SkeletonBar className="mt-5 h-11 w-full rounded-lg" />
+            <SkeletonBar step={idx + 3} className="mt-5 h-11 w-full rounded-lg" />
           </div>
         ))}
       </div>
@@ -475,14 +482,14 @@ export function SolutionsCardsSkeleton({ mode = "cards" }: { mode?: "cards" | "b
       {Array.from({ length: 6 }).map((_, idx) => (
         <div key={idx} className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl">
           <div className="space-y-2.5">
-            <SkeletonBar className="h-3 w-20" />
-            <SkeletonBar className="h-5 w-40" />
-            <SkeletonBar className="h-3.5 w-full" />
-            <SkeletonBar className="h-3.5 w-4/5" />
+            <SkeletonBar step={idx} className="h-3 w-20" />
+            <SkeletonBar step={idx + 1} className="h-5 w-40" />
+            <SkeletonBar step={idx + 2} className="h-3.5 w-full" />
+            <SkeletonBar step={idx + 3} className="h-3.5 w-4/5" />
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-[#E3E0DB] pt-3">
-            <SkeletonBar className="h-4 w-24" />
-            <SkeletonBar className="h-10 w-20 rounded-lg" />
+            <SkeletonBar step={idx + 2} className="h-4 w-24" />
+            <SkeletonBar step={idx + 3} className="h-10 w-20 rounded-lg" />
           </div>
         </div>
       ))}
@@ -493,23 +500,39 @@ export function SolutionsCardsSkeleton({ mode = "cards" }: { mode?: "cards" | "b
 export function AppBootSkeleton() {
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center bg-[#FAFAF8] px-6 text-[#54504E]"
+      className="flex min-h-screen flex-col items-center justify-center bg-[#E7E3DC] px-6 text-[#54504E]"
       aria-busy="true"
       aria-label="Loading NineCube Digital"
     >
-      <div className="nc-neu-card w-full max-w-[340px] rounded-2xl p-6">
+      <div className="nc-neu-card nc-skeleton-card-pulse w-full max-w-[360px] rounded-2xl p-6">
         <div className="flex items-center gap-3">
-          <CubeMark size={30} />
+          <div className="nc-skeleton-mark-pulse shrink-0">
+            <CubeMark size={30} />
+          </div>
           <div className="space-y-1.5">
             <div className="font-display text-[15px] font-semibold tracking-[-0.02em] text-[#141213]">
-              NineCube.Hub
+              NineCube Digital
             </div>
-            <SkeletonBar className="h-2.5 w-32" />
+            <SkeletonBar step={1} className="h-2.5 w-36" />
           </div>
         </div>
-        <div className="mt-5 space-y-2.5">
-          <SkeletonBar className="h-3 w-full" />
-          <SkeletonBar className="h-3 w-4/5" />
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <div className="nc-neu-inset rounded-xl p-2.5">
+            <SkeletonBar step={1} className="h-2.5 w-14" />
+            <div className="mt-1.5">
+              <SkeletonBar step={2} className="h-4 w-20" />
+            </div>
+          </div>
+          <div className="nc-neu-inset rounded-xl p-2.5">
+            <SkeletonBar step={2} className="h-2.5 w-16" />
+            <div className="mt-1.5">
+              <SkeletonBar step={3} className="h-4 w-16" />
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 space-y-2.5">
+          <SkeletonBar step={2} className="h-3 w-full" />
+          <SkeletonBar step={3} className="h-3 w-4/5" />
         </div>
       </div>
     </div>

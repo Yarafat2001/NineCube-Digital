@@ -127,10 +127,10 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube has four bundled tiers, billed monthly in BDT and displayed in six currencies:\n\n" +
-          "• Starter — ৳5,000/mo · 1 storefront, 100 SKUs, 3 staff, BDT/USD checkout\n" +
+          "NineCube has four bundled tiers, billed monthly in BDT and USD:\n\n" +
+          "• Starter — ৳5,000/mo · 1 storefront, 100 SKUs, 3 staff, BDT & USD checkout\n" +
           "• Growth — ৳12,500/mo · 2 storefronts, 1,000 SKUs, 10 staff, Steadfast + WooCommerce\n" +
-          "• Professional — ৳24,000/mo · 5 storefronts, 10,000 SKUs, unlimited staff, 6 currencies, Layer 4 CMP and Merchant Club\n" +
+          "• Professional — ৳24,000/mo · 5 storefronts, 10,000 SKUs, unlimited staff, BDT & USD, Layer 4 CMP and Merchant Club\n" +
           "• Enterprise — ৳48,000/mo · unlimited entities, dedicated SLA, custom APIs and training\n\n" +
           "Every tier includes the storefront, atomic stock ledger and hosted invoicing.",
         actions: [
@@ -203,7 +203,7 @@ export function buildPublicGuideReply(raw) {
         ...base,
         text:
           "Billing & Invoices creates hosted invoices with signed payment links, tracks overdue balances, records settlements and reconciles gateway, courier and bank figures in one ledger.\n\n" +
-          "Money is stored as integer minor units with an explicit currency code — never floating point — so BDT, USD, AED, GBP, EUR and SGD totals stay exact.",
+          "Money is stored as integer minor units with an explicit currency code — never floating point — so BDT and USD totals stay exact.",
         actions: [
           { label: "See the platform", route: "#platform" },
           { label: "Book a walkthrough", route: "#contact" }
@@ -292,8 +292,8 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "The Online Shop is a multi-currency SSR storefront with atomic checkout, customer order history and a sales/channel summary. It supports BDT, USD, AED, GBP, EUR and SGD from one ledger.\n\n" +
-          "Dhaka Thread & Co. is the seeded demo tenant — a real storefront running on NineCube, not NineCube's own brand.",
+          "The Online Shop is a BDT & USD storefront with atomic checkout, customer order history and a sales/channel summary from one unified ledger.\n\n" +
+          "Everything stays isolated per business tenant with clean accounting.",
         actions: [
           { label: "Open the live demo", route: "/shop/dhaka-thread" },
           { label: "View plans", route: "#plans" }

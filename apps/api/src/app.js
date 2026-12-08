@@ -13,7 +13,8 @@ import { attachAuth } from "./middleware/auth.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerPublicSsrRoutes } from "./routes/public-ssr.js";
 import { registerOpsRoutes } from "./routes/ops.js";
-import { registerExecutiveRoutes } from "./routes/executive.js";
+import { buildAttentionAlerts, registerExecutiveRoutes } from "./routes/executive.js";
+import { createEventDispatcher } from "./events/eventBus.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -63,12 +64,18 @@ export async function buildApp(options = {}) {
 
   attachAuth(app, db);
 
+  const eventBus = createEventDispatcher(db, { buildAttentionAlerts });
+
   app.get("/api/health", async () => ({ ok: true, service: "ninecube-hub-api", runtime: process.version }));
 
-  registerAuthRoutes(app, db);
-  registerPublicSsrRoutes(app, db);
-  registerOpsRoutes(app, db);
-  registerExecutiveRoutes(app, db);
+  registerAuthRoutes(app, db, eventBus);
+  registerPublicSsrRoutes(app, db, eventBus);
+  registerOpsRoutes(app, db, eventBus);
+  registerExecutiveRoutes(app, db, eventBus);
+
+  if (options.startEventWorker !== false) {
+    eventBus.start();
+  }
 
   const gzipAsync = promisify(zlib.gzip);
   const isCompressibleType = (ct) => {
@@ -90,7 +97,9 @@ export async function buildApp(options = {}) {
     if (reply.getHeader("content-encoding")) return payload;
     const acceptEncoding = String(req.headers["accept-encoding"] || "").toLowerCase();
     if (!acceptEncoding.includes("gzip")) return payload;
-    if (!isCompressibleType(reply.getHeader("content-type"))) return payload;
+    const contentType = String(reply.getHeader("content-type") || "").toLowerCase();
+    if (contentType.includes("text/event-stream")) return payload;
+    if (!isCompressibleType(contentType)) return payload;
 
     if (typeof payload.pipe === "function") {
       reply.removeHeader("content-length");
@@ -147,8 +156,9 @@ export async function buildApp(options = {}) {
   }
 
   app.addHook("onClose", async () => {
+    eventBus.stop();
     await db.close();
   });
 
-  return { app, db };
+  return { app, db, eventBus };
 }

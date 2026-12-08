@@ -308,6 +308,42 @@ export function createDatabase(dbPath = ":memory:") {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS outbox_events (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      aggregate_type TEXT NOT NULL,
+      aggregate_id TEXT NOT NULL,
+      idempotency_key TEXT UNIQUE,
+      payload_json TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','processing','processed','failed')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      available_at TEXT NOT NULL,
+      processed_at TEXT,
+      last_error TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS cmp_alert_projections (
+      tenant_id TEXT PRIMARY KEY,
+      alerts_json TEXT NOT NULL,
+      event_seq INTEGER NOT NULL DEFAULT 0,
+      last_event_id TEXT,
+      last_event_type TEXT,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS event_deliveries (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL,
+      outbox_event_id TEXT NOT NULL,
+      consumer_name TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('delivered','skipped','failed')),
+      detail TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      UNIQUE (outbox_event_id, consumer_name)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_memberships_user_tenant ON memberships (user_id, tenant_id);
     CREATE INDEX IF NOT EXISTS idx_products_tenant_created ON products (tenant_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_products_tenant_stock ON products (tenant_id, stock_qty, reorder_point);
@@ -329,6 +365,9 @@ export function createDatabase(dbPath = ":memory:") {
     CREATE INDEX IF NOT EXISTS idx_tickets_tenant_created ON tickets (tenant_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_guide_messages_tenant_user_created ON guide_messages (tenant_id, user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_tenant_created ON audit_logs (tenant_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (status, available_at, created_at);
+    CREATE INDEX IF NOT EXISTS idx_outbox_tenant_created ON outbox_events (tenant_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_event_deliveries_tenant_created ON event_deliveries (tenant_id, created_at DESC);
   `);
 
   return db;
@@ -547,8 +586,8 @@ export async function seedTenantWorkspace(db, {
   // Layer 3 Connectors (CCE v1)
   const seedConnectors = [
     { provider: "WooCommerce", category: "Storefront", status: "Connected", label: "dhakathread.com/wp-json/wc/v3", lastSync: now, events: 142 },
-    { provider: "SSLCommerz", category: "Payment Gateway", status: "Connected", label: "BDT Merchant Sandbox #NC-881", lastSync: now, events: 89 },
-    { provider: "Stripe", category: "International Gateway", status: "Connected", label: "USD / AED / GBP Connect", lastSync: now, events: 34 },
+    { provider: "SSLCommerz", category: "Payment Gateway", status: "Connected", label: "BDT Gateway · bKash & Nagad", lastSync: now, events: 89 },
+    { provider: "Stripe", category: "International Gateway", status: "Connected", label: "BDT & USD Global Connect", lastSync: now, events: 34 },
     { provider: "Steadfast", category: "Courier & Fulfillment", status: "Connected", label: "API Key ••••74F2", lastSync: now, events: 67 },
     { provider: "Shopify", category: "Storefront (Week 3-4)", status: "Available", label: "Ready for CCE v1 OAuth", lastSync: null, events: 0 }
   ];

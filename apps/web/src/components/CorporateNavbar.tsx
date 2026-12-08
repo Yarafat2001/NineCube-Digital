@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   Globe2,
   Layers,
@@ -9,37 +8,35 @@ import {
   ShieldCheck,
   X
 } from "lucide-react";
-import { CURRENCIES, CurrencyCode } from "../lib/api";
 import { CubeMark } from "./CubeMark";
 
-export type NavSectionId =
-  | "how-it-works"
-  | "platform"
+export type PublicPageId =
+  | "home"
   | "solutions"
+  | "platform"
   | "club"
   | "plans"
+  | "how-it-works"
   | "governance"
   | "contact";
 
 interface CorporateNavbarProps {
-  currency: CurrencyCode;
-  onCurrencyChange: (code: CurrencyCode) => void;
-  activeSection: NavSectionId | null;
+  currentPublicPage: PublicPageId;
+  onNavigatePublicPage: (page: PublicPageId) => void;
   onSelectSolutionTab: (tab: "saas" | "custom") => void;
   onSelectPlatformLayer: (layer: "l1" | "l2" | "l3" | "l4") => void;
   onGoLogin: () => void;
-  onTrySandbox: () => void;
+  onGoSignUp?: () => void;
   onBookWalkthrough: (planTier?: string, note?: string) => void;
 }
 
 export function CorporateNavbar({
-  currency,
-  onCurrencyChange,
-  activeSection,
+  currentPublicPage,
+  onNavigatePublicPage,
   onSelectSolutionTab,
   onSelectPlatformLayer,
   onGoLogin,
-  onTrySandbox,
+  onGoSignUp,
   onBookWalkthrough
 }: CorporateNavbarProps) {
   const [showAnnouncement, setShowAnnouncement] = useState(true);
@@ -67,20 +64,15 @@ export function CorporateNavbar({
     };
   }, []);
 
-  function navigateToSection(id: string) {
-    setOpenMenu(null);
-    setMobileMenu(false);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  }
-
-  const isSolutionsActive = activeSection === "solutions";
-  const isManageActive = activeSection === "platform" || activeSection === "governance";
-  const isHowItWorksActive = activeSection === "how-it-works";
+  const isSolutionsActive = currentPublicPage === "solutions";
+  const isManageActive = currentPublicPage === "platform" || currentPublicPage === "governance";
+  const isClubActive = currentPublicPage === "club";
+  const isPlansActive = currentPublicPage === "plans";
+  const isHowItWorksActive = currentPublicPage === "how-it-works";
 
   return (
     <>
-      {/* Dismissible Dark Corporate Onboarding Bar (Non-Sticky — keeps mobile sticky height low) */}
+      {/* Dismissible Dark Corporate Onboarding Bar */}
       {showAnnouncement && (
         <div className="border-b border-white/10 bg-[#141112] text-[#F3EFEA]">
           <div className="nc-container nc-gutter nc-text-xs flex items-center justify-between gap-3 py-2">
@@ -88,14 +80,17 @@ export function CorporateNavbar({
               <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">Onboarding</span>
               <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
               <span className="line-clamp-1 text-[#E6E0D8] sm:truncate">
-                NineCube Commerce Management is open for founding brands.
+                NineCube.digital business operations &amp; South Asia B2B trade are open for growing companies.
               </span>
               <button
                 type="button"
-                onClick={() => onBookWalkthrough("Professional", "Requesting a 45-minute founding brand walkthrough. ")}
+                onClick={() => {
+                  onNavigatePublicPage("contact");
+                  onBookWalkthrough("Professional", "Enlisting our business for NineCube.digital onboarding.");
+                }}
                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#F59626] underline-offset-4 hover:underline"
               >
-                <span>Book walkthrough</span>
+                <span>Enlist your business</span>
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
@@ -104,14 +99,14 @@ export function CorporateNavbar({
               <div className="hidden items-center gap-3 text-[12px] text-[#9E9790] lg:flex">
                 <span>Role-Based Access</span>
                 <span className="text-white/25" aria-hidden="true">·</span>
-                <span>Full Audit Trail</span>
+                <span>Full History Trail</span>
                 <span className="text-white/25" aria-hidden="true">·</span>
-                <span>6 Currencies</span>
+                <span>BDT &amp; USD</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAnnouncement(false)}
-                aria-label="Dismiss onboarding announcement"
+                aria-label="Dismiss announcement"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9E9790] transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" />
@@ -121,26 +116,29 @@ export function CorporateNavbar({
         </div>
       )}
 
-      {/* Primary Corporate Sticky Header — Aligned to Live NineCube & Business Policy */}
+      {/* Primary Corporate Sticky Header */}
       <header
         ref={headerRef}
         className="sticky top-0 z-40 border-b border-[#DFDBD3] bg-[#F4F2ED]/95 backdrop-blur-md"
       >
         <div className="nc-container nc-header-row nc-gutter flex items-center justify-between gap-3 sm:gap-5">
-          {/* Brand Lockup */}
-          <a
-            href="#top"
-            onClick={() => setOpenMenu(null)}
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
+          {/* Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => {
+              setOpenMenu(null);
+              onNavigatePublicPage("home");
+            }}
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap text-left sm:gap-2.5"
           >
             <CubeMark size={26} />
-            <span className="font-display text-[14.5px] font-semibold tracking-[-0.02em] text-[#141213] sm:text-[15.5px]">
-              NineCube Digital
+            <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-[#141213] sm:text-[16px]">
+              NineCube.digital
             </span>
-          </a>
+          </button>
 
-          {/* Business-Aligned Navigation: Solutions, Manage, Merchant Club, Plans, How it works */}
-          <nav aria-label="Primary" className="hidden items-center gap-4 lg:flex xl:gap-7">
+          {/* Clean Streamlined Navbar */}
+          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-7">
             {/* Solutions Dropdown */}
             <div className="relative">
               <button
@@ -171,14 +169,15 @@ export function CorporateNavbar({
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      setOpenMenu(null);
                       onSelectSolutionTab("saas");
-                      navigateToSection("solutions");
+                      onNavigatePublicPage("solutions");
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="nc-text-sm font-semibold text-[#141213]">Commerce Software</span>
+                    <span className="nc-text-sm font-semibold text-[#141213]">Software Modules</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      8 ready-made modules from online shop &amp; inventory to executive reporting
+                      8 ready-made tools for online sales, inventory, and team coordination
                     </span>
                   </button>
 
@@ -186,35 +185,40 @@ export function CorporateNavbar({
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      setOpenMenu(null);
                       onSelectSolutionTab("custom");
-                      navigateToSection("solutions");
+                      onNavigatePublicPage("solutions");
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
                     <span className="nc-text-sm font-semibold text-[#141213]">Enablement Services</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      14 scoped services covering brand, integrations, ERP &amp; team training
+                      14 done-for-you services covering setup, training, and custom workflows
                     </span>
                   </button>
 
                   <div className="mt-1.5 border-t border-[#DFDBD3] pt-1.5">
-                    <a
-                      href="/shop/dhaka-thread"
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
                       role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      className="nc-transition nc-text-xs flex items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onNavigatePublicPage("solutions");
+                        window.setTimeout(() => {
+                          document.getElementById("custom-solutions")?.scrollIntoView({ behavior: "smooth" });
+                        }, 60);
+                      }}
+                      className="nc-transition nc-text-xs flex w-full items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
                     >
-                      <span>Open live demo storefront</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
+                      <span>Custom Software Solutions</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Manage Dropdown */}
+            {/* Manage Dropdown — Clear Non-Technical Outcomes */}
             <div className="relative">
               <button
                 type="button"
@@ -244,14 +248,17 @@ export function CorporateNavbar({
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      setOpenMenu(null);
                       onSelectPlatformLayer("l1");
-                      navigateToSection("platform");
+                      onNavigatePublicPage("platform");
                     }}
-                    className="nc-transition flex w-full items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
+                    className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
                     <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
-                      <div className="nc-text-sm font-semibold text-[#141213]">Operations, Stock &amp; Billing</div>
+                      <div className="nc-text-sm font-semibold text-[#141213]">
+                        Operations, Stock &amp; Billing
+                      </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Storefronts, live stock tracking, hosted invoices &amp; team workflows
                       </div>
@@ -262,14 +269,17 @@ export function CorporateNavbar({
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      setOpenMenu(null);
                       onSelectPlatformLayer("l3");
-                      navigateToSection("platform");
+                      onNavigatePublicPage("platform");
                     }}
-                    className="nc-transition flex w-full items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
+                    className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
                     <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
-                      <div className="nc-text-sm font-semibold text-[#141213]">Channel &amp; Payment Connectors</div>
+                      <div className="nc-text-sm font-semibold text-[#141213]">
+                        Channel &amp; Payment Connectors
+                      </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Sync WooCommerce, Shopify, payment gateways &amp; delivery couriers
                       </div>
@@ -280,14 +290,17 @@ export function CorporateNavbar({
                     type="button"
                     role="menuitem"
                     onClick={() => {
+                      setOpenMenu(null);
                       onSelectPlatformLayer("l4");
-                      navigateToSection("platform");
+                      onNavigatePublicPage("platform");
                     }}
-                    className="nc-transition flex w-full items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
+                    className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" />
                     <div>
-                      <div className="nc-text-sm font-semibold text-[#141213]">Executive Dashboard (CMP)</div>
+                      <div className="nc-text-sm font-semibold text-[#141213]">
+                        Executive Dashboard (CMP)
+                      </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
                         Owner-only performance overview, settlement checks &amp; alerts
                       </div>
@@ -298,7 +311,10 @@ export function CorporateNavbar({
                     <button
                       type="button"
                       role="menuitem"
-                      onClick={() => navigateToSection("governance")}
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onNavigatePublicPage("governance");
+                      }}
                       className="nc-transition nc-text-xs flex w-full items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#141213] hover:bg-[#EAE6DF]/70"
                     >
                       <span>Governance &amp; Trust Policy</span>
@@ -309,33 +325,42 @@ export function CorporateNavbar({
               )}
             </div>
 
-            <a
-              href="#club"
-              onClick={() => setOpenMenu(null)}
+            <button
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                onNavigatePublicPage("club");
+              }}
               className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
-                activeSection === "club"
+                isClubActive
                   ? "border-[#F59626] text-[#141213]"
                   : "border-transparent text-[#504C4A] hover:text-[#141213]"
               }`}
             >
               Merchant Club
-            </a>
+            </button>
 
-            <a
-              href="#plans"
-              onClick={() => setOpenMenu(null)}
+            <button
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                onNavigatePublicPage("plans");
+              }}
               className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
-                activeSection === "plans"
+                isPlansActive
                   ? "border-[#F59626] text-[#141213]"
                   : "border-transparent text-[#504C4A] hover:text-[#141213]"
               }`}
             >
               Plans
-            </a>
+            </button>
 
-            <a
-              href="#how-it-works"
-              onClick={() => setOpenMenu(null)}
+            <button
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                onNavigatePublicPage("how-it-works");
+              }}
               className={`nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 font-medium ${
                 isHowItWorksActive
                   ? "border-[#F59626] text-[#141213]"
@@ -343,44 +368,31 @@ export function CorporateNavbar({
               }`}
             >
               How it works
-            </a>
+            </button>
           </nav>
 
-          {/* Right Action Group — Currency, Login & Primary Corporate CTA */}
+          {/* Right Action Group */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <label className="sr-only" htmlFor="nav-currency-select">Display currency</label>
-            <select
-              id="nav-currency-select"
-              value={currency}
-              onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-              aria-label="Display currency"
-              className="nc-neu-input font-mono-num nc-text-xs hidden min-h-9 shrink-0 rounded-lg px-2.5 font-medium text-[#141213] sm:inline-flex"
-            >
-              {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
-                <option key={code} value={code}>{code}</option>
-              ))}
-            </select>
-
             <button
               type="button"
               onClick={onGoLogin}
               className="nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 font-medium text-[#504C4A] hover:bg-[#EAE6DF]/70 hover:text-[#141213] sm:px-3"
             >
-              Login
+              Sign In
             </button>
 
             <button
               type="button"
-              onClick={() => onBookWalkthrough()}
-              className="nc-transition nc-btn-press nc-text-sm hidden min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl bg-[#141213] px-4 font-semibold text-[#F8F5F0] shadow-[4px_4px_12px_rgba(20,18,19,0.16)] hover:bg-[#272224] sm:inline-flex"
+              onClick={onGoSignUp || onGoLogin}
+              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm hidden min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213] shadow-[0_2px_8px_rgba(245,150,38,0.2)] hover:bg-[#DF7F0E] sm:inline-flex"
             >
-              Talk to NineCube
+              Sign Up
             </button>
 
             <button
               type="button"
               onClick={() => setMobileMenu((v) => !v)}
-              aria-label={mobileMenu ? "Close navigation" : "Open navigation"}
+              aria-label={mobileMenu ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenu}
               className="nc-neu-btn inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#141213] sm:h-11 sm:w-11 lg:hidden"
             >
@@ -389,76 +401,96 @@ export function CorporateNavbar({
           </div>
         </div>
 
-        {/* Mobile & Tablet Drawer */}
+        {/* Mobile Drawer (Zero Currency Dropdown in Top Bar) */}
         {mobileMenu && (
           <div className="nc-gutter max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-[#CFC9BE] bg-[#E7E3DC] py-4 lg:hidden">
             <div className="flex flex-col gap-1">
               <button
                 type="button"
                 onClick={() => {
-                  onSelectSolutionTab("saas");
-                  navigateToSection("solutions");
+                  setMobileMenu(false);
+                  onNavigatePublicPage("home");
                 }}
                 className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
-                <span>Solutions</span>
+                <span>Home</span>
                 <ArrowRight className="h-4 w-4 text-[#6E6966]" />
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  onSelectPlatformLayer("l4");
-                  navigateToSection("platform");
+                  setMobileMenu(false);
+                  onNavigatePublicPage("solutions");
                 }}
                 className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
-                <span>Manage (4-Layer Platform)</span>
+                <span>Solutions (Modules &amp; Services)</span>
                 <ArrowRight className="h-4 w-4 text-[#6E6966]" />
               </button>
               <button
                 type="button"
-                onClick={() => navigateToSection("club")}
+                onClick={() => {
+                  setMobileMenu(false);
+                  onSelectPlatformLayer("l1");
+                  onNavigatePublicPage("platform");
+                }}
+                className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
+              >
+                <span>Manage · Daily Operations &amp; Reels</span>
+                <ArrowRight className="h-4 w-4 text-[#6E6966]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenu(false);
+                  onNavigatePublicPage("club");
+                }}
                 className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 Merchant Club
               </button>
               <button
                 type="button"
-                onClick={() => navigateToSection("plans")}
+                onClick={() => {
+                  setMobileMenu(false);
+                  onNavigatePublicPage("plans");
+                }}
                 className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
-                Plans
+                Plans &amp; Fit Selector
               </button>
               <button
                 type="button"
-                onClick={() => navigateToSection("how-it-works")}
+                onClick={() => {
+                  setMobileMenu(false);
+                  onNavigatePublicPage("how-it-works");
+                }}
                 className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
                 How it works
               </button>
               <button
                 type="button"
-                onClick={() => navigateToSection("governance")}
+                onClick={() => {
+                  setMobileMenu(false);
+                  onNavigatePublicPage("governance");
+                }}
                 className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
-                Governance &amp; Trust
+                Roles, Trust &amp; Legal Docs
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenu(false);
+                  onNavigatePublicPage("contact");
+                }}
+                className="nc-body flex min-h-11 items-center rounded-xl px-3 text-left font-medium text-[#9E5700] hover:bg-[#EAE6DF]"
+              >
+                Enlist your business
               </button>
 
-              <div className="my-2 flex items-center justify-between rounded-xl border border-[#CFC9BE] bg-[#DFDAD1] px-3 py-2">
-                <span className="nc-text-xs font-medium text-[#6E6966]">Display currency</span>
-                <select
-                  value={currency}
-                  onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
-                  aria-label="Mobile display currency"
-                  className="nc-neu-input font-mono-num nc-text-xs min-h-9 rounded-lg px-2.5 font-medium text-[#141213]"
-                >
-                  {(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => (
-                    <option key={code} value={code}>{code}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="mt-2 grid grid-cols-2 gap-2.5">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#CFC9BE] pt-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -467,29 +499,20 @@ export function CorporateNavbar({
                   }}
                   className="nc-neu-btn nc-text-sm flex min-h-11 items-center justify-center rounded-xl font-semibold text-[#141213]"
                 >
-                  Login
+                  Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenu(false);
-                    onTrySandbox();
+                    if (onGoSignUp) onGoSignUp();
+                    else onGoLogin();
                   }}
                   className="nc-neu-accent nc-text-sm flex min-h-11 items-center justify-center rounded-xl font-semibold text-[#141213]"
                 >
-                  24h Sandbox
+                  Sign Up
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenu(false);
-                  onBookWalkthrough();
-                }}
-                className="nc-text-sm mt-2 flex min-h-11 items-center justify-center rounded-xl bg-[#141213] font-semibold text-[#F8F5F0]"
-              >
-                Talk to NineCube
-              </button>
             </div>
           </div>
         )}

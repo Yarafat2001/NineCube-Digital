@@ -168,21 +168,21 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
   if (/plan|pricing|price|tier|starter|growth|professional|enterprise|cost/.test(t)) {
     return {
       text:
-        "NineCube has four bundled tiers: Starter (৳5,000/mo), Growth (৳12,500/mo), Professional (৳24,000/mo with Layer 4 CMP and Merchant Club) and Enterprise (৳48,000/mo with custom ERP and a dedicated lead). All prices are billed monthly in BDT and displayed in six currencies.",
+        "NineCube Digital offers four bundled tiers: Starter (৳5,000/mo), Growth (৳12,500/mo), Professional (৳24,000/mo with Executive Cockpit and Merchant Club) and Enterprise (৳48,000/mo with custom ERP and dedicated onboarding). Prices are available in BDT and USD.",
       actions: [
         { label: "View bundled plans", route: "#plans" },
-        { label: "Book a walkthrough", route: "#contact" }
+        { label: "Enlist your business", route: "#contact" }
       ],
-      suggestions: ["What is included in Professional?", "Is Merchant Club included?", "Can I start with a sandbox?"]
+      suggestions: ["What is included in Professional?", "Is Merchant Club included?", "Can I start with a free trial?"]
     };
   }
   if (/club|supplier|wholesale|export|b2b|sourcing|directory/.test(t)) {
     return {
       text:
-        "Merchant Club is a verified B2B network at ৳2,500/month or regional equivalent — included in Professional. Members include manufacturers, suppliers, distributors, importers/exporters and service providers across six regions.",
+        "The NineCube Digital Merchant Club is a verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and service providers across South Asia — included in Professional.",
       actions: [
         { label: "Explore Merchant Club", route: "#club" },
-        { label: "Apply to the Club", route: "#contact" }
+        { label: "Enlist your business", route: "#contact" }
       ],
       suggestions: ["Who is in the directory?", "What does membership cost?", "How do I apply?"]
     };

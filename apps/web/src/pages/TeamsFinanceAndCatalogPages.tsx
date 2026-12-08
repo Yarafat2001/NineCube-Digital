@@ -23,6 +23,8 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { api, AuthUser, cachedApi, CurrencyCode, downloadCsv, formatDate, formatMoney, getCachedData } from "../lib/api";
+import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
+import { useBreadcrumbTrail } from "../components/WorkspaceBreadcrumb";
 import {
   canAccessWorkspaceRoute,
   formatGuideTime,
@@ -88,6 +90,8 @@ export function TeamsBudgetsPage({
   useEffect(() => { load(false); }, []);
 
   const current = depts.find((d) => d.id === selectedId) || depts[0];
+
+  useBreadcrumbTrail(current ? [{ label: current.name }] : []);
 
   async function saveExpense(e: React.FormEvent) {
     e.preventDefault();
@@ -440,24 +444,28 @@ export function MoneyProfitPage({
 
 // ---------- SOLUTIONS (8 SAAS + 14 CUSTOM + BUNDLES) ----------
 export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; onToast: (msg: string) => void }) {
-  const cachedCatalog = getCachedData<{ saas: any[]; custom: any[]; bundles: any[] }>("/api/solutions");
-  const [catalog, setCatalog] = useState<{ saas: any[]; custom: any[]; bundles: any[] }>(
-    () => cachedCatalog || { saas: [], custom: [], bundles: [] }
-  );
-  const [loading, setLoading] = useState(() => !cachedCatalog);
+  const { saasModules: saas, scopedServices: custom, planTiers: bundles, loading } = useServiceConfiguration();
+  const catalog = { saas, custom, bundles };
   const [tab, setTab] = useState<"saas" | "custom" | "bundles">("saas");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<any>(null);
   const [quoteNotes, setQuoteNotes] = useState("");
 
-  useEffect(() => {
-    if (!getCachedData("/api/solutions")) setLoading(true);
-    cachedApi("/api/solutions", { ttlMs: 300_000, onUpdate: setCatalog })
-      .then(setCatalog)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  useBreadcrumbTrail(
+    [
+      {
+        label: tab === "saas" ? "Ready-made tools" : tab === "custom" ? "Done-for-you services" : "Bundled tiers",
+        onClick: selected ? () => setSelected(null) : undefined
+      },
+      ...(selected ? [{ label: selected.name }] : [])
+    ],
+    () => {
+      setTab("saas");
+      setCat("all");
+      setSelected(null);
+    }
+  );
 
   const items = tab === "saas" ? catalog.saas : catalog.custom;
   const filtered = items.filter((s) => (cat === "all" || s.cat === cat) && (!q.trim() || (s.name + " " + s.desc).toLowerCase().includes(q.toLowerCase())));

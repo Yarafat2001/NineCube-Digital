@@ -3,6 +3,7 @@ import { withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { BUNDLED_TIERS, CUSTOM_SERVICES, DEPARTMENTS_BASE, GLOSSARY, SAAS_MODULES } from "../shared/catalog.js";
 import { toCsv, uid } from "../utils/security.js";
+import { emitOutboxEvent } from "../events/eventBus.js";
 
 const productSchema = z.object({
   sku: z.string().trim().min(2).max(40),
@@ -23,14 +24,14 @@ const adjustStockSchema = z.object({
 const storeSettingsSchema = z.object({
   businessName: z.string().trim().min(2).max(140),
   storeStatus: z.enum(["Draft", "Ready for review", "Live"]),
-  defaultCurrency: z.enum(["BDT", "USD", "AED", "GBP", "EUR", "SGD"]).default("BDT")
+  defaultCurrency: z.enum(["BDT", "USD"]).default("BDT")
 });
 
 const invoiceSchema = z.object({
   customerName: z.string().trim().min(2).max(140),
   customerEmail: z.string().trim().email().optional().or(z.literal("")),
   customerAddress: z.string().trim().max(400).default(""),
-  currencyCode: z.enum(["BDT", "USD", "AED", "GBP", "EUR", "SGD"]).default("BDT"),
+  currencyCode: z.enum(["BDT", "USD"]).default("BDT"),
   issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   discountMinor: z.number().int().min(0).default(0),
@@ -167,7 +168,7 @@ export async function computeDepartments(db, tenantId) {
   });
 }
 
-export function registerOpsRoutes(app, db) {
+export function registerOpsRoutes(app, db, eventBus = null) {
   // ---------- STORE & INVENTORY ----------
   app.get("/api/store/products", { preHandler: requireRole(["Inventory", "Staff", "Owner"]) }, async (req) => {
     const [products, ledger] = await Promise.all([
@@ -209,6 +210,15 @@ export function registerOpsRoutes(app, db) {
         entityId: id,
         after: d
       });
+
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "product.created",
+        aggregateType: "product",
+        aggregateId: id,
+        idempotencyKey: `prd:${id}`,
+        payload: { sku: d.sku, name: d.name, stockQty: d.stockQty, reorderPoint: d.reorderPoint }
+      });
       });
     } catch (err) {
       if (err.code === "23505" || String(err.message).toLowerCase().includes("unique")) {
@@ -217,6 +227,7 @@ export function registerOpsRoutes(app, db) {
       throw err;
     }
 
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM products WHERE id = ?").get(id)));
   });
 
@@ -237,10 +248,11 @@ export function registerOpsRoutes(app, db) {
       }
       const now = new Date().toISOString();
       await tx.prepare("UPDATE products SET stock_qty = ? WHERE id = ?").run(nextQty, product.id);
+      const invLedgerId = uid("invl");
       await tx.prepare(`
         INSERT INTO inventory_ledger (id, tenant_id, product_id, delta_qty, balance_after, reason, reference_id, actor_user_id, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(uid("invl"), req.auth.tenantId, product.id, deltaQty, nextQty, reason, referenceId || null, req.auth.userId, now);
+      `).run(invLedgerId, req.auth.tenantId, product.id, deltaQty, nextQty, reason, referenceId || null, req.auth.userId, now);
 
       await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
@@ -252,6 +264,16 @@ export function registerOpsRoutes(app, db) {
         before: { stockQty: product.stock_qty },
         after: { stockQty: nextQty, deltaQty, reason }
       });
+
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "inventory.adjusted",
+        aggregateType: "product",
+        aggregateId: product.id,
+        idempotencyKey: `inv_adj:${invLedgerId}`,
+        payload: { sku: product.sku, name: product.name, stockQty: nextQty, deltaQty, reason }
+      });
+      eventBus?.scheduleDrain();
       return reply.send({ ok: true, stockQty: nextQty });
     });
   });
@@ -273,6 +295,13 @@ export function registerOpsRoutes(app, db) {
       entityId: req.auth.tenantId,
       before,
       after: { businessName, storeStatus, defaultCurrency }
+    });
+    await eventBus?.publish({
+      tenantId: req.auth.tenantId,
+      eventType: "store.settings_updated",
+      aggregateType: "tenant",
+      aggregateId: req.auth.tenantId,
+      payload: { businessName, storeStatus, defaultCurrency }
     });
     return { ok: true, businessName, storeStatus, defaultCurrency };
   });
@@ -325,6 +354,22 @@ export function registerOpsRoutes(app, db) {
         entityId: shipmentId,
         after: { orderNumber: lockedOrder.order_number, carrier, trackingCode, zone }
       });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "shipment.booked",
+        aggregateType: "shipment",
+        aggregateId: shipmentId,
+        idempotencyKey: `shp:${shipmentId}`,
+        payload: {
+          orderId: lockedOrder.id,
+          orderNumber: lockedOrder.order_number,
+          customerEmail: lockedOrder.customer_email,
+          carrier,
+          trackingCode,
+          zone
+        }
+      });
+      eventBus?.scheduleDrain();
       const shipment = await tx.prepare("SELECT * FROM shipments WHERE id = ?").get(shipmentId);
       return reply.code(201).send({ ok: true, shipment });
     });
@@ -391,6 +436,16 @@ export function registerOpsRoutes(app, db) {
         after: { invoiceNumber, customerName: d.customerName, totalMinor, status: d.status }
       });
 
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "invoice.created",
+        aggregateType: "invoice",
+        aggregateId: id,
+        idempotencyKey: `inv_create:${id}`,
+        payload: { invoiceNumber, customerName: d.customerName, customerEmail: d.customerEmail || "", totalMinor, status: d.status }
+      });
+      eventBus?.scheduleDrain();
+
       const created = await tx.prepare("SELECT * FROM invoices WHERE id = ?").get(id);
       return reply.code(201).send({ ...created, lineItems: JSON.parse(created.line_items_json) });
     });
@@ -400,17 +455,28 @@ export function registerOpsRoutes(app, db) {
     const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
     if (inv.status !== "Draft") return reply.code(400).send({ error: "Only Draft invoices can be sent." });
-    (await db.prepare("UPDATE invoices SET status = 'Sent' WHERE id = ?").run(inv.id));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "invoice.sent",
-      entityType: "invoice",
-      entityId: inv.id,
-      before: { status: "Draft" },
-      after: { status: "Sent", payUrl: `/pay/i/${inv.pay_token}` }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE invoices SET status = 'Sent' WHERE id = ?").run(inv.id);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "invoice.sent",
+        entityType: "invoice",
+        entityId: inv.id,
+        before: { status: "Draft" },
+        after: { status: "Sent", payUrl: `/pay/i/${inv.pay_token}` }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "invoice.sent",
+        aggregateType: "invoice",
+        aggregateId: inv.id,
+        idempotencyKey: `inv_sent:${inv.id}`,
+        payload: { invoiceNumber: inv.invoice_number, customerEmail: inv.customer_email, payUrl: `/pay/i/${inv.pay_token}` }
+      });
     });
+    eventBus?.scheduleDrain();
     return { ok: true, status: "Sent", payUrl: `/pay/i/${inv.pay_token}` };
   });
 
@@ -419,17 +485,29 @@ export function registerOpsRoutes(app, db) {
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
     if (inv.status === "Paid" || inv.status === "Void") return reply.code(400).send({ error: "Cannot remind Paid/Void invoices." });
     const now = new Date().toISOString();
-    (await db.prepare("UPDATE invoices SET reminder_count = reminder_count + 1, last_reminded_at = ? WHERE id = ?").run(now, inv.id));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "invoice.reminder_queued",
-      entityType: "invoice",
-      entityId: inv.id,
-      after: { reminderCount: inv.reminder_count + 1, channel: "Email + WhatsApp", payUrl: `/pay/i/${inv.pay_token}` }
+    const nextReminderCount = inv.reminder_count + 1;
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE invoices SET reminder_count = reminder_count + 1, last_reminded_at = ? WHERE id = ?").run(now, inv.id);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "invoice.reminder_queued",
+        entityType: "invoice",
+        entityId: inv.id,
+        after: { reminderCount: nextReminderCount, channel: "Email + WhatsApp", payUrl: `/pay/i/${inv.pay_token}` }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "invoice.reminder_queued",
+        aggregateType: "invoice",
+        aggregateId: inv.id,
+        idempotencyKey: `inv_rem:${inv.id}:${nextReminderCount}`,
+        payload: { invoiceNumber: inv.invoice_number, customerEmail: inv.customer_email, reminderCount: nextReminderCount }
+      });
     });
-    return { ok: true, reminderCount: inv.reminder_count + 1, lastRemindedAt: now };
+    eventBus?.scheduleDrain();
+    return { ok: true, reminderCount: nextReminderCount, lastRemindedAt: now };
   });
 
   app.post("/api/invoices/:id/pay", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
@@ -461,6 +539,15 @@ export function registerOpsRoutes(app, db) {
         before: { status: inv.status },
         after: { status: "Paid", gateway, totalMinor: inv.total_minor }
       });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "invoice.settled",
+        aggregateType: "invoice",
+        aggregateId: inv.id,
+        idempotencyKey: `inv_settled:${inv.id}`,
+        payload: { invoiceNumber: inv.invoice_number, customerEmail: inv.customer_email, gateway, totalMinor: inv.total_minor }
+      });
+      eventBus?.scheduleDrain();
       return { ok: true, status: "Paid" };
     });
   });
@@ -469,17 +556,28 @@ export function registerOpsRoutes(app, db) {
   app.post("/api/invoices/:id/void", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
     const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
-    (await db.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "invoice.voided",
-      entityType: "invoice",
-      entityId: inv.id,
-      before: { status: inv.status },
-      after: { status: "Void" }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "invoice.voided",
+        entityType: "invoice",
+        entityId: inv.id,
+        before: { status: inv.status },
+        after: { status: "Void" }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "invoice.voided",
+        aggregateType: "invoice",
+        aggregateId: inv.id,
+        idempotencyKey: `inv_void:${inv.id}`,
+        payload: { invoiceNumber: inv.invoice_number, customerEmail: inv.customer_email }
+      });
     });
+    eventBus?.scheduleDrain();
     return { ok: true, status: "Void" };
   });
 
@@ -509,6 +607,13 @@ export function registerOpsRoutes(app, db) {
       before,
       after: next
     });
+    await eventBus?.publish({
+      tenantId: req.auth.tenantId,
+      eventType: "billing.settings_updated",
+      aggregateType: "tenant_state",
+      aggregateId: req.auth.tenantId,
+      payload: next
+    });
     return { ok: true, billingSettings: next };
   });
 
@@ -523,19 +628,30 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("led");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
-      VALUES (?, ?, 'expense', ?, ?, ?, 'BDT', ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, req.params.id, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "department.expense_recorded",
-      entityType: "ledger_entry",
-      entityId: id,
-      after: { departmentId: req.params.id, amountMinor: d.amountMinor, description: d.description }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
+        VALUES (?, ?, 'expense', ?, ?, ?, 'BDT', ?, ?, ?, ?)
+      `).run(id, req.auth.tenantId, req.params.id, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "department.expense_recorded",
+        entityType: "ledger_entry",
+        entityId: id,
+        after: { departmentId: req.params.id, amountMinor: d.amountMinor, description: d.description }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "department.expense_recorded",
+        aggregateType: "ledger_entry",
+        aggregateId: id,
+        idempotencyKey: `dept_exp:${id}`,
+        payload: { departmentId: req.params.id, amountMinor: d.amountMinor, description: d.description }
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send({ ok: true, id });
   });
 
@@ -547,19 +663,29 @@ export function registerOpsRoutes(app, db) {
       SELECT * FROM department_kpis WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
     `).get(req.auth.tenantId, req.params.id, idx));
     if (!existing) return reply.code(404).send({ error: "KPI not found" });
-    (await db.prepare(`
-      UPDATE department_kpis SET actual_value = ? WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
-    `).run(val, req.auth.tenantId, req.params.id, idx));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "kpi.updated",
-      entityType: "department_kpi",
-      entityId: `${req.params.id}:${idx}`,
-      before: { actualValue: existing.actual_value },
-      after: { actualValue: val }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        UPDATE department_kpis SET actual_value = ? WHERE tenant_id = ? AND department_id = ? AND kpi_index = ?
+      `).run(val, req.auth.tenantId, req.params.id, idx);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "kpi.updated",
+        entityType: "department_kpi",
+        entityId: `${req.params.id}:${idx}`,
+        before: { actualValue: existing.actual_value },
+        after: { actualValue: val }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "kpi.updated",
+        aggregateType: "department_kpi",
+        aggregateId: `${req.params.id}:${idx}`,
+        payload: { departmentId: req.params.id, kpiIndex: idx, actualValue: val }
+      });
     });
+    eventBus?.scheduleDrain();
     return { ok: true, actualValue: val };
   });
 
@@ -569,19 +695,30 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("prj");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, d.departmentId, d.name, d.description, d.ownerName, d.budgetMinor, d.dueDate, d.status, now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "project.created",
-      entityType: "project",
-      entityId: id,
-      after: d
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO projects (id, tenant_id, department_id, name, description, owner_name, budget_minor, due_date, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, req.auth.tenantId, d.departmentId, d.name, d.description, d.ownerName, d.budgetMinor, d.dueDate, d.status, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "project.created",
+        entityType: "project",
+        entityId: id,
+        after: d
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "project.created",
+        aggregateType: "project",
+        aggregateId: id,
+        idempotencyKey: `prj:${id}`,
+        payload: d
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM projects WHERE id = ?").get(id)));
   });
 
@@ -592,17 +729,27 @@ export function registerOpsRoutes(app, db) {
     }
     const existing = (await db.prepare("SELECT * FROM projects WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!existing) return reply.code(404).send({ error: "Project not found" });
-    (await db.prepare("UPDATE projects SET status = ? WHERE id = ?").run(status, existing.id));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "project.status_updated",
-      entityType: "project",
-      entityId: existing.id,
-      before: { status: existing.status },
-      after: { status }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE projects SET status = ? WHERE id = ?").run(status, existing.id);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "project.status_updated",
+        entityType: "project",
+        entityId: existing.id,
+        before: { status: existing.status },
+        after: { status }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "project.status_updated",
+        aggregateType: "project",
+        aggregateId: existing.id,
+        payload: { status, departmentId: existing.department_id }
+      });
     });
+    eventBus?.scheduleDrain();
     return { ok: true, status };
   });
 
@@ -612,19 +759,30 @@ export function registerOpsRoutes(app, db) {
     const d = parsed.data;
     const id = uid("ordx");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', ?)
-    `).run(id, req.auth.tenantId, d.departmentId, d.title, d.directive, d.priority, d.dueDate, now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "executive_order.issued",
-      entityType: "executive_order",
-      entityId: id,
-      after: d
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO executive_orders (id, tenant_id, department_id, title, directive, priority, due_date, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'Sent', ?)
+      `).run(id, req.auth.tenantId, d.departmentId, d.title, d.directive, d.priority, d.dueDate, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "executive_order.issued",
+        entityType: "executive_order",
+        entityId: id,
+        after: d
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "executive_order.issued",
+        aggregateType: "executive_order",
+        aggregateId: id,
+        idempotencyKey: `ordx:${id}`,
+        payload: d
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM executive_orders WHERE id = ?").get(id)));
   });
 
@@ -635,17 +793,27 @@ export function registerOpsRoutes(app, db) {
     }
     const existing = (await db.prepare("SELECT * FROM executive_orders WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!existing) return reply.code(404).send({ error: "Instruction not found" });
-    (await db.prepare("UPDATE executive_orders SET status = ? WHERE id = ?").run(status, existing.id));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "executive_order.status_updated",
-      entityType: "executive_order",
-      entityId: existing.id,
-      before: { status: existing.status },
-      after: { status }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE executive_orders SET status = ? WHERE id = ?").run(status, existing.id);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "executive_order.status_updated",
+        entityType: "executive_order",
+        entityId: existing.id,
+        before: { status: existing.status },
+        after: { status }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "executive_order.status_updated",
+        aggregateType: "executive_order",
+        aggregateId: existing.id,
+        payload: { status, departmentId: existing.department_id }
+      });
     });
+    eventBus?.scheduleDrain();
     return { ok: true, status };
   });
 
@@ -682,6 +850,15 @@ export function registerOpsRoutes(app, db) {
         entityId: id,
         after: { ticketNumber: num, subject }
       });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "ticket.created",
+        aggregateType: "ticket",
+        aggregateId: id,
+        idempotencyKey: `tck:${id}`,
+        payload: { ticketNumber: num, subject, customerEmail: req.auth.email }
+      });
+      eventBus?.scheduleDrain();
       return reply.code(201).send(await tx.prepare("SELECT * FROM tickets WHERE id = ?").get(id));
     });
   });
@@ -704,19 +881,30 @@ export function registerOpsRoutes(app, db) {
     if (!solutionId || !solutionName) return reply.code(400).send({ error: "Missing solution selection" });
     const id = uid("sub");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, created_at)
-      VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', ?)
-    `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "subscription.selected",
-      entityType: "subscription",
-      entityId: id,
-      after: { solutionName, planName, preferredMethod }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', ?)
+      `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "subscription.selected",
+        entityType: "subscription",
+        entityId: id,
+        after: { solutionName, planName, preferredMethod }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "subscription.selected",
+        aggregateType: "subscription",
+        aggregateId: id,
+        idempotencyKey: `sub:${id}`,
+        payload: { solutionName, planName, preferredMethod }
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM subscriptions WHERE id = ?").get(id)));
   });
 
@@ -733,19 +921,30 @@ export function registerOpsRoutes(app, db) {
     }
     const id = uid("req");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
-    `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "service_request.submitted",
-      entityType: "service_request",
-      entityId: id,
-      after: { serviceName, preferredChannel }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
+      `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "service_request.submitted",
+        entityType: "service_request",
+        entityId: id,
+        after: { serviceName, preferredChannel }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "service_request.submitted",
+        aggregateType: "service_request",
+        aggregateId: id,
+        idempotencyKey: `sreq:${id}`,
+        payload: { serviceName, preferredChannel }
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM service_requests WHERE id = ?").get(id)));
   });
 

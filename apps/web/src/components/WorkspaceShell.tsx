@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Blocks,
   Building2,
@@ -20,9 +20,10 @@ import {
   UserCircle2,
   Wallet
 } from "lucide-react";
-import { AuthUser, CURRENCIES, CurrencyCode, Role } from "../lib/api";
+import { ACTIVE_CURRENCIES, AuthUser, CURRENCIES, CurrencyCode, Role } from "../lib/api";
 import { prefetchRouteData } from "../lib/routePreload";
 import { CubeMark, ModalDialog } from "./CubeMark";
+import { BreadcrumbContext, BreadcrumbCrumb, WorkspaceBreadcrumb } from "./WorkspaceBreadcrumb";
 
 export interface NavItem {
   id: string;
@@ -183,13 +184,33 @@ export function WorkspaceShell({
     }
   });
   const [hoverInfo, setHoverInfo] = useState<{ item: NavItem; top: number; left: number } | null>(null);
+  const [subTrail, setSubTrail] = useState<BreadcrumbCrumb[]>([]);
+  const [moduleResetFn, setModuleResetFn] = useState<(() => void) | undefined>(undefined);
   const mainRef = useRef<HTMLElement | null>(null);
+
+  const setTrail = useCallback((items: BreadcrumbCrumb[], onModuleReset?: () => void) => {
+    setSubTrail(items);
+    setModuleResetFn(() => onModuleReset);
+  }, []);
+
+  const breadcrumbContextValue = useMemo(() => ({ setTrail }), [setTrail]);
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [page]);
 
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const activeNavItem =
+    visibleItems.find((item) => item.id === page) ||
+    NAV_ITEMS.find((item) => item.id === page) || {
+      id: page,
+      label: page,
+      detail: "",
+      icon: Home,
+      roles: [user.role],
+      group: "Start" as const
+    };
+  const siblingGroupItems = visibleItems.filter((item) => item.group === activeNavItem.group);
   const groups: NavItem["group"][] = ["Start", "Run my business", "Executive CMP", "Account"];
 
   useEffect(() => {
@@ -272,7 +293,7 @@ export function WorkspaceShell({
             onChange={(e) => onCurrencyChange(e.target.value as CurrencyCode)}
             className="nc-text-xs min-h-10 cursor-pointer rounded-lg border border-[rgba(239,233,222,0.14)] bg-[#1C191A] px-2.5 font-mono-num text-[#F3EFEA] sm:min-h-11"
           >
-            {Object.keys(CURRENCIES).map((c) => (
+            {ACTIVE_CURRENCIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
@@ -374,9 +395,20 @@ export function WorkspaceShell({
         </aside>
 
         <main ref={mainRef} className="nc-print-main nc-thin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-5 sm:px-5 sm:pb-16 sm:pt-6 lg:px-7">
-          <div className="nc-ws-container">
-            {children}
-          </div>
+          <BreadcrumbContext.Provider value={breadcrumbContextValue}>
+            <div className="nc-ws-container">
+              <WorkspaceBreadcrumb
+                businessName={user.businessName}
+                isSandbox={user.isSandbox}
+                activeItem={activeNavItem}
+                siblingItems={siblingGroupItems}
+                subTrail={subTrail}
+                onModuleReset={moduleResetFn}
+                onNavigate={onNavigate}
+              />
+              {children}
+            </div>
+          </BreadcrumbContext.Provider>
         </main>
       </div>
 

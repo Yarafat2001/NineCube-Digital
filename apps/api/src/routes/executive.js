@@ -5,6 +5,7 @@ import { computeDepartments } from "./ops.js";
 import { MERCHANT_CLUB_DIRECTORY } from "../shared/catalog.js";
 import { buildWorkspaceGuideReply } from "../shared/guide.js";
 import { toCsv, uid } from "../utils/security.js";
+import { emitOutboxEvent } from "../events/eventBus.js";
 
 const txnSchema = z.object({
   entryType: z.enum(["income", "expense"]),
@@ -23,7 +24,14 @@ const clubSchema = z.object({
   annualVolume: z.string().trim().max(80).default("")
 });
 
-async function buildAttentionAlerts(db, tenantId, precomputedDepts = null) {
+const asyncIngestSchema = z.object({
+  externalEventId: z.string().trim().min(1).max(120).optional(),
+  eventType: z.string().trim().min(1).max(80).optional(),
+  simulateOrder: z.boolean().optional(),
+  payload: z.record(z.unknown()).optional()
+}).optional();
+
+export async function buildAttentionAlerts(db, tenantId, precomputedDepts = null) {
   const alerts = [];
   const [depts, lowStockRow, overdueInv, slowShip] = await Promise.all([
     precomputedDepts ? Promise.resolve(precomputedDepts) : computeDepartments(db, tenantId),
@@ -66,7 +74,7 @@ async function buildAttentionAlerts(db, tenantId, precomputedDepts = null) {
   return alerts;
 }
 
-export function registerExecutiveRoutes(app, db) {
+export function registerExecutiveRoutes(app, db, eventBus = null) {
   // ---------- MONEY & PROFIT (Owner-only!) ----------
   app.get("/api/finance/summary", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const tid = req.auth.tenantId;
@@ -106,19 +114,30 @@ export function registerExecutiveRoutes(app, db) {
     const d = parsed.data;
     const id = uid("led");
     const now = new Date().toISOString();
-    (await db.prepare(`
-      INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?)
-    `).run(id, req.auth.tenantId, d.entryType, d.departmentId || null, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "finance.transaction_recorded",
-      entityType: "ledger_entry",
-      entityId: id,
-      after: d
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, created_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?)
+      `).run(id, req.auth.tenantId, d.entryType, d.departmentId || null, d.category, d.description, d.amountMinor, d.entryDate, req.auth.userId, now);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "finance.transaction_recorded",
+        entityType: "ledger_entry",
+        entityId: id,
+        after: d
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "finance.transaction_recorded",
+        aggregateType: "ledger_entry",
+        aggregateId: id,
+        idempotencyKey: `fin:${id}`,
+        payload: d
+      });
     });
+    eventBus?.scheduleDrain();
     return reply.code(201).send((await db.prepare("SELECT * FROM ledger_entries WHERE id = ?").get(id)));
   });
 
@@ -155,6 +174,13 @@ export function registerExecutiveRoutes(app, db) {
       entityType: "connector",
       entityId: con.id,
       after: { provider, accountLabel }
+    });
+    await eventBus?.publish({
+      tenantId: req.auth.tenantId,
+      eventType: "connector.connected",
+      aggregateType: "connector",
+      aggregateId: con.id,
+      payload: { provider, accountLabel }
     });
     return { ok: true, status: "Connected" };
   });
@@ -214,8 +240,78 @@ export function registerExecutiveRoutes(app, db) {
         entityId: lockedConnector.id,
         after: { provider, externalId }
       });
+
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "connector.synced",
+        aggregateType: "connector",
+        aggregateId: lockedConnector.id,
+        idempotencyKey: `con_sync:${req.auth.tenantId}:${provider}:${externalId}`,
+        payload: { provider, externalId }
+      });
+      eventBus?.scheduleDrain();
+
       return { ok: true, deduplicated: false, syncedAt: now };
     });
+  });
+
+  // Async Event-Driven Connector Webhook Ingestion (202 Accepted + Transactional Outbox)
+  app.post("/api/connectors/:provider/ingest", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const provider = req.params.provider;
+    const parsed = asyncIngestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid connector webhook payload", issues: parsed.error.flatten() });
+    }
+    const body = parsed.data || {};
+    const externalId = String(body.externalEventId || `${provider.toLowerCase()}_wh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+    const eventType = String(body.eventType || "cce.webhook.received");
+    const now = new Date().toISOString();
+
+    const con = await db.prepare("SELECT * FROM connectors WHERE tenant_id = ? AND provider = ?").get(req.auth.tenantId, provider);
+    if (!con) return reply.code(404).send({ error: "Connector not found" });
+    if (con.status !== "Connected") return reply.code(400).send({ error: "Connector must be connected before ingesting webhook events." });
+
+    const rawId = uid("cevt");
+    const result = await withTransaction(db, async (tx) => {
+      const inserted = await tx.prepare(`
+        INSERT INTO raw_connector_events (id, tenant_id, provider, external_event_id, event_type, payload_json, processed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (tenant_id, provider, external_event_id) DO NOTHING
+      `).run(rawId, req.auth.tenantId, provider, externalId, eventType, JSON.stringify(body.payload || { provider, queuedAt: now }), now);
+
+      if (inserted.changes === 0) {
+        return { accepted: true, deduplicated: true, status: "already_ingested", externalEventId: externalId };
+      }
+
+      const evt = await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "connector.webhook_received",
+        aggregateType: "connector",
+        aggregateId: con.id,
+        idempotencyKey: `ingest:${req.auth.tenantId}:${provider}:${externalId}`,
+        payload: {
+          provider,
+          externalEventId: externalId,
+          rawEventId: rawId,
+          webhookEventType: eventType,
+          simulateOrder: body.simulateOrder ?? (provider === "WooCommerce"),
+          actorUserId: req.auth.userId
+        }
+      });
+
+      return {
+        accepted: true,
+        deduplicated: false,
+        status: "queued",
+        externalEventId: externalId,
+        outboxEventId: evt.id
+      };
+    });
+
+    if (!result.deduplicated) {
+      eventBus?.scheduleDrain();
+    }
+    return reply.code(202).send(result);
   });
 
   app.post("/api/connectors/:provider/disconnect", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
@@ -232,13 +328,20 @@ export function registerExecutiveRoutes(app, db) {
       before: { status: row.status },
       after: { status: "Disconnected", provider: row.provider }
     });
+    await eventBus?.publish({
+      tenantId: req.auth.tenantId,
+      eventType: "connector.disconnected",
+      aggregateType: "connector",
+      aggregateId: row.id,
+      payload: { provider: row.provider }
+    });
     return { ok: true, status: "Disconnected" };
   });
 
   // ---------- LAYER 4 CMP EXECUTIVE COCKPIT (Owner-only) ----------
   app.get("/api/cmp/overview", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const tid = req.auth.tenantId;
-    const [ledgerTotals, ordStats, channels, projects, executiveOrders, depts, shippedRow] = await Promise.all([
+    const [ledgerTotals, ordStats, channels, projects, executiveOrders, depts, shippedRow, projectionRow] = await Promise.all([
       db.prepare("SELECT entry_type, COALESCE(SUM(amount_minor),0) AS t FROM ledger_entries WHERE tenant_id = ? GROUP BY entry_type").all(tid),
       db.prepare(`
         SELECT
@@ -254,10 +357,42 @@ export function registerExecutiveRoutes(app, db) {
       db.prepare("SELECT * FROM projects WHERE tenant_id = ? ORDER BY created_at DESC").all(tid),
       db.prepare("SELECT * FROM executive_orders WHERE tenant_id = ? ORDER BY created_at DESC").all(tid),
       computeDepartments(db, tid),
-      db.prepare("SELECT COUNT(*) AS c FROM shipments WHERE tenant_id = ?").get(tid)
+      db.prepare("SELECT COUNT(*) AS c FROM shipments WHERE tenant_id = ?").get(tid),
+      db.prepare("SELECT * FROM cmp_alert_projections WHERE tenant_id = ?").get(tid)
     ]);
 
-    const alerts = await buildAttentionAlerts(db, tid, depts);
+    let alerts = null;
+    let projectionMeta = null;
+    if (projectionRow?.alerts_json) {
+      try {
+        const parsedAlerts = JSON.parse(projectionRow.alerts_json);
+        if (Array.isArray(parsedAlerts)) {
+          alerts = parsedAlerts;
+          projectionMeta = {
+            source: "cqrs_projection",
+            eventSeq: Number(projectionRow.event_seq || 1),
+            lastEventType: projectionRow.last_event_type || null,
+            updatedAt: projectionRow.updated_at
+          };
+        }
+      } catch {
+        alerts = null;
+      }
+    }
+
+    if (!alerts) {
+      alerts = await buildAttentionAlerts(db, tid, depts);
+      const now = new Date().toISOString();
+      if (eventBus?.upsertCmpProjection) {
+        await eventBus.upsertCmpProjection(db, tid, null, "cmp.projection_seeded");
+      }
+      projectionMeta = {
+        source: "computed_and_seeded",
+        eventSeq: 1,
+        lastEventType: "cmp.projection_seeded",
+        updatedAt: now
+      };
+    }
 
     let liveSales = 0;
     let expensesMinor = 0;
@@ -300,10 +435,92 @@ export function registerExecutiveRoutes(app, db) {
       weeklyTrend,
       channels,
       alerts,
+      projectionMeta,
       departments: depts,
       projects,
       executiveOrders
     };
+  });
+
+  // ---------- EVENT OUTBOX, DELIVERIES & REAL-TIME SSE STREAM ----------
+  app.get("/api/events/outbox", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const tid = req.auth.tenantId;
+    const limit = Math.min(Math.max(Number(req.query?.limit) || 25, 1), 100);
+    const [events, deliveries, countRows, projection] = await Promise.all([
+      db.prepare("SELECT * FROM outbox_events WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?").all(tid, limit),
+      db.prepare(`
+        SELECT d.*, e.event_type
+        FROM event_deliveries d
+        JOIN outbox_events e ON e.id = d.outbox_event_id
+        WHERE d.tenant_id = ?
+        ORDER BY d.created_at DESC
+        LIMIT ?
+      `).all(tid, limit * 2),
+      db.prepare("SELECT status, COUNT(*) AS c FROM outbox_events WHERE tenant_id = ? GROUP BY status").all(tid),
+      db.prepare("SELECT event_seq, last_event_id, last_event_type, updated_at FROM cmp_alert_projections WHERE tenant_id = ?").get(tid)
+    ]);
+
+    const counts = { pending: 0, processing: 0, processed: 0, failed: 0 };
+    for (const row of countRows) {
+      counts[row.status] = Number(row.c || 0);
+    }
+
+    return {
+      counts,
+      projection: projection || null,
+      events: events.map((ev) => {
+        let payload = {};
+        try {
+          payload = JSON.parse(ev.payload_json || "{}");
+        } catch {
+          payload = {};
+        }
+        return { ...ev, payload };
+      }),
+      deliveries
+    };
+  });
+
+  app.post("/api/events/outbox/flush", { preHandler: requireRole(["Owner"]) }, async () => {
+    if (!eventBus) return { processed: 0, failed: 0 };
+    return eventBus.flushPendingEvents(100);
+  });
+
+  app.post("/api/events/outbox/:id/retry", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const ev = await db.prepare("SELECT * FROM outbox_events WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!ev) return reply.code(404).send({ error: "Outbox event not found" });
+    const now = new Date().toISOString();
+    await db.prepare("UPDATE outbox_events SET status = 'pending', available_at = ?, last_error = NULL WHERE id = ? AND tenant_id = ?")
+      .run(now, ev.id, req.auth.tenantId);
+    const result = eventBus ? await eventBus.flushPendingEvents(50) : { processed: 0, failed: 0 };
+    return { ok: true, ...result };
+  });
+
+  app.get("/api/events/stream", { preHandler: requireAuth }, async (req, reply) => {
+    reply.hijack();
+    reply.raw.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "Connection": "keep-alive",
+      "X-Accel-Buffering": "no"
+    });
+    reply.raw.flushHeaders?.();
+    reply.raw.write(`event: connected\ndata: ${JSON.stringify({ ok: true, role: req.auth.role, tenantId: req.auth.tenantId })}\n\n`);
+
+    const send = (payload, eventName = "domain") => {
+      if (reply.raw.destroyed || reply.raw.writableEnded) return;
+      reply.raw.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+    };
+    const close = () => {
+      if (!reply.raw.destroyed && !reply.raw.writableEnded) {
+        reply.raw.end();
+      }
+    };
+
+    const unsubscribe = eventBus?.subscribe(req.auth.tenantId, req.auth, send, close);
+    req.raw.on("close", () => {
+      unsubscribe?.();
+    });
   });
 
   // ---------- MERCHANT CLUB ----------
@@ -319,43 +536,64 @@ export function registerExecutiveRoutes(app, db) {
     const now = new Date().toISOString();
     const existing = (await db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId));
 
-    if (existing) {
-      (await db.prepare(`
-        UPDATE club_applications SET business_name = ?, trade_role = ?, market_focus = ?, primary_interest = ?, annual_volume = ?, updated_at = ?
-        WHERE tenant_id = ?
-      `).run(d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now, req.auth.tenantId));
-    } else {
-      (await db.prepare(`
-        INSERT INTO club_applications (id, tenant_id, business_name, trade_role, market_focus, primary_interest, annual_volume, status, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending verification', ?)
-      `).run(uid("club"), req.auth.tenantId, d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now));
-    }
+    await withTransaction(db, async (tx) => {
+      if (existing) {
+        await tx.prepare(`
+          UPDATE club_applications SET business_name = ?, trade_role = ?, market_focus = ?, primary_interest = ?, annual_volume = ?, updated_at = ?
+          WHERE tenant_id = ?
+        `).run(d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now, req.auth.tenantId);
+      } else {
+        await tx.prepare(`
+          INSERT INTO club_applications (id, tenant_id, business_name, trade_role, market_focus, primary_interest, annual_volume, status, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending verification', ?)
+        `).run(uid("club"), req.auth.tenantId, d.businessName, d.tradeRole, d.marketFocus, d.primaryInterest, d.annualVolume, now);
+      }
 
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "club.application_saved",
-      entityType: "club_application",
-      entityId: req.auth.tenantId,
-      after: d
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "club.application_saved",
+        entityType: "club_application",
+        entityId: req.auth.tenantId,
+        after: d
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "club.application_saved",
+        aggregateType: "club_application",
+        aggregateId: req.auth.tenantId,
+        payload: d
+      });
     });
+    eventBus?.scheduleDrain();
     return { application: (await db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId)) };
   });
 
   app.post("/api/club/verify", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const existing = (await db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId));
     if (!existing) return { ok: false, error: "Submit an application first." };
-    (await db.prepare("UPDATE club_applications SET status = 'Verified Member', updated_at = ? WHERE tenant_id = ?").run(new Date().toISOString(), req.auth.tenantId));
-    await writeAuditLog(db, {
-      tenantId: req.auth.tenantId,
-      actorUserId: req.auth.userId,
-      actorRole: req.auth.role,
-      action: "club.verified",
-      entityType: "club_application",
-      entityId: existing.id,
-      after: { status: "Verified Member" }
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("UPDATE club_applications SET status = 'Verified Member', updated_at = ? WHERE tenant_id = ?").run(new Date().toISOString(), req.auth.tenantId);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "club.verified",
+        entityType: "club_application",
+        entityId: existing.id,
+        after: { status: "Verified Member" }
+      });
+      await emitOutboxEvent(tx, {
+        tenantId: req.auth.tenantId,
+        eventType: "club.verified",
+        aggregateType: "club_application",
+        aggregateId: existing.id,
+        idempotencyKey: `club_verified:${existing.id}`,
+        payload: { status: "Verified Member" }
+      });
     });
+    eventBus?.scheduleDrain();
     return { application: (await db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(req.auth.tenantId)) };
   });
 

@@ -3,6 +3,7 @@ import { ArrowUpRight, Download, ExternalLink, PackagePlus, Printer, Send, Truck
 import { api, AuthUser, BillingSettings, cachedApi, CurrencyCode, downloadCsv, formatDate, formatMoney, getCachedData } from "../lib/api";
 import { InfoPopover, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
 import { KpiCardsSkeleton, ListRowsSkeleton, TableRowsSkeleton } from "../components/Skeletons";
+import { useBreadcrumbTrail } from "../components/WorkspaceBreadcrumb";
 
 // ---------- MY ONLINE SHOP & ATOMIC STOCK LEDGER ----------
 export function StoreAdminPage({
@@ -37,6 +38,20 @@ export function StoreAdminPage({
   const [viewOrder, setViewOrder] = useState<any>(null);
   const [newProd, setNewProd] = useState({ sku: "", name: "", description: "", priceMinor: 2500, stockQty: 15, reorderPoint: 8 });
   const [adj, setAdj] = useState({ deltaQty: 10, reason: "restock" });
+
+  useBreadcrumbTrail(
+    [
+      {
+        label: tab === "ops" ? "Products & orders" : "Inventory ledger",
+        onClick: viewOrder ? () => setViewOrder(null) : undefined
+      },
+      ...(viewOrder ? [{ label: viewOrder.order_number }] : [])
+    ],
+    () => {
+      setTab("ops");
+      setViewOrder(null);
+    }
+  );
 
   const [shopSettings, setShopSettings] = useState({
     businessName: user.businessName,
@@ -297,8 +312,9 @@ export function StoreAdminPage({
                   </div>
                   <div>
                     <label htmlFor="st-cur" className="nc-text-xs mb-1 block font-medium">Default currency</label>
-                    <select id="st-cur" value={shopSettings.defaultCurrency} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3">
-                      <option value="BDT">BDT</option><option value="USD">USD</option><option value="AED">AED</option><option value="GBP">GBP</option><option value="EUR">EUR</option><option value="SGD">SGD</option>
+                    <select id="st-cur" value={shopSettings.defaultCurrency === "USD" ? "USD" : "BDT"} onChange={(e) => setShopSettings({ ...shopSettings, defaultCurrency: e.target.value as CurrencyCode })} className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3">
+                      <option value="BDT">BDT</option>
+                      <option value="USD">USD</option>
                     </select>
                   </div>
                 </div>
@@ -448,6 +464,23 @@ export function BillingInvoicesPage({
   const [createOpen, setCreateOpen] = useState(false);
   const [showAdvancedInv, setShowAdvancedInv] = useState(false);
   const [viewInv, setViewInv] = useState<any>(null);
+
+  useBreadcrumbTrail(
+    tab === "invoices"
+      ? [
+          {
+            label: filter !== "All" ? `Invoices · ${filter}` : "Invoices",
+            onClick: viewInv || filter !== "All" ? () => { setViewInv(null); setFilter("All"); } : undefined
+          },
+          ...(viewInv ? [{ label: viewInv.invoice_number }] : [])
+        ]
+      : [{ label: tab === "subs" ? "My subscription" : "Billing settings" }],
+    () => {
+      setTab("invoices");
+      setFilter("All");
+      setViewInv(null);
+    }
+  );
   const [settingsForm, setSettingsForm] = useState<BillingSettings>({
     legalName: billingSettings?.legalName || user.businessName,
     taxId: billingSettings?.taxId || "",

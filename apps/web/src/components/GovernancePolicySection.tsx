@@ -1,7 +1,7 @@
 import React from "react";
 import { ArrowRight, ShieldCheck, X } from "lucide-react";
 
-export type PolicyDocKey = "rbac" | "ledger" | "privacy" | null;
+export type PolicyDocKey = "rbac" | "ledger" | "privacy" | "terms" | null;
 
 const POLICY_PILLARS = [
   {
@@ -42,12 +42,12 @@ export const POLICY_DOCS: Record<
       },
       {
         heading: "3. Isolated Client Workspaces & Trial Sandbox",
-        body: "Every client organization operates in its own isolated workspace. Public 24-hour sandboxes run strictly on temporary demo data and never touch production accounts."
+        body: "Every client organization operates in its own isolated workspace. Public 24-hour sandboxes run strictly on temporary sample data and never touch live accounts."
       }
     ]
   },
   ledger: {
-    title: "Recordability & Multi-Currency Accounting Policy",
+    title: "Accounting & Record Accuracy Policy",
     subtitle: "NineCube Digital · Operational Integrity Standard",
     clauses: [
       {
@@ -55,30 +55,48 @@ export const POLICY_DOCS: Record<
         body: "Checkout reservations lock available stock automatically to prevent overselling across storefronts and connected channels. Every adjustment logs who made the change and when."
       },
       {
-        heading: "2. Exact Multi-Currency Records",
-        body: "Invoices, settlements, and reports across BDT, USD, AED, GBP, EUR, and SGD are stored with exact currency precision to avoid rounding mismatches."
+        heading: "2. Exact BDT & USD Currency Records",
+        body: "Invoices, settlements, and reports across BDT and USD are stored with exact currency precision to avoid rounding mismatches."
       },
       {
         heading: "3. Three-Way Settlement Checks",
-        body: "The Executive Dashboard reconciles customer orders, courier delivery scans, and payment gateway payouts so finance teams catch delayed or missing remittances quickly."
+        body: "The Owner Profit Overview compares customer orders, courier delivery updates, and payment gateway payouts so finance teams catch delayed or missing remittances quickly."
       }
     ]
   },
   privacy: {
-    title: "Data Ownership, Connectors & Merchant Club Policy",
-    subtitle: "NineCube Digital · Commercial & Trade Standard",
+    title: "Data Ownership, Privacy & South Asia Trade Policy",
+    subtitle: "NineCube Digital · Privacy & Data Protection",
     clauses: [
       {
         heading: "1. Your Business Keeps Data Ownership",
-        body: "You retain ownership of your product catalog, customer history, invoices, and accounting records. Connected storefronts and gateways can be disconnected at any time with clean data exports."
+        body: "You retain full ownership of your product catalog, customer history, invoices, and accounting records. Connected storefronts and gateways can be disconnected at any time with clean data exports."
       },
       {
-        heading: "2. Manual Verification for Merchant Club",
-        body: "To maintain a trustworthy B2B network across South Asia, the Middle East, Europe, North America, and ASEAN, direct member contacts and trade briefs are available only after manual business verification."
+        heading: "2. Verified Trade Across South Asia",
+        body: "To maintain a trustworthy South Asia B2B network across manufacturers, wholesalers, distributors, exporters, and service providers, direct member contacts are shared only after business verification."
       },
       {
-        heading: "3. Clear Public Preview vs. Member Workspace",
-        body: "The public website provides an overview of capabilities, indicative plans, and a live reference demo storefront. Full operational modules, custom service scopes, and account data remain inside the authenticated client portal."
+        heading: "3. Public Preview vs. Private Workspace",
+        body: "The public website provides workflow demos, transparent plans, and South Asia partner previews. Your live operational modules, custom service scopes, and financial records remain protected inside your signed-in workspace."
+      }
+    ]
+  },
+  terms: {
+    title: "Terms of Business Service & Platform Agreement",
+    subtitle: "NineCube Digital · Commercial Terms",
+    clauses: [
+      {
+        heading: "1. Workspace Subscriptions & Scoped Services",
+        body: "Monthly and yearly software plans cover modular tools selected for your team. Done-for-you enablement services and custom builds follow an agreed delivery scope and milestone schedule."
+      },
+      {
+        heading: "2. Partner Programs & Merchant Club Conduct",
+        body: "Implementation partners, channel agencies, and Merchant Club members agree to honest business representation, verified trade documentation, and confidential treatment of shared buyer/supplier inquiries."
+      },
+      {
+        heading: "3. Billing in BDT & USD, Cancellations & Exports",
+        body: "Subscriptions are billed transparently in BDT or USD with no hidden per-order surprises. You can export your full order, stock, invoice, and ledger history at any time before closing an account."
       }
     ]
   }
@@ -194,8 +212,9 @@ export function PolicyBriefModal({
           {(
             [
               ["rbac", "Access & Roles"],
-              ["ledger", "Records & Currency"],
-              ["privacy", "Data & Trade"]
+              ["ledger", "Accounting Policy"],
+              ["privacy", "Privacy & Trade"],
+              ["terms", "Terms of Service"]
             ] as const
           ).map(([key, label]) => (
             <button
