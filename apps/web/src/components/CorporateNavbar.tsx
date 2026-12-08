@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { CubeMark } from "./CubeMark";
 
+const TRUST_TICKER_ITEMS = ["Role-Based Access", "Full History Trail", "BDT & USD"] as const;
+
 export type PublicPageId =
   | "home"
   | "solutions"
@@ -39,6 +41,7 @@ export function CorporateNavbar({
   onGoSignUp,
   onBookWalkthrough
 }: CorporateNavbarProps) {
+  const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [openMenu, setOpenMenu] = useState<"solutions" | "manage" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -71,6 +74,70 @@ export function CorporateNavbar({
 
   return (
     <>
+      {/* Dismissible corporate onboarding bar with a linked trust ticker */}
+      {showAnnouncement && (
+        <div className="border-b border-white/10 bg-[#141112] text-[#F3EFEA]">
+          <div className="nc-container nc-gutter flex flex-col gap-1.5 py-2 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
+            <div className="flex min-w-0 items-center gap-2 text-[11.5px]">
+              <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">Onboarding</span>
+              <span className="hidden text-white/30 sm:inline" aria-hidden="true">
+                ·
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[#E6E0D8]">
+                NineCube Digital business operations &amp; South Asia B2B trade are open for growing companies.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigatePublicPage("contact");
+                  onBookWalkthrough("Professional", "Enlisting our business for NineCube Digital onboarding.");
+                }}
+                className="nc-transition inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#F59626] underline-offset-4 hover:underline"
+              >
+                <span className="hidden sm:inline">Enlist your business</span>
+                <span className="sm:hidden">Enlist</span>
+                <ArrowRight className="h-3 w-3" strokeWidth={2} />
+              </button>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-1.5 xl:shrink-0">
+              <a
+                href="#governance"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePublicPage("governance");
+                }}
+                aria-label="Role-based access, full history trail, and BDT & USD billing. Open the governance and trust policy."
+                className="nc-ticker nc-transition flex min-w-0 flex-1 items-center rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#CFC8C0] hover:border-[#F59626]/60 hover:text-[#F3EFEA] xl:w-[320px] xl:flex-none"
+              >
+                <span className="nc-ticker-track">
+                  {[0, 1].map((group) => (
+                    <span key={group} className="nc-ticker-group" aria-hidden={group === 1 || undefined}>
+                      {TRUST_TICKER_ITEMS.map((item) => (
+                        <span key={`${group}-${item}`} className="inline-flex items-center">
+                          <span>{item}</span>
+                          <span className="mx-2.5 text-[#F59626]/80" aria-hidden="true">
+                            ·
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  ))}
+                </span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowAnnouncement(false)}
+                aria-label="Dismiss announcement"
+                className="nc-transition inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#9E9790] hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Primary Corporate Sticky Header */}
       <header
         ref={headerRef}

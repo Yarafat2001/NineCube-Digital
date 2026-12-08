@@ -167,7 +167,7 @@ export function PublicLanding({
           <div>
             <section className="nc-section py-10 lg:py-14">
               <div className="nc-container nc-gutter">
-                <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-14">
                   <div className="flex flex-col justify-center lg:col-span-6">
                     <p className="nc-eyebrow text-[#9E5700]">
                       Business Enablement · Operations Control · South Asia B2B Trade
@@ -208,8 +208,8 @@ export function PublicLanding({
 
                   {/* Dynamic 3-Scene Corporate Visual Frame */}
                   <div className="lg:col-span-6">
-                    <figure className="nc-neu-card flex h-full flex-col overflow-hidden rounded-2xl p-2.5 sm:p-3">
-                      <div className="relative aspect-[4/3] min-h-[250px] w-full flex-1 overflow-hidden rounded-xl bg-[#1C1819] sm:aspect-[16/10] lg:max-h-[500px]">
+                    <figure className="nc-neu-card flex flex-col overflow-hidden rounded-2xl p-2.5 sm:p-3">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#1C1819] sm:aspect-[16/10] xl:aspect-[16/9]">
                         {HERO_SCENES.map((scene, idx) => {
                           const active = idx === heroSceneIdx;
                           return (
@@ -273,7 +273,7 @@ export function PublicLanding({
                       <figcaption className="flex flex-wrap items-center justify-between gap-3 px-2 pt-3 pb-1">
                         <div className="min-w-0 flex-1">
                           <div className="nc-text-xs font-medium text-[#6E6966]">{currentHero.sub}</div>
-                          <div className="nc-text-sm mt-0.5 truncate font-semibold text-[#141213]">
+                          <div className="nc-text-sm mt-0.5 line-clamp-2 font-semibold text-[#141213]">
                             {currentHero.caption}
                           </div>
                         </div>
