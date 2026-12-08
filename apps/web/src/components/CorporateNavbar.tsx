@@ -39,7 +39,6 @@ export function CorporateNavbar({
   onGoSignUp,
   onBookWalkthrough
 }: CorporateNavbarProps) {
-  const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [openMenu, setOpenMenu] = useState<"solutions" | "manage" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -72,50 +71,6 @@ export function CorporateNavbar({
 
   return (
     <>
-      {/* Dismissible Dark Corporate Onboarding Bar */}
-      {showAnnouncement && (
-        <div className="border-b border-white/10 bg-[#141112] text-[#F3EFEA]">
-          <div className="nc-container nc-gutter nc-text-xs flex items-center justify-between gap-3 py-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap">
-              <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">Onboarding</span>
-              <span className="hidden text-white/30 sm:inline" aria-hidden="true">·</span>
-              <span className="line-clamp-1 text-[#E6E0D8] sm:truncate">
-                NineCube.digital business operations &amp; South Asia B2B trade are open for growing companies.
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onNavigatePublicPage("contact");
-                  onBookWalkthrough("Professional", "Enlisting our business for NineCube.digital onboarding.");
-                }}
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#F59626] underline-offset-4 hover:underline"
-              >
-                <span>Enlist your business</span>
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-4">
-              <div className="hidden items-center gap-3 text-[12px] text-[#9E9790] lg:flex">
-                <span>Role-Based Access</span>
-                <span className="text-white/25" aria-hidden="true">·</span>
-                <span>Full History Trail</span>
-                <span className="text-white/25" aria-hidden="true">·</span>
-                <span>BDT &amp; USD</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAnnouncement(false)}
-                aria-label="Dismiss announcement"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9E9790] transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Primary Corporate Sticky Header */}
       <header
         ref={headerRef}
