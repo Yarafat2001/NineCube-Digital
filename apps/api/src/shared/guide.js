@@ -149,8 +149,8 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Merchant Club is NineCube's verified B2B network — ৳2,500/month or regional equivalent, and included in Professional.\n\n" +
-          "Members include manufacturers, suppliers, distributors, importers/exporters and service providers across Bangladesh, the GCC, Europe, North America and ASEAN. Membership adds a verified directory, market-intelligence briefs and cross-border sourcing introductions.",
+          "Merchant Club is NineCube's verified South Asia B2B network — ৳2,500/month or regional equivalent, and included in Professional.\n\n" +
+          "Members include manufacturers, suppliers, distributors, importers/exporters and trade advisors across five zones: Bangladesh, India, Sri Lanka, Pakistan and Nepal. Filter the directory by zone, and contact details are shared only after business verification.",
         actions: [
           { label: "Explore Merchant Club", route: "#club" },
           { label: "Apply to the Club", route: "#contact" }
@@ -577,8 +577,8 @@ export function buildWorkspaceGuideReply(ctx) {
     case "club":
       return reply({
         text:
-          "Merchant Club is the verified B2B network: manufacturers, suppliers, distributors, importers/exporters and service providers across South Asia, the GCC, Europe, North America and ASEAN.\n\n" +
-          "Open Merchant Club to browse the directory, or ask the team about a cross-border introduction.",
+          "Merchant Club is the verified South Asia B2B network: manufacturers, suppliers, distributors, importers/exporters and trade advisors across Bangladesh, India, Sri Lanka, Pakistan and Nepal.\n\n" +
+          "Open Merchant Club to browse the directory by zone, or ask the team about a cross-border introduction.",
         actions: [
           { label: "Open Merchant Club", route: "club" },
           { label: "Find tools & services", route: "solutions" }
