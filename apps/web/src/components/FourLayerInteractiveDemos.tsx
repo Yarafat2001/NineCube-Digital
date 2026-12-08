@@ -352,7 +352,7 @@ export function FourLayerInteractiveDemos({
                   {item.layerNum}
                 </span>
                 <span className="nc-text-sm mt-0.5 font-semibold leading-snug">{item.name}</span>
-                <span className={`nc-text-xs mt-0.5 truncate ${selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"}`}>
+                <span className={`nc-text-xs mt-0.5 line-clamp-2 ${selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"}`}>
                   {item.shortDesc}
                 </span>
               </button>
