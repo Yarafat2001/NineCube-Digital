@@ -98,6 +98,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep the platform stage fully visible on short desktop viewports */
+@media (min-width: 1024px) {
+  .nc-container.nc-platform-frame,
+  .nc-demo-stage {
+    width: min(100%, calc((100svh - 14rem) * 16 / 9));
+    margin-inline: auto;
+  }
+}
+
 /* Linked trust ticker in the corporate onboarding bar */
 .nc-ticker {
   overflow: hidden;

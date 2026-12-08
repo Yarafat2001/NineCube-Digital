@@ -293,7 +293,7 @@ export function FourLayerInteractiveDemos({
 
   return (
     <section id="platform" className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section">
-      <div className="nc-container nc-gutter">
+      <div className="nc-container nc-gutter nc-platform-frame">
         {/* Clean Single-Line Action Header (Daily Team Governance Across 4 Layers) */}
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[58ch]">
@@ -362,11 +362,11 @@ export function FourLayerInteractiveDemos({
 
         {/* Full-Width Cinema Real-Page Operation Video Showcase (Zero Side Description Panel) */}
         <div
-          className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-300 ${
+          className={`nc-demo-stage mt-5 overflow-hidden rounded-2xl border transition-colors duration-300 ${
             isDark ? "border-white/15 bg-[#120F10]" : "border-[#CFC9BE] bg-[#141112]"
           } text-[#F3EFEA] ${!playing ? "nc-reel-paused" : ""}`}
         >
-          <div className="relative flex min-h-[540px] w-full flex-col justify-between gap-4 overflow-hidden p-4 sm:min-h-[560px] sm:p-6">
+          <div className="relative flex min-h-[540px] w-full flex-col justify-between gap-4 overflow-hidden p-4 sm:min-h-[560px] sm:p-6 lg:aspect-video">
             {/* Real Grounded Photo + Ken Burns Camera Motion */}
             {!imgErrors[layer.id] ? (
               <img
