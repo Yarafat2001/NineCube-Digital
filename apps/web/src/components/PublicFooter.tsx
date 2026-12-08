@@ -29,9 +29,9 @@ const SOCIAL_CHANNELS = [
     icon: Youtube
   },
   {
-    name: "South Asia Network",
+    name: "Merchant Club",
     href: "https://ninecube.digital/club",
-    handle: "Trade Hub",
+    handle: "Merchant Club",
     icon: Globe2
   },
   {
@@ -230,7 +230,7 @@ export function PublicFooter({
                   onClick={() => onNavigatePage("club")}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  South Asia Merchant Club
+                  Merchant Club
                 </button>
               </li>
               <li>

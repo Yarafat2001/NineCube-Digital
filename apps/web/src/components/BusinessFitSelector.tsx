@@ -202,7 +202,7 @@ export function BusinessFitSelector({
     } else if (targetTierId === "Growth") {
       rationale = `For ${modelPhrase[businessModel]} run by ${teamPhrase[teamSize]}, Growth brings your orders, stock levels, customer support, and team budgets into one daily workspace. Pairing it with ${serviceName} helps your staff switch over cleanly without messy spreadsheets.`;
     } else if (targetTierId === "Professional") {
-      rationale = `Because you are managing ${modelPhrase[businessModel]} with ${teamPhrase[teamSize]} at a scaling pace, Professional gives leadership the Executive Cockpit to check real profit margins, spot parcel and payment mismatches early, and connect across South Asia Merchant Club.`;
+      rationale = `Because you are managing ${modelPhrase[businessModel]} with ${teamPhrase[teamSize]} at a scaling pace, Professional gives leadership the Executive Cockpit to check real profit margins, spot parcel and payment mismatches early, and connect across the Merchant Club.`;
     } else {
       rationale = `With ${modelPhrase[businessModel]} operating at multi-branch scale and ${teamPhrase[teamSize]}, Enterprise unlocks unlimited business entities, tailored accounting books, dedicated onboarding, and ${serviceName} so head office stays in complete control.`;
     }

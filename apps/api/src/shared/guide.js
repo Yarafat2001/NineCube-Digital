@@ -127,7 +127,7 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube has four bundled tiers, billed monthly in BDT and USD:\n\n" +
+          "NineCube Digital has four bundled tiers, billed monthly in BDT and USD:\n\n" +
           "• Starter — ৳5,000/mo · 1 storefront, 100 SKUs, 3 staff, BDT & USD checkout\n" +
           "• Growth — ৳12,500/mo · 2 storefronts, 1,000 SKUs, 10 staff, Steadfast + WooCommerce\n" +
           "• Professional — ৳24,000/mo · 5 storefronts, 10,000 SKUs, unlimited staff, BDT & USD, Layer 4 CMP and Merchant Club\n" +
@@ -149,7 +149,7 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Merchant Club is NineCube's verified South Asia B2B network — ৳2,500/month or regional equivalent, and included in Professional.\n\n" +
+          "Merchant Club is NineCube Digital's verified South Asia B2B network — ৳2,500/month or regional equivalent, and included in Professional.\n\n" +
           "Members include manufacturers, suppliers, distributors, importers/exporters and trade advisors across five zones: Bangladesh, India, Sri Lanka, Pakistan and Nepal. Filter the directory by zone, and contact details are shared only after business verification.",
         actions: [
           { label: "Explore Merchant Club", route: "#club" },
@@ -256,7 +256,7 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role, so a Staff member cannot open owner-only CMP or finance pages.\n\n" +
+          "NineCube Digital uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role, so a Staff member cannot open owner-only CMP or finance pages.\n\n" +
           "You can test the roles in the demo tenant or launch an isolated 24-hour sandbox.",
         actions: [
           { label: "Test the 5 roles", route: "auth" },
@@ -274,7 +274,7 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube's 14 done-for-you services cover growth planning, brand and logo design, product photography, ads, social media, SEO, marketplace setup, payments/delivery integration, custom software, ERP integration, staff training, process consulting, custom websites and full accounting.\n\n" +
+          "NineCube Digital's 14 done-for-you services cover growth planning, brand and logo design, product photography, ads, social media, SEO, marketplace setup, payments/delivery integration, custom software, ERP integration, staff training, process consulting, custom websites and full accounting.\n\n" +
           "Each engagement is scoped with a written quote, and the work lands in the same workspace and ledger as your software.",
         actions: [
           { label: "See all 14 services", route: "#solutions" },
@@ -713,7 +713,7 @@ export function buildWorkspaceGuideReply(ctx) {
     case "contact":
       return reply({
         text:
-          "For onboarding, upgrades or custom scoping, open Find tools & services and submit a request, or raise a support ticket. A NineCube advisor will pick it up with the context already attached.",
+          "For onboarding, upgrades or custom scoping, open Find tools & services and submit a request, or raise a support ticket. A NineCube Digital advisor will pick it up with the context already attached.",
         actions: [
           { label: "Find tools & services", route: "solutions" },
           { label: "Open Support", route: "tickets" }

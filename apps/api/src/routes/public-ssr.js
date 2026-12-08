@@ -301,10 +301,10 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>${escHtml(tenant.business_name)} — Online Store</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#FFFFFF;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626;--accent-d:#D97E0F}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "Inter",system-ui,sans-serif}
   header{position:sticky;top:0;z-index:5;background:#141112;color:#F3EFEA;border-bottom:2px solid var(--accent);padding:0 max(clamp(16px,2vw,32px),calc((100vw - 1776px)/2));height:clamp(58px,54px + .8vw,68px);display:flex;align-items:center;justify-content:space-between;gap:12px}
   .brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-mark{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border:1px solid #55433a;border-radius:10px;color:var(--accent);font-weight:700}
   .wrap{max-width:min(1840px,100%);margin:0 auto;padding:clamp(24px,3.5vw,48px) clamp(16px,2vw,32px) 80px}
@@ -455,10 +455,10 @@ document.getElementById("checkoutForm").addEventListener("submit", async (e) => 
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>${escHtml(inv.invoice_number)} — ${escHtml(inv.business_name)}</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#fff;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "DM Sans",system-ui,sans-serif;padding:clamp(16px,3vw,36px) clamp(12px,2vw,32px)}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "Inter",system-ui,sans-serif;padding:clamp(16px,3vw,36px) clamp(12px,2vw,32px)}
   .shell{max-width:min(1360px,100%);margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(16px,2vw,24px)}
   .card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
   .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}

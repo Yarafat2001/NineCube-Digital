@@ -126,7 +126,7 @@ const PATH_CONFIG: Record<
       {
         num: "04",
         tabLabel: "Profit & Trade",
-        title: "Grow margins and connect across South Asia Merchant Club.",
+        title: "Grow margins and connect across the Merchant Club.",
         summary: "Monitor true profit daily while discovering verified regional suppliers, wholesalers, and factories.",
         highlights: ["Owner profit cockpit included", "Optional done-for-you growth services"],
         actionPreview: [

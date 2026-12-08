@@ -244,17 +244,7 @@ export function PublicLanding({
 
                         <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/85 via-[#120F10]/15 to-transparent" />
 
-                        <div className="absolute inset-x-3 bottom-3 z-30 flex flex-col items-start justify-between gap-2.5 sm:inset-x-4 sm:bottom-4 sm:flex-row sm:flex-wrap sm:items-end">
-                          <button
-                            type="button"
-                            onClick={() => navigatePage("how-it-works")}
-                            aria-label="Watch workflow tour"
-                            className="nc-transition nc-text-xs inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xl border border-white/25 bg-[#141112]/80 px-3 font-medium text-[#F8F5F0] backdrop-blur-md hover:border-[#F59626] hover:text-[#F59626]"
-                          >
-                            <Play className="h-3.5 w-3.5 fill-current text-[#F59626]" />
-                            <span>Watch workflow tour</span>
-                          </button>
-
+                        <div className="absolute inset-x-3 bottom-3 z-30 flex flex-col items-start justify-end gap-2.5 sm:inset-x-4 sm:bottom-4 sm:flex-row sm:flex-wrap sm:items-end">
                           <div
                             className="nc-no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/15 bg-[#141112]/75 p-1 backdrop-blur-md"
                             role="tablist"

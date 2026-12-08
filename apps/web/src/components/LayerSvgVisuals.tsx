@@ -153,13 +153,18 @@ export function PartnerBrandLogo({ brand, size = 20 }: { brand: PartnerBrandKey;
         </svg>
       );
     case "nagad":
+      // Official Nagad 2024 emblem (open vector archive), cropped from the brand logo.
       return (
-        <svg viewBox="0 0 28 28" width={size} height={size} fill="none" aria-hidden="true" className="shrink-0">
-          <rect x="2" y="2" width="24" height="24" rx="6" fill="#ED1C24" />
-          <path d="M7.5 19c2.5-4.8 7.2-7 12-5.2-2.8 1.6-4.8 3.6-5.8 6.2l-6.2-1Z" fill="#F7941D" />
-          <path d="M15.2 10.5c2.4 0 4.4 2 4.4 4.4 0 2.4-2 4.4-4.4 4.4s-4.4-2-4.4-4.4c0-2.4 2-4.4 4.4-4.4Z" fill="#FFFFFF" />
-          <path d="M15.2 12.2c1.4 0 2.6 1.2 2.6 2.6 0 1.4-1.2 2.6-2.6 2.6s-2.6-1.2-2.6-2.6c0-1.4 1.2-2.6 2.6-2.6Z" fill="#ED1C24" />
-        </svg>
+        <img
+          src="/images/brands/nagad.svg"
+          width={size}
+          height={size}
+          alt=""
+          aria-hidden="true"
+          className="shrink-0"
+          loading="lazy"
+          decoding="async"
+        />
       );
     case "sslcommerz":
       return (

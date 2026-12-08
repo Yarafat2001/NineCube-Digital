@@ -3,7 +3,7 @@
 Complete implementation of the 14-day roadmap from [CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md](docs/prototype-audit/CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md):
 
 - **Backend (`apps/api`)**: Node 22 LTS + Fastify 5 + Zod + SQLite for local development/tests and PostgreSQL for production.
-- **Frontend (`apps/web`)**: React 19 + TypeScript + Tailwind CSS v4 + Radix UI (`Dialog`, `Popover`) + Lucide icons (`DM Sans` + `JetBrains Mono` `tabular-nums`).
+- **Frontend (`apps/web`)**: React 19 + TypeScript + Tailwind CSS v4 + Radix UI (`Dialog`, `Popover`) + Lucide icons (`Inter` + `JetBrains Mono` `tabular-nums`).
 - **SSR & Hosted Surfaces**:
   - Public Front Door + `#contact` lead capture (`/` + `POST /api/contact`)
   - Multi-Currency SSR Storefront (`/shop/dhaka-thread` + atomic `BEGIN IMMEDIATE` stock-locked checkout)

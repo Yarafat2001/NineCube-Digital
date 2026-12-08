@@ -659,7 +659,7 @@ export function MerchantClubPage({ user, currency, onToast }: { user: AuthUser; 
       <div className="nc-neu-card nc-card-pad rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="nc-page-title text-[#141213]">NineCube Merchant Club</h1>
+            <h1 className="nc-page-title text-[#141213]">Merchant Club</h1>
             <p className="nc-text-sm mt-1 max-w-[60ch] text-[#54504E]">Verified B2B supplier, wholesaler, manufacturer, and cross-border trade network ({formatMoney(2500, currency)}/month*).</p>
           </div>
           <span className="nc-neu-inset nc-text-xs rounded-xl px-3.5 py-2 font-medium text-[#A85F00]">

@@ -170,7 +170,7 @@ export const FALLBACK_BUNDLES: BundledTier[] = [
     tagline: "For scaling enterprises",
     monthlyMinorBDT: 24000,
     limits: "5 storefronts · 10,000 SKUs · Unlimited staff seats",
-    includes: ["Everything in Growth", "Executive Profit Cockpit (CMP)", "3-Way Settlement Checks", "South Asia Merchant Club Access"]
+    includes: ["Everything in Growth", "Executive Profit Cockpit (CMP)", "3-Way Settlement Checks", "Merchant Club Access"]
   },
   {
     id: "Enterprise",
@@ -264,8 +264,8 @@ export function recommendPlanFit(
     servicePick = fitSetup === "existing-site" ? "Payments & Delivery Integration" : "Business Growth Plan";
     reason =
       fitSetup === "existing-site"
-        ? "Because you already run an external website, Professional gives you Layer 3 channel connectors, 3-way payment/courier settlement checks, the Owner Executive Cockpit, and South Asia Merchant Club access."
-        : "Professional gives leadership complete net margin visibility, priority alert monitoring, 5 storefronts, and included South Asia Merchant Club access.";
+        ? "Because you already run an external website, Professional gives you Layer 3 channel connectors, 3-way payment/courier settlement checks, the Owner Executive Cockpit, and Merchant Club access."
+        : "Professional gives leadership complete net margin visibility, priority alert monitoring, 5 storefronts, and included Merchant Club access.";
   } else if (fitVolume === "early" && fitPriority === "launch" && fitSetup === "no-site") {
     tierId = "Starter";
     servicePick = "Brand & Logo Design";

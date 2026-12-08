@@ -1,7 +1,7 @@
 /**
  * Two-stage Google Fonts preloading orchestrator.
  *
- * Stage 1 (Critical): Promotes the preloaded Plus Jakarta Sans + DM Sans stylesheet
+ * Stage 1 (Critical): Promotes the preloaded Inter stylesheet
  * and warms above-the-fold heading/body glyphs via the CSS Font Loading API without
  * blocking First Paint or LCP.
  *
@@ -15,7 +15,7 @@ const FONT_READY_CLASS = "nc-fonts-ready";
 const SESSION_KEY = "nc_fonts_ready";
 
 const CRITICAL_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
 
 const DEFERRED_FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap";
@@ -103,10 +103,10 @@ export function initFontPreloader(): void {
     try {
       if ("fonts" in document && document.fonts) {
         const criticalLoads = Promise.allSettled([
-          document.fonts.load('600 1em "Plus Jakarta Sans"', "NineCube Digital"),
-          document.fonts.load('700 1em "Plus Jakarta Sans"', "Unified commerce"),
-          document.fonts.load('400 1em "DM Sans"', "NineCube Digital"),
-          document.fonts.load('500 1em "DM Sans"', "NineCube Digital")
+          document.fonts.load('400 1em "Inter"', "NineCube Digital"),
+          document.fonts.load('500 1em "Inter"', "NineCube Digital"),
+          document.fonts.load('600 1em "Inter"', "NineCube Digital"),
+          document.fonts.load('700 1em "Inter"', "Unified commerce")
         ]);
         const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, 1400));
         await Promise.race([criticalLoads, timeout]);

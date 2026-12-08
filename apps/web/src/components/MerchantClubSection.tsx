@@ -109,7 +109,7 @@ export function MerchantClubSection({
           <div className="max-w-[62ch]">
             <div className="nc-eyebrow flex items-center gap-2 text-[#9E5700]">
               <Globe2 className="h-3.5 w-3.5" />
-              <span>NineCube Digital Merchant Club · South Asia</span>
+              <span>NineCube Digital · Merchant Club</span>
             </div>
             <h2 className="font-display nc-h2 mt-2.5 text-[#141213]">
               Verified B2B trade across South Asia&apos;s key zones.
@@ -134,7 +134,7 @@ export function MerchantClubSection({
               onClick={() =>
                 onEnlist(
                   "Professional",
-                  "Enlisting our business for NineCube Digital South Asia Merchant Club verification."
+                  "Enlisting our business for NineCube Digital Merchant Club verification."
                 )
               }
               className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213]"

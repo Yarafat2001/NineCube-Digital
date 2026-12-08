@@ -88,7 +88,7 @@ export function CorporateNavbar({
           >
             <CubeMark size={26} />
             <span className="font-display text-[15px] font-semibold tracking-[-0.02em] text-[#141213] sm:text-[16px]">
-              NineCube.digital
+              NineCube Digital
             </span>
           </button>
 

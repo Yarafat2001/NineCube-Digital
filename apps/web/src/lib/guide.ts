@@ -179,7 +179,7 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
   if (/club|supplier|wholesale|export|b2b|sourcing|directory/.test(t)) {
     return {
       text:
-        "The NineCube Digital Merchant Club is a verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and service providers across South Asia — included in Professional.",
+        "The Merchant Club is NineCube Digital's verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal — included in Professional.",
       actions: [
         { label: "Explore Merchant Club", route: "#club" },
         { label: "Enlist your business", route: "#contact" }
@@ -223,7 +223,7 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
   if (/role|rbac|permission|login|sandbox|switch user/.test(t)) {
     return {
       text:
-        "NineCube uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role. You can test them in the demo tenant or launch an isolated 24-hour sandbox.",
+        "NineCube Digital uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role. You can test them in the demo tenant or launch an isolated 24-hour sandbox.",
       actions: [
         { label: "Test the 5 roles", route: "auth" },
         { label: "Launch 24h sandbox", route: "sandbox" }

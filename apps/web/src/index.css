@@ -65,7 +65,7 @@
   html, body {
     background-color: var(--nc-canvas);
     color: var(--nc-text-primary);
-    font-family: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
@@ -99,8 +99,8 @@
 }
 
 .font-display {
-  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, -apple-system, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04";
   font-synthesis-weight: none;
 }
 
@@ -163,7 +163,7 @@
 }
 
 .nc-page-title {
-  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
   font-size: var(--nc-text-h1-ws);
   font-weight: 600;
   line-height: 1.18;
