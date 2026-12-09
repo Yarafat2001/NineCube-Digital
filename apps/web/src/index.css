@@ -850,6 +850,14 @@
   display: none;
 }
 
+/* Subtle edge fade so a horizontally scrollable tab row reads as scrollable */
+@media (max-width: 1023px) {
+  .nc-scroll-fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent 100%);
+  }
+}
+
 .nc-transition {
   transition-property: color, background-color, border-color, opacity, transform, box-shadow;
   transition-duration: 150ms;

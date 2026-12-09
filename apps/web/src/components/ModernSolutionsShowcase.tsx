@@ -256,7 +256,7 @@ export function ModernSolutionsShowcase({
 
         {/* Clean Underline / Segmented Category Switcher */}
         <div
-          className="nc-no-scrollbar -mx-4 mt-8 flex items-center gap-2 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
+          className="nc-no-scrollbar nc-scroll-fade -mx-4 mt-8 flex items-center gap-2 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
           role="tablist"
           aria-label="Solution areas"
         >
@@ -322,10 +322,10 @@ export function ModernSolutionsShowcase({
                         {renderIcon(item.iconName, isSelected)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="font-display truncate text-base font-semibold text-[#141213]">
+                        <div className="font-display line-clamp-2 text-base font-semibold leading-snug text-[#141213] sm:line-clamp-1">
                           {item.name}
                         </div>
-                        <div className="truncate text-xs text-[#66605C]">
+                        <div className="line-clamp-2 text-xs leading-snug text-[#66605C] sm:line-clamp-1">
                           {item.shortTag}
                         </div>
                       </div>

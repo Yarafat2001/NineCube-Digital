@@ -414,10 +414,10 @@ export function PublicLanding({
             <BuildOrConnectFlow onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
             <section className="nc-section bg-[#E7E3DC]">
               <div className="nc-container nc-gutter">
-                <div className="mb-6 max-w-[66ch]">
+                <div className="mb-7 max-w-[58ch]">
                   <p className="nc-eyebrow text-[#9E5700]">End-to-End Business Flow</p>
-                  <h2 className="font-display nc-h2 mt-1.5 text-[#141213]">How It Works</h2>
-                  <p className="nc-body mt-1.5 text-[#504C4A]">
+                  <h2 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">How It Works</h2>
+                  <p className="nc-lead mt-2 text-[#504F4C]">
                     Follow a product from catalog setup and online checkout through payments, courier delivery, and owner profit oversight.
                   </p>
                 </div>

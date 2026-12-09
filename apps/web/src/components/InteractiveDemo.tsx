@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
   Maximize2,
   MousePointerClick
 } from "lucide-react";
@@ -378,17 +379,16 @@ export function InteractiveDemo({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   return (
-    <div className="space-y-5">
-      {/* 5 Stages Auto-Playing Strip */}
+    <div>
+      {/* Stage tabs: one compact underline row — the same quiet pattern the
+          public Solutions section uses — so the screen below stays the hero. */}
       <div
-        className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-5"
+        className="nc-no-scrollbar nc-scroll-fade -mx-4 flex items-stretch gap-1 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
         role="tablist"
         aria-label="5-stage end-to-end business workflow"
       >
-        {WORKFLOW_STAGES.map((item, idx) => {
+        {WORKFLOW_STAGES.map((item) => {
           const selected = item.id === activeStage;
-          const isExecutive = Boolean(item.isDark);
-          const fillPct = selected ? progressPct : idx < activeIdx && autoAdvance ? 100 : 0;
           return (
             <button
               key={item.id}
@@ -396,80 +396,50 @@ export function InteractiveDemo({
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveStage(item.id)}
-              className={`nc-transition nc-card-pad-sm relative flex min-h-[82px] flex-col justify-between overflow-hidden rounded-2xl text-left ${
-                selected
-                  ? isExecutive
-                    ? "nc-glass-dark text-[#F3EFEA]"
-                    : "nc-neu-card-featured text-[#141213]"
-                  : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
+              className={`nc-transition group relative shrink-0 whitespace-nowrap px-3 pb-3 pt-2 text-left ${
+                selected ? "text-[#141213]" : "text-[#5E5956] hover:text-[#141213]"
               }`}
             >
-              <div className="flex flex-col">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`font-mono-num nc-text-xs font-semibold ${
-                      selected
-                        ? isExecutive
-                          ? "text-[#F59626]"
-                          : "text-[#9E5700]"
-                        : "text-[#6E6966]"
-                    }`}
-                  >
-                    {item.stageNum}
-                  </span>
-                </div>
-                <span className="nc-text-sm mt-0.5 truncate font-semibold leading-snug">
-                  {item.name}
-                </span>
-                <span
-                  className={`nc-text-xs mt-0.5 truncate ${
-                    selected && isExecutive ? "text-[#C7C0B8]" : "text-[#6E6966]"
-                  }`}
-                >
-                  {item.shortDesc}
-                </span>
-              </div>
-
-              <div
-                className={`mt-2 h-1 w-full overflow-hidden rounded-full ${
-                  selected && isExecutive ? "bg-white/15" : "bg-[#141213]/10"
+              <span
+                className={`font-mono-num block text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
+                  selected ? "text-[#9E5700]" : "text-[#8A837D] group-hover:text-[#9E5700]"
                 }`}
               >
-                <div
-                  className="h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
-                  style={{ width: `${fillPct}%` }}
-                />
-              </div>
+                {item.stageNum}
+              </span>
+              <span className="mt-0.5 block text-sm font-semibold">
+                {item.name}
+              </span>
+              {selected && (
+                <span
+                  className="absolute inset-x-0 bottom-0 h-[2.5px] overflow-hidden rounded-full bg-[#141213]/10"
+                  aria-hidden="true"
+                >
+                  <span
+                    className="block h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Real-Screen Video Studio with Screen Resize in Header + Clean Subtitle & Hover-Only Live Actions */}
+      {/* Real-screen video studio: the recording is the hero, and the
+          controls float over the picture from desktop up. */}
       <div
-        className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
+        className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 ${
           isDark
             ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
             : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"
         }`}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Left 8 Columns: Video with Only Screen Resize in Header & Subtitle Below */}
-          <div className="flex flex-col bg-[#100D0E] lg:col-span-8">
-            {/* Video Header: Only screen resize */}
-            <div className="flex items-center justify-end border-b border-white/10 bg-[#161314] px-3.5 py-1.5">
-              <button
-                type="button"
-                onClick={openFullscreen}
-                aria-label="Expand video fullscreen"
-                title="Expand video fullscreen"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
+        <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+          {/* Screen: the recording is the hero. Controls float over the
+              picture so the app screen can use the full card height. */}
+          <div className="relative bg-[#0B0908]">
+            <div className="relative aspect-video w-full overflow-hidden bg-[#0B0908]">
               <video
                 ref={videoRef}
                 key={stage.id}
@@ -490,19 +460,30 @@ export function InteractiveDemo({
                 onPause={() => setPlaying(false)}
                 onClick={togglePlay}
                 aria-label={`${stage.name} workflow screen recording`}
-                className="h-full w-full cursor-pointer object-contain object-center"
+                className="absolute inset-0 h-full w-full cursor-pointer object-contain object-center"
               />
+
+              <button
+                type="button"
+                onClick={openFullscreen}
+                aria-label="Expand video fullscreen"
+                title="Expand video fullscreen"
+                className="absolute right-2.5 top-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-black/45 text-[#F3EFEA] backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-black/70 sm:right-3 sm:top-3"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
             </div>
 
-            {/* Subtitle Deck Below Video: Clean Scrubber & Subtitle */}
-            <div className="border-t border-white/10 bg-[#161314] px-4 pt-2.5 pb-3.5 text-[#F3EFEA]">
+            {/* On phones the caption sits below the picture so the screen is
+                never covered; from desktop up it floats over the bottom edge. */}
+            <div className="relative z-10 bg-[#161314] px-3 pb-2.5 pt-2 text-[#F3EFEA] lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-gradient-to-t lg:from-black/90 lg:via-black/55 lg:to-transparent lg:px-4 lg:pb-3 lg:pt-10">
               <button
                 type="button"
                 onClick={scrubProgressBar}
                 aria-label="Seek stage timeline"
-                className="group block w-full py-1 text-left"
+                className="group pointer-events-auto block w-full py-1 text-left"
               >
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/18">
+                <div className="h-1 w-full overflow-hidden rounded-full bg-white/25">
                   <div
                     className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
                     style={{ width: `${progressPct}%` }}
@@ -510,45 +491,46 @@ export function InteractiveDemo({
                 </div>
               </button>
 
-              {/* Subtitle: Clean single-line caption */}
               <p
                 aria-live="polite"
-                className="mt-2 truncate text-[13px] font-medium text-[#F5F1EC]"
+                className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#F5F1EC] sm:text-[12.5px]"
               >
                 <span className="font-semibold text-[#F59626]">{activeChapter.label}</span>
-                <span className="mx-2 text-white/35" aria-hidden="true">·</span>
+                <span className="mx-1.5 text-white/40" aria-hidden="true">·</span>
                 <span>{activeChapter.detail}</span>
               </p>
             </div>
           </div>
 
-          {/* Right 4 Columns: Minimalist Action Names with Dynamic Hover Reveal (No Timestamps) */}
+          {/* Action panel: chapter jump list, feature recap and CTA */}
           <aside
-            className={`flex flex-col justify-between border-t p-5 lg:col-span-4 lg:border-t-0 lg:border-l ${
+            className={`flex flex-col border-t p-4 sm:p-5 lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-4 ${
               isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
             }`}
           >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3
-                  className={`font-display text-sm font-semibold ${
-                    isDark ? "text-white" : "text-[#141213]"
-                  }`}
-                >
-                  Live Actions
-                </h3>
-                <span
-                  className={`font-mono-num text-[11px] ${
-                    isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
-                  }`}
-                >
-                  Hover · Jump
-                </span>
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <h3
+                className={`font-display text-sm font-semibold ${
+                  isDark ? "text-white" : "text-[#141213]"
+                }`}
+              >
+                Live Actions
+              </h3>
+              <span
+                className={`font-mono-num text-[11px] ${
+                  isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
+                }`}
+              >
+                <span className="lg:hidden">Tap · Jump</span>
+                <span className="hidden lg:inline">Hover · Jump</span>
+              </span>
+            </div>
 
-              {/* Clean action buttons with hover subtitle (no duplicate bottom strip) */}
+            {/* Centre the jump list in the spare height instead of leaving one
+                large empty gap above the recap and CTA. */}
+            <div className="mt-3 flex-1 lg:flex lg:flex-col lg:justify-center">
               <div
-                className="mt-3 space-y-1.5"
+                className="space-y-1.5"
                 onMouseLeave={() => setHoveredIdx(null)}
               >
                 {stage.chapters.map((chap, idx) => {
@@ -562,7 +544,7 @@ export function InteractiveDemo({
                       onMouseEnter={() => setHoveredIdx(idx)}
                       onFocus={() => setHoveredIdx(idx)}
                       onBlur={() => setHoveredIdx(null)}
-                      className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left ${
+                      className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left lg:py-2 ${
                         active
                           ? isDark
                             ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
@@ -620,17 +602,23 @@ export function InteractiveDemo({
 
             {onTrySandbox && (
               <div
-                className={`mt-5 space-y-3 border-t pt-4 ${
+                className={`mt-4 space-y-2.5 border-t pt-3 ${
                   isDark ? "border-white/12" : "border-[#DFDBD3]"
                 }`}
               >
-                <p
-                  className={`text-xs leading-relaxed ${
-                    isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
-                  }`}
-                >
-                  {stage.highlights.slice(0, 3).join(" · ")}
-                </p>
+                <ul className="space-y-1.5">
+                  {stage.highlights.slice(0, 3).map((feature) => (
+                    <li
+                      key={feature}
+                      className={`flex items-start gap-1.5 text-[10.5px] leading-snug ${
+                        isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
+                      }`}
+                    >
+                      <Check className="mt-px h-3 w-3 shrink-0 text-[#1E8A5C]" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
 
                 <button
                   type="button"
