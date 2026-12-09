@@ -207,42 +207,8 @@ export function PlatformWalkthroughModal({
           </button>
         </div>
 
-        {/* Clean Unobstructed 16:9 Screen Recording Player */}
+        {/* Clean Unobstructed 16:9 Screen Recording Player (Zero Top Header) */}
         <div className="bg-[#141112] text-white">
-          <div className="border-b border-white/10 bg-[#1B1718] px-4 py-2.5 sm:px-6">
-            <div className="grid grid-cols-4 gap-2" aria-label="4-layer walkthrough progress">
-              {WALKTHROUGH_LAYERS.map((item, idx) => {
-                const fill = idx < activeIdx ? 100 : idx === activeIdx ? layerProgress : 0;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => jumpToLayer(idx)}
-                    aria-label={`Jump to Layer ${item.num}: ${item.label}`}
-                    className="group py-0.5 text-left"
-                  >
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                      <div
-                        className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
-                        style={{ width: `${Math.min(100, Math.max(0, fill))}%` }}
-                      />
-                    </div>
-                    <div
-                      className={`mt-1.5 hidden items-center gap-1.5 text-[11px] sm:flex ${
-                        idx === activeIdx
-                          ? "font-semibold text-white"
-                          : "text-white/65 group-hover:text-white/90"
-                      }`}
-                    >
-                      <span className="font-mono-num text-[#F59626]">{item.num}</span>
-                      <span className="truncate">{item.label}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
             <video
               ref={videoRef}
@@ -259,10 +225,33 @@ export function PlatformWalkthroughModal({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#181415] px-4 py-3 sm:px-6">
-            <p className="max-w-[54ch] text-xs leading-relaxed text-[#E2DCD4]">
-              {layer.caption}
-            </p>
+          <div className="border-t border-white/10 bg-[#181415] px-4 py-3 sm:px-6">
+            <div className="mb-2.5 grid grid-cols-4 gap-2" aria-label="4-layer walkthrough progress">
+              {WALKTHROUGH_LAYERS.map((item, idx) => {
+                const fill = idx < activeIdx ? 100 : idx === activeIdx ? layerProgress : 0;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => jumpToLayer(idx)}
+                    aria-label={`Jump to Layer ${item.num}: ${item.label}`}
+                    className="group py-0.5 text-left"
+                  >
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                      <div
+                        className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
+                        style={{ width: `${Math.min(100, Math.max(0, fill))}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="max-w-[54ch] text-[13px] font-medium leading-snug text-[#F3EFEA]">
+                {layer.caption}
+              </p>
 
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -300,6 +289,7 @@ export function PlatformWalkthroughModal({
               <div className="font-mono-num ml-1 text-xs text-[#CFC8C0]">
                 00:{String(elapsedSec).padStart(2, "0")} / 00:{TOTAL_DURATION_SEC}
               </div>
+            </div>
             </div>
           </div>
         </div>

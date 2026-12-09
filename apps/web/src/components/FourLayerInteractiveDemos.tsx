@@ -3,12 +3,7 @@ import {
   ArrowRight,
   Maximize2,
   MousePointerClick,
-  Pause,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  Volume2,
-  VolumeX
+  ShieldCheck
 } from "lucide-react";
 import { CurrencyCode } from "../lib/api";
 
@@ -237,13 +232,6 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
   }
 ];
 
-function formatClock(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
-  const rem = s % 60;
-  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
-}
-
 export function FourLayerInteractiveDemos({
   activeLayer,
   onSelectLayer,
@@ -257,14 +245,11 @@ export function FourLayerInteractiveDemos({
   onEnlist: (planTier?: string, note?: string) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const lastSpokenRef = useRef<string>("");
 
-  const [playing, setPlaying] = useState(true);
-  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [, setPlaying] = useState(true);
+  const autoAdvance = true;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(12.3);
-  const [playbackRate, setPlaybackRate] = useState<1 | 1.25>(1);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
 
   const activeIdx = Math.max(0, LAYER_DEMOS.findIndex((l) => l.id === activeLayer));
   const layer = LAYER_DEMOS[activeIdx] || LAYER_DEMOS[0];
@@ -286,43 +271,12 @@ export function FourLayerInteractiveDemos({
     const v = videoRef.current;
     if (v) {
       v.currentTime = 0;
-      v.playbackRate = playbackRate;
       const p = v.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => setPlaying(false));
       }
     }
   }, [activeLayer]);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.playbackRate = playbackRate;
-  }, [playbackRate, activeLayer]);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (!voiceEnabled) {
-      window.speechSynthesis.cancel();
-      lastSpokenRef.current = "";
-      return;
-    }
-    const key = `${layer.id}-${chapterIdx}`;
-    if (lastSpokenRef.current === key) return;
-    lastSpokenRef.current = key;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(activeChapter.voiceOver);
-    utter.rate = 1.02;
-    window.speechSynthesis.speak(utter);
-  }, [voiceEnabled, layer.id, chapterIdx, activeChapter.voiceOver]);
-
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
 
   function togglePlay() {
     const v = videoRef.current;
@@ -336,16 +290,6 @@ export function FourLayerInteractiveDemos({
       v.pause();
       setPlaying(false);
     }
-  }
-
-  function restartRecording() {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = 0;
-    setCurrentTime(0);
-    const p = v.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
-    setPlaying(true);
   }
 
   function seekToChapter(sec: number) {
@@ -379,18 +323,21 @@ export function FourLayerInteractiveDemos({
   }
 
   const isDark = Boolean(layer.isDark);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const previewChapter =
+    hoveredIdx !== null ? layer.chapters[hoveredIdx] || activeChapter : activeChapter;
 
   return (
     <section id="platform" className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section">
       <div className="nc-container nc-gutter mx-auto max-w-[1360px]">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-[64ch]">
+          <div className="max-w-[60ch]">
             <p className="nc-eyebrow text-[#9E5700]">
               Manage · {layer.layerNum} · {layer.name}
             </p>
             <h1 className="font-display nc-h2 mt-2 text-balance text-[#141213]">{layer.heroTitle}</h1>
-            <p className="nc-body mt-2 max-w-[60ch] text-[#4B4644]">{layer.subtitle}</p>
+            <p className="nc-body mt-2 max-w-[56ch] text-[#4B4644]">{layer.subtitle}</p>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -469,7 +416,7 @@ export function FourLayerInteractiveDemos({
           })}
         </div>
 
-        {/* Clean Unslop Cinema Viewport + Timestamped Real-Action Inspector */}
+        {/* Clean Unobstructed Video Viewport + Bottom Subtitle & Control Deck + Hover-Only Live Actions */}
         <div
           className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 ${
             isDark
@@ -478,89 +425,21 @@ export function FourLayerInteractiveDemos({
           }`}
         >
           <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Left 8 Columns: Unobstructed 16:9 Real-App Screen Recording */}
-            <div className="flex flex-col bg-[#141112] lg:col-span-8">
-              {/* Minimal Browser Studio Header Bar (Never overlaps recorded app pixels) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1B1718] px-4 py-2.5 text-xs text-[#D8D2CA]">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">
-                    {layer.layerNum}
-                  </span>
-                  <span className="opacity-35" aria-hidden="true">/</span>
-                  <span className="truncate font-mono-num text-[11.5px] text-[#CFC8C0]">
-                    {layer.routeAddress}
-                  </span>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={togglePlay}
-                    aria-label={playing ? "Pause screen recording" : "Play screen recording"}
-                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#F59626] px-3 text-xs font-semibold text-[#141213] transition-colors hover:bg-[#FAAB42]"
-                  >
-                    {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{playing ? "Pause" : "Play"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setAutoAdvance((v) => !v)}
-                    aria-pressed={autoAdvance}
-                    aria-label={autoAdvance ? "Disable automatic next layer" : "Enable automatic next layer"}
-                    className={`inline-flex h-8 items-center whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
-                      autoAdvance
-                        ? "border-[#F59626]/70 bg-[#F59626]/15 text-[#F59626]"
-                        : "border-white/15 bg-white/5 text-[#CFC8C0] hover:border-white/35"
-                    }`}
-                  >
-                    <span>{autoAdvance ? "Auto-next" : "Loop clip"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={restartRecording}
-                    aria-label="Restart recording"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPlaybackRate((r) => (r === 1 ? 1.25 : 1))}
-                    aria-label="Toggle playback speed"
-                    className="font-mono-num inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-medium text-[#F3EFEA] transition-colors hover:border-white/35"
-                  >
-                    {playbackRate}x
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setVoiceEnabled((v) => !v)}
-                    aria-label={voiceEnabled ? "Mute voiceover" : "Enable voiceover"}
-                    className={`inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
-                      voiceEnabled
-                        ? "border-[#F59626] bg-[#F59626]/20 text-[#F59626]"
-                        : "border-white/15 bg-white/5 text-[#F3EFEA] hover:border-white/35"
-                    }`}
-                  >
-                    {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                    <span className="hidden sm:inline">{voiceEnabled ? "Voice guide on" : "Voice guide"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={openFullscreen}
-                    aria-label="Expand video fullscreen"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+            {/* Left 8 Columns: Video with Only Screen Resize in Header & Subtitle Below */}
+            <div className="flex flex-col bg-[#100D0E] lg:col-span-8">
+              {/* Video Header: Only screen resize */}
+              <div className="flex items-center justify-end border-b border-white/10 bg-[#161314] px-3.5 py-1.5">
+                <button
+                  type="button"
+                  onClick={openFullscreen}
+                  aria-label="Expand video fullscreen"
+                  title="Expand video fullscreen"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
               </div>
 
-              {/* Exact 16:9 Video Canvas — Zero overlays obscuring buttons or tables */}
               <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
                 <video
                   ref={videoRef}
@@ -586,156 +465,165 @@ export function FourLayerInteractiveDemos({
                 />
               </div>
 
-              {/* Crisp Interactive Seek Bar & Active Spoken Caption Below Video */}
-              <div className="border-t border-white/10 bg-[#181415] px-4 py-3 text-[#F3EFEA]">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={scrubProgressBar}
-                    aria-label="Seek recording timeline"
-                    className="group relative flex-1 py-1.5 text-left"
-                  >
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/18">
-                      <div
-                        className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
-                  </button>
-                  <span className="font-mono-num shrink-0 text-[11.5px] text-[#CFC8C0]">
-                    {formatClock(currentTime)} / {formatClock(duration)}
-                  </span>
-                </div>
+              {/* Subtitle Deck Below Video: Clean Scrubber & Subtitle */}
+              <div className="border-t border-white/10 bg-[#161314] px-4 pt-2.5 pb-3.5 text-[#F3EFEA]">
+                <button
+                  type="button"
+                  onClick={scrubProgressBar}
+                  aria-label="Seek recording timeline"
+                  className="group block w-full py-1 text-left"
+                >
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/18">
+                    <div
+                      className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </button>
 
-                <p className="mt-1 text-xs leading-relaxed text-[#E2DCD4]">
-                  <span className="font-semibold text-[#F59626]">{activeChapter.label}:</span>{" "}
-                  {activeChapter.detail}
+                {/* Subtitle: Clean concise 1-line caption */}
+                <p
+                  aria-live="polite"
+                  className="mt-2 truncate text-[13px] font-medium text-[#F5F1EC]"
+                >
+                  <span className="font-semibold text-[#F59626]">{activeChapter.label}</span>
+                  <span className="mx-2 text-white/35" aria-hidden="true">·</span>
+                  <span>{activeChapter.detail}</span>
                 </p>
               </div>
             </div>
 
-            {/* Right 4 Columns: Timestamped Real Actions + Verified Screen Features */}
+            {/* Right 4 Columns: Minimalist Action Names with Dynamic Hover Reveal (No Timestamps) */}
             <aside
               className={`flex flex-col justify-between border-t p-5 lg:col-span-4 lg:border-t-0 lg:border-l ${
                 isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
               }`}
             >
-              <div className="space-y-5">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <h2
-                      className={`font-display text-sm font-semibold ${
-                        isDark ? "text-white" : "text-[#141213]"
-                      }`}
-                    >
-                      Live Page Actions
-                    </h2>
-                    <span
-                      className={`font-mono-num text-[11px] ${
-                        isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
-                      }`}
-                    >
-                      Click to jump
-                    </span>
-                  </div>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2
+                    className={`font-display text-sm font-semibold ${
+                      isDark ? "text-white" : "text-[#141213]"
+                    }`}
+                  >
+                    Live Actions
+                  </h2>
+                  <span
+                    className={`font-mono-num text-[11px] ${
+                      isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
+                    }`}
+                  >
+                    Hover · Jump
+                  </span>
+                </div>
 
-                  <div className="mt-2.5 space-y-1.5">
-                    {layer.chapters.map((chap, idx) => {
-                      const active = idx === chapterIdx;
-                      return (
-                        <button
-                          key={chap.label}
-                          type="button"
-                          onClick={() => seekToChapter(chap.seekSec)}
-                          className={`nc-transition flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left ${
-                            active
-                              ? isDark
-                                ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
-                                : "border-[#F59626] bg-[#FFF6E8] text-[#141213]"
-                              : isDark
-                              ? "border-white/10 bg-white/[0.03] text-[#CFC8C0] hover:border-white/25 hover:text-white"
-                              : "border-[#E1DDD5] bg-white/80 text-[#4B4644] hover:border-[#CFC9BE] hover:text-[#141213]"
-                          }`}
-                        >
-                          <div className="flex min-w-0 items-start gap-2">
-                            <MousePointerClick
-                              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                                active
-                                  ? isDark
-                                    ? "text-[#F59626]"
-                                    : "text-[#9E5700]"
-                                  : isDark
-                                  ? "text-[#8E8780]"
-                                  : "text-[#7A7571]"
-                              }`}
-                            />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold leading-snug">{chap.label}</div>
-                              <div
-                                className={`mt-0.5 line-clamp-1 text-[11.5px] leading-snug ${
-                                  isDark ? "text-[#B5AEA7]" : "text-[#66605C]"
-                                }`}
-                              >
-                                {chap.detail}
-                              </div>
-                            </div>
-                          </div>
-                          <span
-                            className={`font-mono-num shrink-0 text-[11px] font-medium ${
+                {/* Light single-line action names without timestamps */}
+                <div
+                  className="mt-3 space-y-1.5"
+                  onMouseLeave={() => setHoveredIdx(null)}
+                >
+                  {layer.chapters.map((chap, idx) => {
+                    const active = idx === chapterIdx;
+                    return (
+                      <button
+                        key={chap.label}
+                        type="button"
+                        onClick={() => seekToChapter(chap.seekSec)}
+                        onMouseEnter={() => setHoveredIdx(idx)}
+                        onFocus={() => setHoveredIdx(idx)}
+                        onBlur={() => setHoveredIdx(null)}
+                        className={`nc-transition group relative flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 text-left ${
+                          active
+                            ? isDark
+                              ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
+                              : "border-[#F59626] bg-[#FFF6E8] text-[#141213]"
+                            : isDark
+                            ? "border-white/10 bg-white/[0.03] text-[#CFC8C0] hover:border-[#F59626]/45 hover:bg-white/[0.06] hover:text-white"
+                            : "border-[#E1DDD5] bg-white/85 text-[#4B4644] hover:border-[#F59626]/65 hover:bg-white hover:text-[#141213]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <MousePointerClick
+                            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
                               active
                                 ? isDark
                                   ? "text-[#F59626]"
                                   : "text-[#9E5700]"
                                 : isDark
-                                ? "text-[#8E8780]"
-                                : "text-[#7A7571]"
+                                ? "text-[#8E8780] group-hover:text-[#F59626]"
+                                : "text-[#7A7571] group-hover:text-[#9E5700]"
                             }`}
-                          >
-                            {formatClock(chap.seekSec)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          />
+                          <span className="truncate text-[13px] font-medium">{chap.label}</span>
+                        </span>
+
+                        <span
+                          className={`text-xs font-semibold transition-opacity duration-150 ${
+                            active
+                              ? isDark
+                                ? "text-[#F59626] opacity-100"
+                                : "text-[#9E5700] opacity-100"
+                              : "opacity-0 group-hover:opacity-60"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          →
+                        </span>
+
+                        {/* Dynamic floating hover preview */}
+                        <span
+                          role="tooltip"
+                          className={`pointer-events-none absolute right-3 -top-9 z-30 hidden max-w-[260px] truncate rounded-lg px-2.5 py-1 text-[11px] font-medium shadow-lg transition-all duration-150 lg:block ${
+                            hoveredIdx === idx
+                              ? "translate-y-0 opacity-100"
+                              : "translate-y-1 opacity-0"
+                          } ${
+                            isDark
+                              ? "border border-white/15 bg-[#262023] text-[#F3EFEA]"
+                              : "bg-[#141213] text-[#F8F5F0]"
+                          }`}
+                        >
+                          {chap.detail}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
+                {/* Dynamic Preview Strip: Updates seamlessly on hover without extra static bullet walls */}
                 <div
-                  className={`border-t pt-4 ${isDark ? "border-white/12" : "border-[#DFDBD3]"}`}
+                  className={`mt-3 rounded-xl px-3.5 py-2.5 text-xs leading-snug ${
+                    isDark ? "bg-white/[0.04] text-[#D8D2CA]" : "bg-[#EAE6DF]/75 text-[#4B4644]"
+                  }`}
                 >
-                  <h3
-                    className={`text-xs font-semibold ${
-                      isDark ? "text-[#E6E0D8]" : "text-[#141213]"
-                    }`}
+                  <span
+                    className={`font-semibold ${isDark ? "text-[#F59626]" : "text-[#9E5700]"}`}
                   >
-                    Key Highlights
-                  </h3>
-                  <ul
-                    className={`mt-2 space-y-1.5 text-xs leading-relaxed ${
-                      isDark ? "text-[#B5AEA7]" : "text-[#4B4644]"
-                    }`}
-                  >
-                    {layer.ocrFeatures.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59626]"
-                        />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                    {previewChapter.label}:
+                  </span>{" "}
+                  <span>{previewChapter.detail}</span>
                 </div>
               </div>
 
               <div
-                className={`mt-5 border-t pt-4 ${isDark ? "border-white/12" : "border-[#DFDBD3]"}`}
+                className={`mt-5 space-y-3 border-t pt-4 ${
+                  isDark ? "border-white/12" : "border-[#DFDBD3]"
+                }`}
               >
+                <p
+                  className={`text-xs leading-relaxed ${
+                    isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
+                  }`}
+                >
+                  {layer.ocrFeatures.slice(0, 3).join(" · ")}
+                </p>
+
                 <button
                   type="button"
                   onClick={onTrySandbox}
                   className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-xs font-semibold text-[#141213]"
                 >
-                  <span>Try {layer.name} in Live Sandbox</span>
+                  <span>Try {layer.name} Free</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
