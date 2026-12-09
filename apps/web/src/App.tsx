@@ -187,7 +187,7 @@ export function App() {
               onNavigate={navigate}
             />
           )}
-          {page === "cmp" && <CmpCockpitPage currency={currency} onNavigate={navigate} onToast={toast} />}
+          {page === "cmp" && <CmpCockpitPage user={user} currency={currency} onNavigate={navigate} onToast={toast} />}
           {page === "connectors" && <ConnectorsPage onToast={toast} />}
           {page === "store" && <StoreAdminPage user={user} currency={currency} dismissed={dismissed} onDismiss={dismissHelp} onToast={toast} />}
           {page === "billing" && (

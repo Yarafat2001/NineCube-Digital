@@ -1,9 +1,205 @@
-import React, { useMemo, useState } from "react";
-import { ArrowRight, Check, CheckCircle2, Eye } from "lucide-react";
-import { ACTIVE_CURRENCIES } from "../lib/api";
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, Eye } from "lucide-react";
 import { CatalogModule } from "../lib/solutionsCatalog";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { ModuleServicePreviewModal } from "../components/CatalogModals";
+
+const SOLUTION_VISUAL_MAP: Record<
+  string,
+  { image: string; alt: string; kicker: string; headline: string }
+> = {
+  store: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian corporate e-commerce team collaborating on online store launch",
+    kicker: "Online Selling · Webstore & Checkout",
+    headline: "Sell online seamlessly with bKash, Nagad & cards."
+  },
+  website: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian business leaders reviewing corporate web presence in sunlit office",
+    kicker: "Online Selling · Brand Presence",
+    headline: "Build immediate buyer trust with a fast company website."
+  },
+  inventory: {
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "South Asian warehouse specialist scanning parcel inventory",
+    kicker: "Stock Control · Warehouse Accuracy",
+    headline: "Know real shelf counts before you oversell."
+  },
+  orders: {
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "South Asian fulfillment center staff preparing courier shipments",
+    kicker: "Fulfillment · Courier & Dispatch",
+    headline: "Send orders to Steadfast or DHL in one click."
+  },
+  crm: {
+    image: "/images/sa-corp-trade.jpg",
+    alt: "South Asian trade executives reviewing buyer accounts in showroom",
+    kicker: "Customer Retention · Buyer Directory",
+    headline: "Turn one-time shoppers into repeat wholesale and retail buyers."
+  },
+  businesscore: {
+    image: "/images/sa-corp-trade.jpg",
+    alt: "South Asian department managers aligning production and team schedules",
+    kicker: "Operations · 7-Department Alignment",
+    headline: "Give every team clear targets, budgets, and permissions."
+  },
+  support: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian customer care team resolving order inquiries",
+    kicker: "Customer Care · Order-Linked Help Desk",
+    headline: "Resolve delivery and return questions in half the time."
+  },
+  reports: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian managing director reviewing company performance in boardroom",
+    kicker: "Leadership · Executive Clarity",
+    headline: "See daily profit and courier bank payouts in plain numbers."
+  },
+  strategy: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian leadership team planning 90-day business growth",
+    kicker: "Advisory · 90-Day Rollout",
+    headline: "A practical quarterly plan shaped around your margins."
+  },
+  brand: {
+    image: "/images/sa-corp-trade.jpg",
+    alt: "South Asian brand directors inspecting fabric and packaging standards",
+    kicker: "Brand & Creative · Identity",
+    headline: "Look established across web, packaging, and wholesale decks."
+  },
+  catalogue: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian merchandising team organizing digital product catalog",
+    kicker: "Merchandising · Product Catalog",
+    headline: "Clean product photos and item details ready to sell."
+  },
+  marketing: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian digital growth team reviewing campaign performance",
+    kicker: "Growth · Performance Campaigns",
+    headline: "Reach high-intent local buyers across Meta and Google."
+  },
+  social: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian marketing specialists planning monthly content",
+    kicker: "Growth · Consistent Presence",
+    headline: "Stay visible with steady, high-trust social content."
+  },
+  seo: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian web team optimizing organic search visibility",
+    kicker: "Growth · Search Visibility",
+    headline: "Help regional and B2B buyers find your products on Google."
+  },
+  marketplace: {
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "South Asian e-commerce fulfillment operations",
+    kicker: "Channels · Multi-Marketplace",
+    headline: "Expand onto regional marketplaces without duplicate data entry."
+  },
+  integration: {
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "South Asian operations team connecting payments and couriers",
+    kicker: "Connectivity · Gateways & Couriers",
+    headline: "Connect bKash, SSLCommerz, Stripe & Steadfast without hassle."
+  },
+  software: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian corporate team reviewing custom software workflow",
+    kicker: "Custom Engineering · Tailored Rules",
+    headline: "Internal portals and automations built for how your team works."
+  },
+  erp: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian corporate executives aligning ERP operations",
+    kicker: "Connectivity · ERP & POS Bridge",
+    headline: "Keep your existing POS or accounting software in sync."
+  },
+  training: {
+    image: "/images/sa-corp-trade.jpg",
+    alt: "South Asian team leads conducting practical staff workshop",
+    kicker: "Enablement · Team Workshops",
+    headline: "Practical role-by-role training so staff adopt the system fast."
+  },
+  consulting: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian senior advisors reviewing operational workflows",
+    kicker: "Advisory · Process Efficiency",
+    headline: "Spot delivery leaks and tighten daily operating workflows."
+  },
+  customweb: {
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "South Asian design and engineering team reviewing flagship storefront",
+    kicker: "Custom Engineering · Flagship Web",
+    headline: "Bespoke storefronts engineered around your brand experience."
+  },
+  accountingpro: {
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian finance leadership reviewing reconciled financial books",
+    kicker: "Finance · Managed Accounting",
+    headline: "Organized ledgers, VAT schedules, and bank reconciliation."
+  }
+};
+
+const SAAS_SOLUTION_TABS = [
+  { id: "all", label: "All Solutions" },
+  { id: "sell", label: "Selling Online" },
+  { id: "stock", label: "Stock Control" },
+  { id: "team", label: "Team Management" },
+  { id: "customers", label: "Customer Care" },
+  { id: "money", label: "Profit & Oversight" }
+] as const;
+
+const SERVICE_SOLUTION_TABS = [
+  { id: "all", label: "All Services" },
+  { id: "sell", label: "Store & Channels" },
+  { id: "grow", label: "Brand & Growth" },
+  { id: "team", label: "Systems & Training" },
+  { id: "money", label: "Finance & Books" }
+] as const;
+
+const INDUSTRY_SPOTLIGHTS = [
+  {
+    sector: "Apparel & Export Houses",
+    title: "Buyer & Export Order Portal",
+    summary:
+      "Replace scattered buyer spreadsheets with organized size charts, pro-forma invoices, and sample dispatch tracking.",
+    image: "/images/sa-corp-trade.jpg",
+    alt: "South Asian textile and apparel executives inspecting fabric swatches in modern showroom"
+  },
+  {
+    sector: "Multi-Branch Retail",
+    title: "Branch Stock & Cash Control",
+    summary:
+      "Connect showrooms and warehouses under one live inventory log with simple daily store cash reconciliation.",
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "South Asian warehouse specialist organizing cartons in modern distribution hub"
+  },
+  {
+    sector: "Wholesale & Distribution",
+    title: "Distributor Dispatch & Payouts",
+    summary:
+      "Automate courier booking and keep distributor invoices, delivered parcels, and bank deposits matched cleanly.",
+    image: "/images/sa-corp-executive.jpg",
+    alt: "South Asian corporate executives reviewing distribution operations in boardroom"
+  }
+] as const;
+
+const ROLLOUT_STEPS = [
+  {
+    step: "01. Understand your workflow",
+    detail: "We map how orders, stock, and cash currently move across your team."
+  },
+  {
+    step: "02. Configure & connect",
+    detail: "Set up your storefront, payment gateways, courier booking, and team permissions."
+  },
+  {
+    step: "03. Train & hand over",
+    detail: "Practical sessions for sales, warehouse, and finance so everyone starts confident."
+  }
+] as const;
 
 export function PublicSolutionsRoute({
   onNavigatePlans,
@@ -14,274 +210,410 @@ export function PublicSolutionsRoute({
   onTrySandbox: () => void;
   onEnlist: (planTier?: string, note?: string) => void;
 }) {
-  const {
-    saasModules,
-    scopedServices,
-    customPillars,
-    sampleProducts,
-    copy,
-    currency,
-    setCurrency,
-    catalogTab,
-    setCatalogTab,
-    getModuleOrServicePrice
-  } = useServiceConfiguration();
+  const { saasModules, scopedServices, catalogTab, setCatalogTab } = useServiceConfiguration();
 
   const [catFilter, setCatFilter] = useState<string>("all");
+  const [selectedItemId, setSelectedItemId] = useState<string>("");
   const [previewItem, setPreviewItem] = useState<CatalogModule | null>(null);
+  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
 
   const currentItems = catalogTab === "saas" ? saasModules : scopedServices;
-
-  const categories = useMemo(() => {
-    const base = catalogTab === "saas" ? copy.solutions.saasCategories : copy.solutions.serviceCategories;
-    const totalCount = currentItems.length;
-    return base.map((c) =>
-      c.id === "all" ? { id: c.id, label: `${c.label} (${totalCount})` } : c
-    );
-  }, [catalogTab, copy.solutions.saasCategories, copy.solutions.serviceCategories, currentItems.length]);
+  const tabs = catalogTab === "saas" ? SAAS_SOLUTION_TABS : SERVICE_SOLUTION_TABS;
 
   const filteredItems = useMemo(() => {
     if (catFilter === "all") return currentItems;
     return currentItems.filter((item) => item.cat === catFilter);
   }, [currentItems, catFilter]);
 
+  useEffect(() => {
+    if (!filteredItems.some((it) => it.id === selectedItemId)) {
+      setSelectedItemId(filteredItems[0]?.id || "");
+    }
+  }, [filteredItems, selectedItemId]);
+
+  const activeItem = useMemo(() => {
+    return (
+      filteredItems.find((it) => it.id === selectedItemId) ||
+      filteredItems[0] ||
+      currentItems[0] ||
+      null
+    );
+  }, [filteredItems, selectedItemId, currentItems]);
+
+  const activeVisual = activeItem
+    ? SOLUTION_VISUAL_MAP[activeItem.id] || {
+        image: "/images/sa-corp-commerce.jpg",
+        alt: activeItem.name,
+        kicker: activeItem.type || activeItem.model || "Business Solution",
+        headline: activeItem.name
+      }
+    : null;
+
   return (
     <>
-      <section id="solutions" className="border-t border-[#CFC9BE] bg-[#F4F2ED] nc-section">
+      <section id="solutions" className="border-t border-[#CFC9BE] bg-[#F7F5F0] py-12 lg:py-16">
         <div className="nc-container nc-gutter">
-          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+          {/* Clean Editorial Page Header — No Dashboard Counts or Currency Toggles */}
+          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-[58ch]">
-              <p className="nc-eyebrow text-[#9E5700]">{copy.solutions.eyebrow}</p>
-              <h1 className="font-display nc-h2 mt-2 text-[#141213]">
-                {copy.solutions.headlineTemplate(saasModules.length, scopedServices.length)}
+              <p className="nc-eyebrow text-[#9E5700]">NineCube Solutions</p>
+              <h1 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">
+                Practical software and hands-on setup for growing businesses.
               </h1>
-              <p className="nc-body mt-2 text-[#504C4A]">
-                {copy.solutions.subtitle}
+              <p className="nc-lead mt-2.5 text-[#504C4A]">
+                Pick a solution area to see how it simplifies daily selling, warehouse stock, team work, and owner visibility.
               </p>
             </div>
 
-            <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
-              <div className="nc-neu-inset inline-flex w-full rounded-xl p-1 sm:w-auto" role="tablist" aria-label="Catalog view">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={catalogTab === "saas"}
-                  onClick={() => {
-                    setCatalogTab("saas");
-                    setCatFilter("all");
-                  }}
-                  className={`nc-text-xs min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 font-semibold transition-all sm:flex-initial ${
-                    catalogTab === "saas" ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
-                  }`}
-                >
-                  {copy.solutions.modulesTabLabel(saasModules.length)}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={catalogTab === "custom"}
-                  onClick={() => {
-                    setCatalogTab("custom");
-                    setCatFilter("all");
-                  }}
-                  className={`nc-text-xs min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 font-semibold transition-all sm:flex-initial ${
-                    catalogTab === "custom" ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
-                  }`}
-                >
-                  {copy.solutions.servicesTabLabel(scopedServices.length)}
-                </button>
-              </div>
-
-              <div className="nc-neu-inset inline-flex rounded-xl p-1" role="group" aria-label="Catalog currency">
-                {ACTIVE_CURRENCIES.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setCurrency(code)}
-                    className={`font-mono-num nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3 font-semibold transition-all ${
-                      currency === code ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
-                    }`}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
+            {/* Simple 2-Mode Segmented Switcher */}
+            <div
+              className="nc-neu-inset inline-flex shrink-0 rounded-xl p-1"
+              role="tablist"
+              aria-label="Solution focus"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={catalogTab === "saas"}
+                onClick={() => {
+                  setCatalogTab("saas");
+                  setCatFilter("all");
+                }}
+                className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
+                  catalogTab === "saas"
+                    ? "bg-white text-[#141213] shadow-sm"
+                    : "text-[#554F4C] hover:text-[#141213]"
+                }`}
+              >
+                Business Software
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={catalogTab === "custom"}
+                onClick={() => {
+                  setCatalogTab("custom");
+                  setCatFilter("all");
+                }}
+                className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
+                  catalogTab === "custom"
+                    ? "bg-white text-[#141213] shadow-sm"
+                    : "text-[#554F4C] hover:text-[#141213]"
+                }`}
+              >
+                Hands-On Enablement
+              </button>
             </div>
           </div>
 
-          {/* Category Filter Bar */}
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCatFilter(c.id)}
-                className={`nc-transition nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-medium ${
-                  catFilter === c.id
-                    ? "bg-[#141213] text-[#F8F5F0]"
-                    : "border border-[#CFC9BE] bg-[#EAE6DF] text-[#504C4A] hover:text-[#141213]"
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
+          {/* Clean Underline Filter Bar */}
+          <div
+            className="nc-no-scrollbar -mx-4 mt-8 flex items-center gap-2 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
+            role="tablist"
+            aria-label="Filter solutions by business area"
+          >
+            {tabs.map((tab) => {
+              const selected = catFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setCatFilter(tab.id)}
+                  className={`nc-transition shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium ${
+                    selected
+                      ? "border-[#9A5200] font-semibold text-[#141213]"
+                      : "border-transparent text-[#66605C] hover:text-[#141213]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Cards Grid */}
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredItems.map((item) => (
-              <article
-                key={item.id}
-                className="nc-neu-card nc-neu-card-hover nc-card-pad flex flex-col justify-between rounded-2xl"
-              >
-                <div>
-                  <div className="nc-text-xs flex items-center justify-between gap-2 text-[#6E6966]">
-                    <span className="font-medium">{item.type || item.model}</span>
-                    <span>
-                      {catalogTab === "saas" ? copy.solutions.saasBadge : copy.solutions.serviceBadge}
-                    </span>
-                  </div>
-                  <h2 className="font-display nc-card-title mt-2 text-[#141213]">
-                    {item.name}
-                  </h2>
-                  <p className="nc-text-sm mt-2 leading-relaxed text-[#504C4A]">
-                    {item.desc}
-                  </p>
-                </div>
-
-                <div className="mt-5 border-t border-[#E0DCD4] pt-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-num nc-text-sm font-semibold text-[#141213]">
-                      {getModuleOrServicePrice(item, catalogTab, currency)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewItem(item)}
-                      className="nc-text-xs inline-flex items-center gap-1 whitespace-nowrap font-semibold text-[#9E5700] hover:underline"
+          {/* Clean Two-Column Website Explorer — Zero Pricing, Zero Scroll-Box Chrome */}
+          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start xl:gap-10">
+            {/* Left Selector List */}
+            <div className="lg:col-span-5" role="tablist" aria-orientation="vertical">
+              <div className="divide-y divide-[#E4DFD6]">
+                {filteredItems.map((item) => {
+                  const isSelected = item.id === activeItem?.id;
+                  return (
+                    <div
+                      key={item.id}
+                      role="tab"
+                      aria-selected={isSelected}
+                      tabIndex={0}
+                      onClick={() => setSelectedItemId(item.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedItemId(item.id);
+                        }
+                      }}
+                      className={`nc-transition cursor-pointer rounded-2xl px-4 py-3.5 text-left ${
+                        isSelected ? "my-1.5 bg-white shadow-sm" : "hover:bg-white/50"
+                      }`}
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>{copy.solutions.previewCtaLabel}</span>
-                    </button>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="font-display text-base font-semibold text-[#141213]">
+                          {item.name}
+                        </span>
+                        <span className="shrink-0 text-xs text-[#7A7571]">
+                          {item.type || item.model}
+                        </span>
+                      </div>
+
+                      {isSelected && (
+                        <div className="animate-fadeIn mt-2">
+                          <p className="text-sm leading-relaxed text-[#504C4A]">
+                            {item.desc}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPreviewItem(item);
+                            }}
+                            className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A5200] hover:underline"
+                          >
+                            <span>See interactive walkthrough</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right Story Stage */}
+            <div className="lg:col-span-7">
+              {activeItem && activeVisual && (
+                <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1C1819]">
+                    {!failedImgs[activeVisual.image] ? (
+                      <img
+                        key={activeVisual.image + activeItem.id}
+                        src={activeVisual.image}
+                        alt={activeVisual.alt}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedImgs((prev) => ({ ...prev, [activeVisual.image]: true }))
+                        }
+                        className="h-full w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1F1B1C] to-[#3B2E22] p-8 text-white">
+                        <span className="font-display text-xl font-semibold">{activeItem.name}</span>
+                      </div>
+                    )}
+
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120F10]/90 via-[#120F10]/25 to-transparent" />
+
+                    <div className="absolute inset-x-5 bottom-5 sm:inset-x-7 sm:bottom-6">
+                      <p className="text-xs font-medium tracking-wide text-[#F7B963]">
+                        {activeVisual.kicker}
+                      </p>
+                      <h2 className="font-display mt-1 max-w-[30ch] text-xl font-semibold leading-snug text-white sm:text-2xl [text-wrap:balance]">
+                        {activeVisual.headline}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-8">
+                    <p className="text-sm leading-relaxed text-[#504C4A] sm:text-[15px]">
+                      {activeItem.desc}
+                    </p>
+
+                    {activeItem.who && (
+                      <p className="mt-2.5 text-xs text-[#6E6966]">
+                        <span className="font-semibold text-[#141213]">Best suited for: </span>
+                        {activeItem.who}
+                      </p>
+                    )}
+
+                    {activeItem.features && activeItem.features.length > 0 && (
+                      <ul className="mt-5 space-y-2.5 border-t border-[#ECE7DF] pt-5">
+                        {activeItem.features.slice(0, 3).map((feat) => (
+                          <li key={feat} className="flex items-start gap-2.5 text-sm text-[#1D1A1B]">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#197A50]" strokeWidth={2.25} />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#ECE7DF] pt-6">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewItem(activeItem)}
+                        className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-[#141213]"
+                      >
+                        <Eye className="h-4 w-4" />
+                        <span>Preview live walkthrough</span>
+                      </button>
+
+                      {catalogTab === "saas" ? (
+                        <button
+                          type="button"
+                          onClick={onTrySandbox}
+                          className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-medium text-[#141213]"
+                        >
+                          <span>Start free trial</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onEnlist("Custom Enablement", `Requesting setup for ${activeItem.name}`)
+                          }
+                          className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-medium text-[#141213]"
+                        >
+                          <span>Enlist your business</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={onNavigatePlans}
+                        className="nc-transition ml-auto whitespace-nowrap text-xs font-semibold text-[#66605C] hover:text-[#141213]"
+                      >
+                        See plans &amp; bundles →
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </article>
-            ))}
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Custom Software Solutions */}
-      <section id="custom-solutions" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
+      {/* Industry Solutions & Custom Builds — Clean Visual Cards, Zero Text Walls */}
+      <section id="custom-solutions" className="border-t border-[#CFC9BE] bg-[#ECE8E0] py-14 lg:py-20">
         <div className="nc-container nc-gutter">
           <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-            <div className="max-w-[58ch]">
-              <p className="nc-eyebrow text-[#9E5700]">{copy.solutions.customEyebrow}</p>
-              <h2 className="font-display nc-h2 mt-2 text-[#141213]">
-                {copy.solutions.customTitle}
+            <div className="max-w-[54ch]">
+              <p className="nc-eyebrow text-[#9E5700]">Industry Blueprints &amp; Custom Builds</p>
+              <h2 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">
+                Tailored around how your sector works.
               </h2>
               <p className="nc-body mt-2 text-[#504C4A]">
-                {copy.solutions.customSubtitle}
+                When off-the-shelf setups need custom approval flows, branch rules, or buyer portals, we configure NineCube to match.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => onEnlist("Enterprise", "Requesting custom software consultancy and scoping.")}
-              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213]"
+              onClick={() => onEnlist("Enterprise", "Requesting a tailored workflow walkthrough.")}
+              className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-[#141213]"
             >
-              <span>{copy.solutions.customEnlistCta}</span>
+              <span>Request a custom walkthrough</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {customPillars.map((pillar) => (
-              <article key={pillar.stepNum} className="nc-neu-card nc-card-pad rounded-2xl">
-                <div className="nc-text-xs font-semibold text-[#9E5700]">{pillar.label}</div>
-                <h3 className="font-display nc-card-title mt-2 text-[#141213]">
-                  {pillar.title}
-                </h3>
-                <ul className="nc-text-sm mt-4 space-y-2.5 text-[#504C4A]">
-                  {pillar.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
+          {/* 3 Clean Visual Industry Cards */}
+          <div className="mt-9 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {INDUSTRY_SPOTLIGHTS.map((card) => (
+              <article
+                key={card.title}
+                className="flex flex-col overflow-hidden rounded-2xl border border-[#D8D2C8] bg-white shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="aspect-[16/10] w-full overflow-hidden bg-[#1D191A]">
+                  {!failedImgs[card.image] ? (
+                    <img
+                      src={card.image}
+                      alt={card.alt}
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedImgs((prev) => ({ ...prev, [card.image]: true }))}
+                      className="h-full w-full object-cover object-center"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-[#2A2425] text-sm font-medium text-white">
+                      {card.sector}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                  <div>
+                    <div className="text-xs font-medium text-[#9A5200]">{card.sector}</div>
+                    <h3 className="font-display mt-1.5 text-lg font-semibold text-[#141213]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#504C4A]">{card.summary}</p>
+                  </div>
+
+                  <div className="mt-5 border-t border-[#EEEAE2] pt-3.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onEnlist("Enterprise", `Interested in ${card.title} for our team.`)
+                      }
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141213] hover:text-[#9A5200]"
+                    >
+                      <span>Discuss this setup</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
               </article>
             ))}
           </div>
 
-          <div className="mt-8">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display nc-card-title text-[#141213]">
-                {copy.solutions.sampleShowcaseTitle}
-              </h3>
-              <span className="nc-text-xs text-[#6E6966]">
-                {copy.solutions.sampleShowcaseCaption}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              {sampleProducts.map((prod) => (
-                <article
-                  key={prod.title}
-                  className="nc-neu-card nc-card-pad flex flex-col justify-between rounded-2xl border border-[#DFDBD3] bg-[#F4F2ED]"
-                >
-                  <div>
-                    <div className="nc-text-xs font-medium text-[#9E5700]">{prod.sector}</div>
-                    <h4 className="font-display nc-card-title mt-2 text-[#141213]">{prod.title}</h4>
-                    <p className="nc-text-sm mt-2 leading-relaxed text-[#504C4A]">{prod.outcome}</p>
-                    <ul className="nc-text-xs mt-4 space-y-2 border-t border-[#E0DCD4] pt-3.5 text-[#2A2627]">
-                      {prod.deliverables.map((d) => (
-                        <li key={d} className="flex items-start gap-2">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E8A5C]" />
-                          <span>{d}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-5 border-t border-[#E0DCD4] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => onEnlist("Enterprise", `Requesting details on sample architecture: ${prod.title}.`)}
-                      className="nc-text-xs inline-flex items-center gap-1.5 font-semibold text-[#141213] hover:text-[#9E5700]"
-                    >
-                      <span>{copy.solutions.sampleRequestCta}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+          {/* Clean 3-Step Rollout Strip */}
+          <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[#D3CDC2] pt-8 md:grid-cols-3">
+            {ROLLOUT_STEPS.map((item) => (
+              <div key={item.step}>
+                <h3 className="font-display text-sm font-semibold text-[#141213]">{item.step}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#504C4A]">{item.detail}</p>
+              </div>
+            ))}
           </div>
 
-          {/* Bridge CTA to Plans Route */}
-          <div className="nc-neu-card mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
+          {/* Quiet Conversion Strip — Zero Pricing Amounts */}
+          <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#D8D2C8] bg-white p-6 shadow-sm sm:flex-row sm:items-center">
             <div>
-              <div className="nc-eyebrow text-[#9E5700]">{copy.solutions.nextStepEyebrow}</div>
-              <h3 className="font-display nc-card-title mt-1 text-[#141213]">
-                {copy.solutions.nextStepTitle}
+              <p className="nc-eyebrow text-[#9E5700]">Next Step</p>
+              <h3 className="font-display mt-1 text-lg font-semibold text-[#141213]">
+                Not sure which combination fits your business?
               </h3>
-              <p className="nc-text-sm mt-1 text-[#504C4A]">
-                {copy.solutions.nextStepSubtitle}
+              <p className="mt-1 text-sm text-[#504C4A]">
+                Try our free interactive workspace or use the Business Fit Selector on the Plans page.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onNavigatePlans}
-              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213]"
-            >
-              <span>{copy.solutions.nextStepCta}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onTrySandbox}
+                className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-medium text-[#141213]"
+              >
+                <span>Start free trial</span>
+              </button>
+              <button
+                type="button"
+                onClick={onNavigatePlans}
+                className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-[#141213]"
+              >
+                <span>Compare plans</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       <ModuleServicePreviewModal
         item={previewItem}
+        showPricing={false}
         onClose={() => setPreviewItem(null)}
         onTrySandbox={onTrySandbox}
         onEnlist={onEnlist}

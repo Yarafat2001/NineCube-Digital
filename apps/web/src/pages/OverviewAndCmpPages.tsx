@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   Compass,
   Link2,
+  PackagePlus,
   Plug,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Unplug
@@ -233,23 +235,23 @@ export function HomePage({
           <KpiCardsSkeleton count={4} />
         ) : (
           <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
-            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+            <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "0ms" }}>
               <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Consolidated revenue" : "Settled invoices"}</div>
               <div className="nc-kpi-value mt-1.5">
                 {formatMoney(cmp ? cmp.kpis.revenueMinor : paidTotal, currency)}
               </div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+            <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "80ms" }}>
               <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Net profit" : "Outstanding invoices"}</div>
               <div className="nc-kpi-value mt-1.5">
                 {formatMoney(cmp ? cmp.kpis.netProfitMinor : outstanding, currency)}
               </div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+            <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "160ms" }}>
               <div className="nc-text-xs text-[#66605C]">Total orders</div>
               <div className="nc-kpi-value mt-1.5">{cmp ? cmp.kpis.ordersCount : orders.length}</div>
             </div>
-            <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl">
+            <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "240ms" }}>
               <div className="nc-text-xs text-[#66605C]">{user.role === "Owner" ? "Net margin" : "Role scope"}</div>
               <div className="nc-kpi-value mt-1.5">
                 {cmp ? `${cmp.kpis.netMarginPct.toFixed(1)}%` : user.role}
@@ -284,10 +286,12 @@ export function HomePage({
 
 // ---------- LAYER 4 DARK CMP EXECUTIVE COCKPIT (Owner / MD Only) ----------
 export function CmpCockpitPage({
+  user,
   currency,
   onNavigate,
   onToast
 }: {
+  user?: AuthUser;
   currency: CurrencyCode;
   onNavigate: (page: string) => void;
   onToast: (msg: string) => void;
@@ -297,6 +301,40 @@ export function CmpCockpitPage({
   const [err, setErr] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [directive, setDirective] = useState({ departmentId: "operations", title: "", directive: "", priority: "High", dueDate: "2026-12-15" });
+
+  // Quick-Action Toolbar State: Fast Inventory Restock & Merchant Status Check
+  const [products, setProducts] = useState<any[]>(() => getCachedData<{ products?: any[] }>("/api/store/products")?.products || []);
+  const [clubInfo, setClubInfo] = useState<any>(() => getCachedData<any>("/api/club"));
+  const [connectors, setConnectors] = useState<any[]>(() => getCachedData<{ connectors?: any[] }>("/api/connectors")?.connectors || []);
+  const [storeStatus, setStoreStatus] = useState<string>(user?.storeStatus || "Live");
+  const [restockOpen, setRestockOpen] = useState(false);
+  const [restockForm, setRestockForm] = useState({ productId: "", deltaQty: 10, reason: "restock" });
+  const [restockBusy, setRestockBusy] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [statusChecking, setStatusChecking] = useState(false);
+
+  const loadToolbarData = (force = false) => {
+    cachedApi<{ products?: any[] }>("/api/store/products", {
+      force,
+      onUpdate: (r) => setProducts(r.products || [])
+    })
+      .then((r) => setProducts(r.products || []))
+      .catch(() => {});
+
+    cachedApi<any>("/api/club", {
+      force,
+      onUpdate: (r) => setClubInfo(r)
+    })
+      .then((r) => setClubInfo(r))
+      .catch(() => {});
+
+    cachedApi<{ connectors?: any[] }>("/api/connectors", {
+      force,
+      onUpdate: (r) => setConnectors(r.connectors || [])
+    })
+      .then((r) => setConnectors(r.connectors || []))
+      .catch(() => {});
+  };
 
   const load = (force = false) => {
     setRefreshing(true);
@@ -310,6 +348,7 @@ export function CmpCockpitPage({
       .then((res) => { setData(res); setErr(null); })
       .catch((e) => setErr(e.message))
       .finally(() => setRefreshing(false));
+    loadToolbarData(force);
   };
 
   useEffect(() => {
@@ -323,6 +362,103 @@ export function CmpCockpitPage({
     window.addEventListener("nc:domain-event", onDomainEvent);
     return () => window.removeEventListener("nc:domain-event", onDomainEvent);
   }, []);
+
+  useEffect(() => {
+    if (user?.storeStatus) setStoreStatus(user.storeStatus);
+  }, [user?.storeStatus]);
+
+  const lowStockProducts = products.filter((p) => Number(p.stock_qty) <= Number(p.reorder_point));
+  const sortedProducts = [...products].sort((a, b) => Number(a.stock_qty) - Number(b.stock_qty));
+
+  function openQuickRestock(preselectId?: string) {
+    const defaultId = preselectId || lowStockProducts[0]?.id || sortedProducts[0]?.id || "";
+    setRestockForm({ productId: defaultId, deltaQty: 10, reason: "restock" });
+    setRestockOpen(true);
+    if (!products.length) loadToolbarData(true);
+  }
+
+  async function submitQuickRestock(e?: React.FormEvent, overrideProductId?: string, overrideQty?: number) {
+    if (e) e.preventDefault();
+    const targetId = overrideProductId || restockForm.productId;
+    const qty = Number(overrideQty ?? restockForm.deltaQty);
+    if (!targetId || !Number.isFinite(qty) || qty === 0) {
+      onToast("Select a product and enter a valid restock quantity.");
+      return;
+    }
+    setRestockBusy(true);
+    try {
+      const res = await api<{ ok: boolean; stockQty: number }>(`/api/store/products/${encodeURIComponent(targetId)}/adjust`, {
+        method: "POST",
+        body: JSON.stringify({ deltaQty: qty, reason: restockForm.reason || "restock" })
+      });
+      const targetProd = products.find((p) => p.id === targetId);
+      onToast(`Restocked ${targetProd ? targetProd.sku : "product"} — new balance: ${res.stockQty} units.`);
+      setRestockOpen(false);
+      load(true);
+    } catch (err: any) {
+      onToast(err.message || "Could not restock SKU.");
+    } finally {
+      setRestockBusy(false);
+    }
+  }
+
+  async function runMerchantStatusCheck() {
+    setStatusChecking(true);
+    try {
+      const [meRes, clubRes, connRes, prodRes] = await Promise.all([
+        api<{ user: AuthUser }>("/api/auth/me").catch(() => null),
+        api<any>("/api/club").catch(() => null),
+        api<{ connectors?: any[] }>("/api/connectors").catch(() => null),
+        api<{ products?: any[] }>("/api/store/products").catch(() => null)
+      ]);
+      if (meRes?.user?.storeStatus) setStoreStatus(meRes.user.storeStatus);
+      if (clubRes) setClubInfo(clubRes);
+      if (connRes?.connectors) setConnectors(connRes.connectors);
+      if (prodRes?.products) setProducts(prodRes.products);
+      onToast("Merchant status check refreshed cleanly.");
+    } finally {
+      setStatusChecking(false);
+    }
+  }
+
+  async function updateMerchantStoreStatus(nextStatus: "Draft" | "Ready for review" | "Live") {
+    setStatusChecking(true);
+    try {
+      await api("/api/store/settings", {
+        method: "PATCH",
+        body: JSON.stringify({
+          businessName: user?.businessName || "Dhaka Thread & Co.",
+          storeStatus: nextStatus,
+          defaultCurrency: currency === "USD" ? "USD" : "BDT"
+        })
+      });
+      setStoreStatus(nextStatus);
+      onToast(`Storefront status updated to ${nextStatus}.`);
+      load(true);
+    } catch (err: any) {
+      onToast(err.message || "Could not update storefront status.");
+    } finally {
+      setStatusChecking(false);
+    }
+  }
+
+  async function verifyClubMemberNow() {
+    setStatusChecking(true);
+    try {
+      const res = await api<any>("/api/club/verify", { method: "POST", body: JSON.stringify({}) });
+      if (res?.application) {
+        setClubInfo((prev: any) => ({ ...(prev || {}), application: res.application }));
+        onToast("Merchant Club verification completed.");
+      } else {
+        onToast(res?.error || "Submit a Merchant Club application first.");
+      }
+      load(true);
+    } catch (err: any) {
+      onToast(err.message || "Verification check failed.");
+    } finally {
+      setStatusChecking(false);
+    }
+  }
 
   async function submitDirective(e: React.FormEvent) {
     e.preventDefault();
@@ -350,6 +486,9 @@ export function CmpCockpitPage({
   const { kpis, weeklyTrend, channels, alerts, projectionMeta, departments, projects, executiveOrders } = data;
   const maxTrend = Math.max(...weeklyTrend.map((w: any) => w.revenueMinor), 1);
   const totalChannelRev = channels.reduce((s: number, c: any) => s + c.revenue_minor, 0) || 1;
+  const connectedCount = connectors.filter((c) => c.status === "Connected").length;
+  const clubStatusLabel = clubInfo?.application?.status || "Not applied";
+  const selectedProduct = products.find((p) => p.id === restockForm.productId) || lowStockProducts[0] || sortedProducts[0];
 
   return (
     <div className="nc-glass-dark nc-card-pad space-y-6 rounded-2xl text-[#F3EFEA]">
@@ -373,26 +512,85 @@ export function CmpCockpitPage({
         </div>
       </div>
 
+      {/* Quick-Action Toolbar: Fast Inventory Restock & Merchant Status Check */}
+      <div
+        role="toolbar"
+        aria-label="Cockpit quick actions"
+        className="nc-neu-dark-inset flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="nc-text-xs mr-1 font-medium text-[#8E8780]">Quick actions</span>
+
+          <button
+            type="button"
+            onClick={() => openQuickRestock()}
+            className="nc-neu-dark-card nc-transition nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 font-medium text-[#F3EFEA] hover:border-[#F59626]"
+          >
+            <PackagePlus className="h-3.5 w-3.5 text-[#F59626]" />
+            <span>Quick restock</span>
+            <span className="text-[#8E8780]" aria-hidden="true">·</span>
+            <span className={`font-mono-num ${lowStockProducts.length ? "text-[#F59626]" : "text-[#4CC38A]"}`}>
+              {lowStockProducts.length ? `${lowStockProducts.length} low` : `${products.length} stocked`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStatusOpen(true);
+              void runMerchantStatusCheck();
+            }}
+            className="nc-neu-dark-card nc-transition nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 font-medium text-[#F3EFEA] hover:border-[#F59626]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[#4CC38A]" />
+            <span>Merchant status</span>
+            <span className="text-[#8E8780]" aria-hidden="true">·</span>
+            <span className="font-mono-num text-[#B5AEA7]">
+              {storeStatus} / {clubStatusLabel}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate("store")}
+            className="nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[rgba(239,233,222,0.12)] px-2.5 text-[#B5AEA7] transition-colors hover:border-[#F59626]/60 hover:text-white"
+          >
+            <span>Stock ledger</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("club")}
+            className="nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[rgba(239,233,222,0.12)] px-2.5 text-[#B5AEA7] transition-colors hover:border-[#F59626]/60 hover:text-white"
+          >
+            <span>Merchant Club</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Headline KPIs */}
       <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
-        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+        <div className="nc-neu-dark-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "0ms" }}>
           <div className="nc-text-xs text-[#8E8780]">Consolidated revenue</div>
           <div className="nc-kpi-value mt-1.5">{formatMoney(kpis.revenueMinor, currency)}</div>
           <div className="nc-text-xs mt-1 text-[#4CC38A]">Net margin: {kpis.netMarginPct.toFixed(1)}%</div>
         </div>
-        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+        <div className="nc-neu-dark-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "80ms" }}>
           <div className="nc-text-xs text-[#8E8780]">Orders &amp; AOV</div>
           <div className="nc-kpi-value mt-1.5">{kpis.ordersCount}</div>
           <div className="font-mono-num nc-text-xs mt-1 text-[#B5AEA7]">AOV {formatMoney(kpis.aovMinor, currency)}</div>
         </div>
-        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+        <div className="nc-neu-dark-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "160ms" }}>
           <div className="nc-text-xs text-[#8E8780]">3-way settlement match</div>
           <div className="nc-kpi-value mt-1.5">
             {kpis.reconciliation.paidOrders}/{kpis.reconciliation.totalOrders}
           </div>
           <div className="nc-text-xs mt-1 text-[#B5AEA7]">{kpis.reconciliation.courierBooked} parcels booked</div>
         </div>
-        <div className="nc-neu-dark-card nc-card-pad-sm rounded-2xl">
+        <div className="nc-neu-dark-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "240ms" }}>
           <div className="nc-text-xs text-[#8E8780]">Active projects</div>
           <div className="nc-kpi-value mt-1.5">{projects.length}</div>
           <div className="nc-text-xs mt-1 text-[#B5AEA7]">{executiveOrders.filter((o: any) => o.status !== "Done").length} open instructions</div>
@@ -543,6 +741,281 @@ export function CmpCockpitPage({
             <button type="submit" className="min-h-11 rounded-lg bg-[#F59626] px-5 font-semibold text-[#1E1B1C]">Send instruction</button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Fast Inventory Restock Modal */}
+      <ModalDialog
+        open={restockOpen}
+        onOpenChange={setRestockOpen}
+        title="Quick inventory restock"
+        description="Updates live SQL stock count and appends to inventory_ledger and audit_logs."
+      >
+        <form onSubmit={(e) => void submitQuickRestock(e)} className="space-y-4">
+          {lowStockProducts.length > 0 && (
+            <div className="rounded-xl border border-[#F59626]/40 bg-[#FFF6E8] p-3">
+              <div className="nc-text-xs font-semibold text-[#9E5700]">
+                Low-stock attention ({lowStockProducts.length})
+              </div>
+              <div className="mt-2 divide-y divide-[#EFE0C6]">
+                {lowStockProducts.slice(0, 3).map((lp) => (
+                  <div key={lp.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
+                    <span className="truncate font-medium text-[#1E1B1C]">
+                      {lp.name} <span className="font-mono-num text-[#66605C]">({lp.sku})</span> — {lp.stock_qty} left
+                    </span>
+                    <button
+                      type="button"
+                      disabled={restockBusy}
+                      onClick={() => void submitQuickRestock(undefined, lp.id, 10)}
+                      className="nc-neu-accent nc-text-xs shrink-0 rounded-lg px-2.5 py-1 font-semibold text-[#1E1B1C] disabled:opacity-50"
+                    >
+                      +10 Now
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="qr-sku" className="mb-1 block text-[13px] font-medium">Product / SKU</label>
+            <select
+              id="qr-sku"
+              value={restockForm.productId}
+              onChange={(e) => setRestockForm({ ...restockForm, productId: e.target.value })}
+              className="min-h-11 w-full rounded-lg border border-[#D9D5D0] bg-white px-3 text-sm"
+            >
+              {sortedProducts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.sku}) — {p.stock_qty} in stock
+                </option>
+              ))}
+            </select>
+            {selectedProduct && (
+              <p className="font-mono-num mt-1 text-xs text-[#66605C]">
+                Current balance: {selectedProduct.stock_qty} · Reorder threshold: {selectedProduct.reorder_point}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="qr-qty" className="mb-1 block text-[13px] font-medium">Units to add</label>
+              <input
+                id="qr-qty"
+                type="number"
+                min={1}
+                required
+                value={restockForm.deltaQty}
+                onChange={(e) => setRestockForm({ ...restockForm, deltaQty: Number(e.target.value) })}
+                className="min-h-11 w-full rounded-lg border border-[#D9D5D0] px-3 font-mono-num"
+              />
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[5, 10, 25, 50].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setRestockForm({ ...restockForm, deltaQty: preset })}
+                    className={`font-mono-num rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                      restockForm.deltaQty === preset
+                        ? "border-[#F59626] bg-[#FFF4E4] text-[#9A5200]"
+                        : "border-[#D9D5D0] bg-white text-[#504C4A] hover:border-[#9E5700]"
+                    }`}
+                  >
+                    +{preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="qr-reason" className="mb-1 block text-[13px] font-medium">Ledger reason</label>
+              <select
+                id="qr-reason"
+                value={restockForm.reason}
+                onChange={(e) => setRestockForm({ ...restockForm, reason: e.target.value })}
+                className="min-h-11 w-full rounded-lg border border-[#D9D5D0] bg-white px-3 text-sm"
+              >
+                <option value="restock">Restock (+)</option>
+                <option value="rto_return">Courier RTO return (+)</option>
+                <option value="manual_adjustment">Manual count adjustment</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setRestockOpen(false);
+                onNavigate("store");
+              }}
+              className="text-xs font-medium text-[#9A5200] hover:underline"
+            >
+              Open full stock ledger →
+            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setRestockOpen(false)} className="min-h-11 rounded-lg border border-[#D9D5D0] px-4 text-sm">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={restockBusy || !products.length}
+                className="min-h-11 rounded-lg bg-[#F59626] px-5 text-sm font-semibold text-[#1E1B1C] disabled:opacity-60"
+              >
+                {restockBusy ? "Updating..." : "Restock Now"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Merchant Status Check Modal */}
+      <ModalDialog
+        open={statusOpen}
+        onOpenChange={setStatusOpen}
+        title="Merchant status & readiness check"
+        description="Live verification across your storefront, Merchant Club membership, and channel connectors."
+      >
+        <div className="space-y-4">
+          {/* Storefront Status */}
+          <div className="rounded-xl border border-[#DFDBD3] bg-[#F8F6F2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="nc-text-xs text-[#66605C]">Online storefront</div>
+                <div className="nc-text-sm font-semibold text-[#1E1B1C]">
+                  {user?.businessName || "Your Storefront"} · Status:{" "}
+                  <span className={storeStatus === "Live" ? "text-[#197A50]" : "text-[#9E5700]"}>
+                    {storeStatus}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {storeStatus !== "Live" ? (
+                  <button
+                    type="button"
+                    disabled={statusChecking}
+                    onClick={() => void updateMerchantStoreStatus("Live")}
+                    className="nc-neu-accent nc-text-xs min-h-9 rounded-lg px-3 font-semibold text-[#1E1B1C]"
+                  >
+                    Publish Live
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={statusChecking}
+                    onClick={() => void updateMerchantStoreStatus("Ready for review")}
+                    className="nc-neu-btn nc-text-xs min-h-9 rounded-lg px-3 font-medium text-[#1E1B1C]"
+                  >
+                    Set Review
+                  </button>
+                )}
+                {user?.slug && (
+                  <a
+                    href={`/shop/${user.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="nc-neu-btn nc-text-xs inline-flex min-h-9 items-center gap-1 rounded-lg px-3 font-medium text-[#1E1B1C]"
+                  >
+                    Open shop <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Merchant Club Verification Status */}
+          <div className="rounded-xl border border-[#DFDBD3] bg-[#F8F6F2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="nc-text-xs text-[#66605C]">Merchant Club trade verification</div>
+                <div className="nc-text-sm font-semibold text-[#1E1B1C]">
+                  {clubStatusLabel}
+                  {clubInfo?.application?.trade_role ? ` · ${clubInfo.application.trade_role}` : ""}
+                </div>
+                {clubInfo?.application?.market_focus && (
+                  <div className="nc-text-xs mt-0.5 text-[#55514F]">
+                    Zone focus: {clubInfo.application.market_focus}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {clubStatusLabel === "Pending verification" && (
+                  <button
+                    type="button"
+                    disabled={statusChecking}
+                    onClick={() => void verifyClubMemberNow()}
+                    className="nc-neu-accent nc-text-xs min-h-9 rounded-lg px-3 font-semibold text-[#1E1B1C]"
+                  >
+                    Verify Member
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusOpen(false);
+                    onNavigate("club");
+                  }}
+                  className="nc-neu-btn nc-text-xs min-h-9 rounded-lg px-3 font-medium text-[#1E1B1C]"
+                >
+                  Open Merchant Club
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Connected Channels Check */}
+          <div className="rounded-xl border border-[#DFDBD3] bg-[#F8F6F2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="nc-text-xs text-[#66605C]">Channel connectors &amp; couriers</div>
+                <div className="nc-text-sm font-semibold text-[#1E1B1C]">
+                  {connectedCount} of {connectors.length} channels active
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusOpen(false);
+                  onNavigate("connectors");
+                }}
+                className="nc-neu-btn nc-text-xs min-h-9 rounded-lg px-3 font-medium text-[#1E1B1C]"
+              >
+                Manage Connectors
+              </button>
+            </div>
+            {connectors.length > 0 && (
+              <div className="mt-3 divide-y divide-[#E5E0D6] text-xs">
+                {connectors.map((c) => (
+                  <div key={c.id} className="flex items-center justify-between py-1.5">
+                    <span className="font-medium text-[#1E1B1C]">{c.provider}</span>
+                    <span className={`font-mono-num ${c.status === "Connected" ? "text-[#197A50]" : "text-[#66605C]"}`}>
+                      {c.status} · {c.events_synced} synced
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              disabled={statusChecking}
+              onClick={() => void runMerchantStatusCheck()}
+              className="nc-neu-btn inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3.5 text-xs font-medium text-[#1E1B1C] disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${statusChecking ? "animate-spin" : ""}`} />
+              <span>Re-run status check</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusOpen(false)}
+              className="min-h-10 rounded-lg bg-[#1E1B1C] px-4 text-xs font-medium text-white hover:bg-[#322D2E]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </ModalDialog>
     </div>
   );

@@ -106,7 +106,7 @@ export function initFontPreloader(): void {
           document.fonts.load('400 1em "Inter"', "NineCube Digital"),
           document.fonts.load('500 1em "Inter"', "NineCube Digital"),
           document.fonts.load('600 1em "Inter"', "NineCube Digital"),
-          document.fonts.load('700 1em "Inter"', "Unified commerce")
+          document.fonts.load('700 1em "Inter"', "One organized business system")
         ]);
         const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, 1400));
         await Promise.race([criticalLoads, timeout]);

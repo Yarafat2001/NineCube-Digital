@@ -10,34 +10,34 @@ export const BUNDLED_TIERS = [
   {
     id: "Starter",
     name: "Starter",
-    tagline: "Single-storefront launch + core recordable ledger",
+    tagline: "Launch your store & keep clean records",
     monthlyMinorBDT: 5000,
-    limits: "1 storefront · 100 SKUs · 3 staff seats · BDT & USD checkout",
+    limits: "1 online store · 100 items · 3 staff seats · BDT & USD checkout",
     includes: ["Online Shop", "Stock Tracker", "Sales & Orders Tracker", "Billing & Invoices"]
   },
   {
     id: "Growth",
     name: "Growth",
-    tagline: "Multi-channel ops + 7-department budgets + courier sync",
+    tagline: "Multi-channel sales + 7-team budgets + courier sync",
     monthlyMinorBDT: 12500,
-    limits: "2 storefronts · 1,000 SKUs · 10 staff seats · Steadfast + WooCommerce",
-    includes: ["Everything in Starter", "Teams & Budgets (7 depts)", "Customer Help Desk", "Layer 3 Connectors (2)"]
+    limits: "2 online stores · 1,000 items · 10 staff seats · Steadfast + WooCommerce",
+    includes: ["Everything in Starter", "Teams & Budgets (7 depts)", "Customer Help Desk", "Store & Courier Sync (2)"]
   },
   {
     id: "Professional",
     name: "Professional",
-    tagline: "Full Layer 4 CMP Executive Cockpit + BDT & USD",
+    tagline: "Complete Owner Profit Overview + BDT & USD",
     monthlyMinorBDT: 24000,
-    limits: "5 storefronts · 10,000 SKUs · Unlimited staff · BDT & USD",
-    includes: ["Everything in Growth", "Layer 4 Dark CMP Cockpit", "3-Way Settlement Reconciliation", "Merchant Club Included"]
+    limits: "5 online stores · 10,000 items · Unlimited staff · BDT & USD",
+    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Merchant Club Included"]
   },
   {
     id: "Enterprise",
     name: "Enterprise",
-    tagline: "Custom ERP/POS integrations + dedicated enablement",
+    tagline: "Tailored system connections + dedicated onboarding",
     monthlyMinorBDT: 48000,
-    limits: "Unlimited entities · Dedicated SLA · Custom APIs & training",
-    includes: ["Everything in Professional", "Custom ERP & Automation", "Full Accounting Books", "Dedicated Enablement Lead"]
+    limits: "Unlimited branches · Priority support · Custom setups & training",
+    includes: ["Everything in Professional", "Custom Tools & Automation", "Full Financial Books", "Dedicated Onboarding Lead"]
   }
 ];
 
@@ -104,12 +104,12 @@ export const SAAS_MODULES = [
     note: "WhatsApp/Messenger connectors scoped in Growth+."
   },
   {
-    id: "reports", cat: "money", name: "Owner's Dashboard (CMP)", alt: "Reporting & Executive Cockpit",
-    type: "Reports", priceBDT: 2500, unit: "/month", model: "Monthly subscription",
-    desc: "Layer 4 executive intelligence: consolidated revenue, channel share, 12-week trend and Needs Attention alerts.",
-    who: "Owners and MDs accountable for margins, stockouts and delivery SLAs.",
-    features: ["Multi-currency KPI overview", "12-week revenue trend", "Needs Attention anomaly engine", "3-way settlement check", "Immutable audit log viewer"],
-    note: "Live SQL aggregation across all modules and Layer 3 connectors."
+    id: "reports", cat: "money", name: "Owner Profit Overview", alt: "Owner Profit & Control",
+    type: "Owner", priceBDT: 2500, unit: "/month", model: "Monthly subscription",
+    desc: "Private owner view showing combined sales, channel share, 12-week trends, and priority cash & stock alerts.",
+    who: "Owners and managing directors overseeing profit margins, stock availability, and timely delivery.",
+    features: ["BDT & USD profit overview", "12-week sales trend", "Priority alert monitoring", "Order, courier & bank cash check", "Complete staff activity record"],
+    note: "Live reporting updated automatically from all orders, stock, and connected channels."
   }
 ];
 

@@ -97,102 +97,102 @@ export interface ServiceConfigurationCopy {
 export const CUSTOM_SOLUTIONS_PILLARS: ConsultancyPillar[] = [
   {
     stepNum: "01",
-    label: "01 · Implementation Consultancy",
-    title: "Structured discovery to team handover",
+    label: "01 · Guided Setup",
+    title: "Clear kickoff to confident team handover",
     points: [
-      "Week 1: Workflow mapping across sales, stock, and customer billing",
-      "Week 2–3: Custom build, payment/courier setup & thorough testing",
-      "Go-live: Staff role training, daily guides & dedicated support"
+      "Week 1: Understand how sales, warehouse stock, and billing work today",
+      "Week 2–3: Configure pages, connect payments & couriers, and test together",
+      "Go-live: Role-by-role staff training, daily guides & ongoing help"
     ]
   },
   {
     stepNum: "02",
-    label: "02 · Key Strengths",
-    title: "Engineered for financial & operational accuracy",
+    label: "02 · Built-In Reliability",
+    title: "Designed for clean financial & stock records",
     points: [
-      "Exact BDT & USD financial records with zero rounding errors",
-      "Oversell-proof stock locks and complete activity history logs",
-      "Tested readiness for SSLCommerz, bKash, Stripe & Steadfast"
+      "Exact BDT & USD totals with zero rounding mistakes",
+      "Prevents selling out-of-stock items with a complete activity log",
+      "Ready to connect SSLCommerz, bKash, Stripe & Steadfast"
     ]
   },
   {
     stepNum: "03",
-    label: "03 · Client Requirements",
-    title: "What your team prepares before kickoff",
+    label: "03 · Before We Start",
+    title: "What your team prepares for onboarding",
     points: [
       "Current product list (item codes, prices, and opening stock counts)",
-      "Legal business name, tax registration & invoice footer details",
-      "Team member roster mapped to Owner, Staff, and Warehouse roles"
+      "Registered business name, tax details & invoice footer notes",
+      "Staff roster organized by Owner, Operations, and Warehouse roles"
     ]
   }
 ];
 
 export const SERVICE_CONFIGURATION_COPY: ServiceConfigurationCopy = {
   solutions: {
-    eyebrow: "Modular Software & Done-For-You Services",
+    eyebrow: "Business Software & Hands-On Services",
     headlineTemplate: (moduleCount, serviceCount) =>
-      `${moduleCount} business modules and ${serviceCount} enablement services built for South Asia.`,
+      `${moduleCount} ready-made software tools and ${serviceCount} hands-on setup services.`,
     subtitle:
-      "Start with the software you need, preview how each tool works, and add scoped services when your team wants hands-on setup.",
-    modulesTabLabel: (count) => `Software Modules (${count})`,
-    servicesTabLabel: (count) => `Scoped Services (${count})`,
+      "Start with the software your team needs, preview each workflow live, and add hands-on setup when you want specialists to help.",
+    modulesTabLabel: (count) => `Business Software (${count})`,
+    servicesTabLabel: (count) => `Hands-On Services (${count})`,
     saasBadge: "Free trial ready",
-    serviceBadge: "South Asia scope",
-    previewCtaLabel: "Preview demo",
-    customEyebrow: "Custom Software Solutions",
-    customTitle: "Tailored engineering when off-the-shelf tools are not enough.",
+    serviceBadge: "Guided setup",
+    previewCtaLabel: "Preview walkthrough",
+    customEyebrow: "Tailored Business Systems",
+    customTitle: "Custom setups when standard workflows are not enough.",
     customSubtitle:
-      "Built for South Asian wholesalers, multi-branch retailers, healthcare operators, and manufacturers needing custom workflows.",
+      "Designed for wholesalers, multi-branch retailers, healthcare operators, and manufacturers needing tailored approval and ordering rules.",
     customEnlistCta: "Enlist your business",
-    sampleShowcaseTitle: "Previous Sample Products Showcase",
-    sampleShowcaseCaption: "Representative business systems delivered on NineCube architecture",
-    sampleRequestCta: "Request similar scope",
+    sampleShowcaseTitle: "Real Business Examples",
+    sampleShowcaseCaption: "Sample systems configured on NineCube Digital",
+    sampleRequestCta: "Request similar setup",
     nextStepEyebrow: "Next Step",
-    nextStepTitle: "Ready to bundle modules into a business plan?",
+    nextStepTitle: "Ready to pick a monthly or yearly plan?",
     nextStepSubtitle:
-      "Compare monthly & yearly plans in BDT or USD, or use the Business Fit Selector for an instant recommendation.",
+      "Compare simple bundles in BDT or USD, or use the Business Fit Selector for an instant recommendation.",
     nextStepCta: "Compare Plans & Fit Selector",
     saasCategories: [
-      { id: "all", label: "All Modules" },
-      { id: "sell", label: "Sell & Orders" },
-      { id: "stock", label: "Stock" },
-      { id: "team", label: "Teams" },
-      { id: "customers", label: "Customers" },
-      { id: "money", label: "Executive & Money" }
+      { id: "all", label: "All Software" },
+      { id: "sell", label: "Selling Online" },
+      { id: "stock", label: "Stock Control" },
+      { id: "team", label: "Teams & Tasks" },
+      { id: "customers", label: "Customer Care" },
+      { id: "money", label: "Owner Profit" }
     ],
     serviceCategories: [
       { id: "all", label: "All Services" },
       { id: "grow", label: "Brand & Growth" },
-      { id: "sell", label: "Store & Gateways" },
-      { id: "team", label: "Software & Training" },
+      { id: "sell", label: "Store & Payments" },
+      { id: "team", label: "Setup & Training" },
       { id: "money", label: "Accounting" }
     ]
   },
   plans: {
     eyebrow: "Plans & Enrollment",
-    title: "Transparent plans in BDT and USD.",
-    subtitle: "Start with a free trial workspace or enroll directly with monthly or yearly billing.",
+    title: "Simple plans in BDT and USD.",
+    subtitle: "Explore a free trial workspace or subscribe with monthly or yearly billing.",
     monthlyLabel: "Monthly",
     yearlyLabel: "Yearly (Save 20%)",
     recommendedBadge: "Recommended",
-    buyNowLabel: "Buy Now",
+    buyNowLabel: "Choose Plan",
     freeTrialLabel: "Start Free Trial",
-    customScopeLabel: "Enlist for Custom Scope",
+    customScopeLabel: "Request Custom Quote",
     fitSelectorEyebrow: "Business Fit Selector",
-    fitSelectorTitle: "Find the right NineCube Digital setup for your business.",
+    fitSelectorTitle: "Find the right NineCube Digital setup for your team.",
     fitSelectorSubtitle:
-      "Answer three quick business questions below to see which plan and enablement service match your current stage.",
+      "Answer three simple questions below to see which plan and support service fit your stage.",
     fitSetupQuestion: "1. What is your current website setup?",
     fitSetupOptions: [
       { id: "no-site", label: "No website yet" },
       { id: "existing-site", label: "Have Woo / Shopify" },
-      { id: "custom-erp", label: "Custom / Multi-branch" }
+      { id: "custom-erp", label: "Multi-branch / Custom" }
     ],
-    fitPriorityQuestion: "2. What is your top operational priority?",
+    fitPriorityQuestion: "2. What is your main daily goal?",
     fitPriorityOptions: [
       { id: "launch", label: "Sell & track stock" },
-      { id: "teams", label: "7-dept budgets & billing" },
-      { id: "executive", label: "Profit cockpit & B2B trade" }
+      { id: "teams", label: "Team budgets & billing" },
+      { id: "executive", label: "Owner profit & trade" }
     ],
     fitVolumeQuestion: "3. Monthly order or invoice volume",
     fitVolumeOptions: [
@@ -202,37 +202,37 @@ export const SERVICE_CONFIGURATION_COPY: ServiceConfigurationCopy = {
     ],
     fitWhyHeading: "Why this fits your business",
     bridgeEyebrow: "Individual Tools & Services",
-    bridgeTitle: "Want to inspect individual software modules or scoped services?",
+    bridgeTitle: "Want to inspect individual software tools or hands-on services?",
     bridgeSubtitleTemplate: (moduleCount, serviceCount) =>
-      `Browse all ${moduleCount} ready-made modules, ${serviceCount} enablement services, and custom software solutions with interactive previews.`
+      `Browse all ${moduleCount} business tools, ${serviceCount} setup services, and tailored business examples.`
   },
   modals: {
-    previewWorkflowTitle: "Interactive workflow preview",
+    previewWorkflowTitle: "Step-by-step team preview",
     previewSteps: [
       {
-        title: "Step 01 · Quick Business Configuration",
+        title: "Step 01 · Simple Team Setup",
         body: (name) =>
-          `Activate ${name} inside your NineCube Digital workspace with BDT & USD support and role permissions ready.`,
+          `Turn on ${name} inside your workspace with BDT & USD currencies and staff permissions ready.`,
         accentClass: "text-[#9E5700]"
       },
       {
-        title: "Step 02 · Live Team Execution",
+        title: "Step 02 · Daily Staff Action",
         body: () =>
-          "Your team executes daily tasks while every update records cleanly into your company ledger with zero manual spreadsheet merging.",
+          "Your team updates orders, stock, and customer tickets in real time without copying rows into spreadsheets.",
         accentClass: "text-[#9E5700]"
       },
       {
-        title: "Step 03 · Owner Verification & Output",
+        title: "Step 03 · Owner Overview & Verification",
         body: () =>
-          "Results feed directly into Executive Reporting and audit logs so leadership sees exact margins and completion status.",
+          "Updates flow straight into the Owner Profit Overview and activity record so leaders see clear results.",
         accentClass: "text-[#1E8A5C]"
       }
     ],
     previewIncludedTitle: "What is included",
-    previewInvestmentLabel: (currency) => `Indicative investment (${currency})`,
-    buyModalSubtitle: (cycle) => `Plan Enrollment · ${cycle}`,
+    previewInvestmentLabel: (currency) => `Indicative plan rate (${currency})`,
+    buyModalSubtitle: (cycle) => `Plan Subscription · ${cycle}`,
     buySelectedBillingLabel: (currency) => `Selected billing (${currency})`,
-    buyWorkspaceReadyLabel: "Workspace setup opens immediately",
+    buyWorkspaceReadyLabel: "Workspace opens immediately",
     buyConfirmLabel: "Confirm & Continue"
   }
 };

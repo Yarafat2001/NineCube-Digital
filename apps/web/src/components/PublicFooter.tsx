@@ -86,13 +86,13 @@ export function PublicFooter({
                   NineCube Digital
                 </div>
                 <div className="nc-text-xs text-[#9E9790]">
-                  Business Operations &amp; South Asia Trade
+                  Business Software &amp; Regional Trade Network
                 </div>
               </div>
             </button>
 
             <p className="nc-text-sm mt-4 max-w-[38ch] leading-relaxed text-[#B5AEA7]">
-              Practical software, hands-on services, and a verified South Asia B2B trade network built for growing businesses.
+              Practical business software, hands-on services, and a verified regional trade network built for growing companies.
             </p>
 
             <form
@@ -169,7 +169,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Daily Sales &amp; Teams
+                  Storefront &amp; Teams
                 </button>
               </li>
               <li>
@@ -181,7 +181,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Stock &amp; Fast Billing
+                  Inventory &amp; Billing
                 </button>
               </li>
               <li>
@@ -193,7 +193,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Store &amp; Courier Sync
+                  Channel Connectors
                 </button>
               </li>
               <li>
@@ -205,7 +205,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Owner Profit View
+                  Executive Dashboard
                 </button>
               </li>
               <li>
@@ -270,7 +270,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Software Modules (8)
+                  Business Software (8)
                 </button>
               </li>
               <li>
@@ -282,7 +282,7 @@ export function PublicFooter({
                   }}
                   className="nc-transition text-left hover:text-[#F3EFEA]"
                 >
-                  Scoped Services (14)
+                  Hands-On Services (14)
                 </button>
               </li>
             </ul>
@@ -397,7 +397,7 @@ export function PublicFooter({
         {/* Bottom Legal & Currency Strip */}
         <div className="nc-text-xs mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-[#8E8780] sm:flex-row sm:items-center">
           <div>
-            © {new Date().getFullYear()} NineCube Digital · Business Enablement &amp; South Asia Trade Platform.
+            © {new Date().getFullYear()} NineCube Digital · Business Software &amp; Regional Trade Network.
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[#B5AEA7]">
             <button

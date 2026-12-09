@@ -381,10 +381,10 @@ export function MoneyProfitPage({
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-4">
-        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Settled revenue</div><div className="nc-kpi-value mt-1">{formatMoney(data.salesMinor, currency)}</div></div>
-        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Operating expenses</div><div className="nc-kpi-value mt-1">{formatMoney(data.expensesMinor, currency)}</div></div>
-        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Net profit ({data.marginPct.toFixed(1)}%)</div><div className={`nc-kpi-value mt-1 ${data.profitMinor >= 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{formatMoney(data.profitMinor, currency)}</div></div>
-        <div className="nc-neu-card nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#6B6C6E]">Receivables (unpaid)</div><div className="nc-kpi-value mt-1">{formatMoney(data.receivablesMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "0ms" }}><div className="nc-text-xs text-[#6B6C6E]">Settled revenue</div><div className="nc-kpi-value mt-1">{formatMoney(data.salesMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "80ms" }}><div className="nc-text-xs text-[#6B6C6E]">Operating expenses</div><div className="nc-kpi-value mt-1">{formatMoney(data.expensesMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "160ms" }}><div className="nc-text-xs text-[#6B6C6E]">Net profit ({data.marginPct.toFixed(1)}%)</div><div className={`nc-kpi-value mt-1 ${data.profitMinor >= 0 ? "text-[#1E8A5C]" : "text-[#C24444]"}`}>{formatMoney(data.profitMinor, currency)}</div></div>
+        <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "240ms" }}><div className="nc-text-xs text-[#6B6C6E]">Receivables (unpaid)</div><div className="nc-kpi-value mt-1">{formatMoney(data.receivablesMinor, currency)}</div></div>
       </div>
 
       {/* 1 wide cashflow comparison + 1 ranked department spend list (replaces 7-color donut) */}

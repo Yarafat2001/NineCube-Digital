@@ -1,297 +1,379 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  CheckCircle2,
-  ClipboardCheck,
-  FileText,
-  Globe2,
-  Lock,
-  MousePointer2,
-  PackageCheck,
+  ArrowRight,
+  Maximize2,
+  MousePointerClick,
   Pause,
   Play,
   RotateCcw,
-  ShieldCheck,
-  ShoppingBag,
-  Tag,
-  Truck,
   Volume2,
   VolumeX
 } from "lucide-react";
-import { CurrencyCode, formatMoney } from "../lib/api";
-import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
-import {
-  PartnerBrandLogo,
-  PartnerVectorStrip,
-  PeopleConnectionFlow,
-  PeopleFlowNode
-} from "./LayerSvgVisuals";
+import { CurrencyCode } from "../lib/api";
 
-export type LifecycleStageKey =
+export type WorkflowStageKey =
   | "catalog"
   | "storefront"
   | "channels"
   | "fulfillment"
   | "oversight";
 
-interface LifecycleStageSpec {
-  id: LifecycleStageKey;
-  stageTag: string;
+interface StageActionChapter {
   label: string;
-  outcome: string;
-  image: string;
-  imageAlt: string;
-  motionClass: string;
-  durationSec: number;
-  peopleFlow: PeopleFlowNode[];
-  beats: {
-    stepLabel: string;
-    actionLabel: string;
-    voiceOver: string;
-  }[];
+  seekSec: number;
+  detail: string;
+  voiceOver: string;
 }
 
-const LIFECYCLE_STAGES: LifecycleStageSpec[] = [
+interface WorkflowStageSpec {
+  id: WorkflowStageKey;
+  stageNum: string;
+  name: string;
+  shortDesc: string;
+  routeAddress: string;
+  videoSrc: string;
+  posterSrc: string;
+  durationSec: number;
+  isDark?: boolean;
+  highlights: string[];
+  chapters: StageActionChapter[];
+}
+
+const WORKFLOW_STAGES: WorkflowStageSpec[] = [
   {
     id: "catalog",
-    stageTag: "Stage 01",
-    label: "Brand & Catalog",
-    outcome: "Unified SKU Master",
-    image: "/images/atelier.jpg",
-    imageAlt: "Workshop team preparing handcrafted leather products and master SKU catalog",
-    motionClass: "nc-kb-pan-left",
-    durationSec: 15,
-    peopleFlow: [
-      { role: "Merchandiser", action: "Sets SKU DT-101", icon: "warehouse" },
-      { role: "Finance", action: "BDT & USD Pricing", icon: "finance" },
-      { role: "Catalog Live", action: "Stock Rules Active", icon: "audit" }
+    stageNum: "Stage 01",
+    name: "Brand & Catalog",
+    shortDesc: "Shared product list",
+    routeAddress: "Products & Stock  →  Teams",
+    videoSrc: "/demos/layer-01-storefront-teams.mp4",
+    posterSrc: "/demos/layer-01-poster.png",
+    durationSec: 12.36,
+    highlights: [
+      "One shared list for prices and stock",
+      "Add items and low-stock alerts fast",
+      "Real order and payment status check",
+      "7-team budget view in the same place"
     ],
-    beats: [
+    chapters: [
       {
-        stepLabel: "01 · SKU Master",
-        actionLabel: "Add SKU DT-101",
+        label: "Open Product Catalog",
+        seekSec: 0,
+        detail: "View active items, prices, and live stock.",
         voiceOver:
-          "Stage one starts with your product catalog: workshop batches, variant SKUs, and opening warehouse counts enter one master record."
+          "Stage one: your team manages products, prices, and opening shelf counts from one shared list."
       },
       {
-        stepLabel: "02 · BDT & USD Rules",
-        actionLabel: "Set BDT & USD Price",
+        label: "Check Live Order",
+        seekSec: 1.4,
+        detail: "Verify reserved stock and delivery timeline.",
         voiceOver:
-          "Set exact BDT and USD pricing once with automatic reorder alerts before fast-moving items run out."
+          "Staff click any order to inspect reserved stock, courier status, and payment."
       },
       {
-        stepLabel: "03 · Retail & B2B Ready",
-        actionLabel: "Publish Catalog",
+        label: "View 7 Teams",
+        seekSec: 7.1,
+        detail: "Monitor budgets across sales, stock, and ops.",
         voiceOver:
-          "One unified catalog powers both direct online buyers and wholesale invoices without maintaining duplicate spreadsheets."
+          "Teams and Budgets keeps all seven business departments aligned in real time."
+      },
+      {
+        label: "Check Team Goals",
+        seekSec: 10.9,
+        detail: "Review expenses and target progress.",
+        voiceOver:
+          "Managers click a department row to review monthly expenses and targets."
       }
     ]
   },
   {
     id: "storefront",
-    stageTag: "Stage 02",
-    label: "Online Storefront",
-    outcome: "BDT & USD Checkout",
-    image: "/images/story-boutique.jpg",
-    imageAlt: "Brand merchandiser curating leather merchandise on retail shelving",
-    motionClass: "nc-kb-zoom-in",
-    durationSec: 15,
-    peopleFlow: [
-      { role: "Online Buyer", action: "Adds to Cart", icon: "buyer" },
-      { role: "Stock Lock", action: "Reserves 2 Units", icon: "warehouse" },
-      { role: "Order #NC-1042", action: "Confirmed Live", icon: "ops" }
+    stageNum: "Stage 02",
+    name: "Online Storefront",
+    shortDesc: "BDT & USD checkout",
+    routeAddress: "Live Buyer Storefront",
+    videoSrc: "/demos/stage-02-online-storefront.mp4",
+    posterSrc: "/demos/stage-02-poster.png",
+    durationSec: 11.0,
+    highlights: [
+      "Clean BDT & USD buyer storefront",
+      "Live shelf counts prevent double-selling",
+      "Instant bag updates and express checkout",
+      "Orders appear straight on packing screen"
     ],
-    beats: [
+    chapters: [
       {
-        stepLabel: "01 · Storefront Browse",
-        actionLabel: "Select Tote · BDT/USD",
+        label: "Browse Store Collection",
+        seekSec: 0,
+        detail: "Customers view products with live stock counts.",
         voiceOver:
-          "Stage two: shoppers browse your direct NineCube storefront in BDT or USD backed by real-time warehouse availability."
+          "Stage two: buyers browse your ready online storefront showing real-time stock quantities."
       },
       {
-        stepLabel: "02 · Oversell Guard",
-        actionLabel: "Lock 2 Units",
+        label: "Switch BDT or USD",
+        seekSec: 1.2,
+        detail: "Shoppers pick local or export currency.",
         voiceOver:
-          "The moment checkout begins, NineCube reserves stock atomically so two buyers can never claim the same final item."
+          "Visitors can switch cleanly between BDT and USD pricing before ordering."
       },
       {
-        stepLabel: "03 · Order Captured",
-        actionLabel: "Issue Receipt #1042",
+        label: "Add Item to Bag",
+        seekSec: 3.2,
+        detail: "Select quantity straight from active stock.",
         voiceOver:
-          "Order #NC-1042 lands directly inside your packing queue while customer history and daily sales update automatically."
+          "Clicking Add to bag places the product in the shopping bag while reserving stock."
+      },
+      {
+        label: "Place Express Order",
+        seekSec: 5.8,
+        detail: "Confirm delivery details and create the order.",
+        voiceOver:
+          "Completing express checkout locks shelf units and sends the order straight to fulfillment."
       }
     ]
   },
   {
     id: "channels",
-    stageTag: "Stage 03",
-    label: "Channels & Payments",
-    outcome: "Zero Replatforming",
-    image: "/images/corp-layer-connectors.jpg",
-    imageAlt: "Payment card terminal and live dispatch route tablet on merchant desk",
-    motionClass: "nc-kb-pan-right",
-    durationSec: 15,
-    peopleFlow: [
-      { role: "Existing Store", action: "Woo / Shopify", icon: "store" },
-      { role: "Pay Gateways", action: "bKash · Nagad · Stripe", icon: "owner" },
-      { role: "Ledger Match", action: "Zero Duplicates", icon: "audit" }
+    stageNum: "Stage 03",
+    name: "Channels & Payments",
+    shortDesc: "Keep your existing site",
+    routeAddress: "Connectors Hub",
+    videoSrc: "/demos/layer-03-channel-connectors.mp4",
+    posterSrc: "/demos/layer-03-poster.png",
+    durationSec: 8.44,
+    highlights: [
+      "Connect WooCommerce or Shopify cleanly",
+      "Track bKash, SSLCommerz & Stripe together",
+      "Zero duplicate orders during sync",
+      "Live courier and payment history"
     ],
-    beats: [
+    chapters: [
       {
-        stepLabel: "01 · External Shops",
-        actionLabel: "Sync Woo & Shopify",
+        label: "Review Connected Tools",
+        seekSec: 0,
+        detail: "See stores, payment apps, and couriers together.",
         voiceOver:
-          "Stage three keeps your existing WooCommerce or Shopify shop running untouched while pulling every order into NineCube."
+          "Stage three connects your existing WooCommerce or Shopify site with bKash, Stripe, and Steadfast."
       },
       {
-        stepLabel: "02 · Gateway Settlements",
-        actionLabel: "Verify bKash & Nagad",
+        label: "Sync Live Orders",
+        seekSec: 1.0,
+        detail: "Pull confirmed payments with one click.",
         voiceOver:
-          "bKash, Nagad, SSLCommerz, and Stripe payments verify automatically with duplicate protection and exact minor-unit totals."
+          "Clicking Sync now brings in confirmed orders and payments cleanly without duplicates."
       },
       {
-        stepLabel: "03 · Hosted Pay Links",
-        actionLabel: "Share Invoice Link",
+        label: "Capture Payment Alerts",
+        seekSec: 3.3,
+        detail: "Queue incoming store events reliably.",
         voiceOver:
-          "Wholesale and B2B buyers can also pay any bill in seconds through signed BDT or USD payment links."
+          "Incoming checkout alerts are saved safely so no customer payment goes unrecorded."
+      },
+      {
+        label: "Update All Records",
+        seekSec: 6.1,
+        detail: "Check logs and update billing and stock.",
+        voiceOver:
+          "Teams inspect recent sync logs and update billing and stock records anytime."
       }
     ]
   },
   {
     id: "fulfillment",
-    stageTag: "Stage 04",
-    label: "Fulfillment & Delivery",
-    outcome: "Live Delivery SLA",
-    image: "/images/enabler-fulfillment-hub.jpg",
-    imageAlt: "Warehouse specialist scanning outbound parcels along fulfillment conveyor",
-    motionClass: "nc-kb-zoom-out",
-    durationSec: 15,
-    peopleFlow: [
-      { role: "Warehouse", action: "Scans & Packs", icon: "warehouse" },
-      { role: "Steadfast", action: "Books Pickup", icon: "courier" },
-      { role: "Finance", action: "Tracks COD Cash", icon: "finance" }
+    stageNum: "Stage 04",
+    name: "Fulfillment & Delivery",
+    shortDesc: "Stock, courier & bills",
+    routeAddress: "Stock Ledger  →  Billing",
+    videoSrc: "/demos/layer-02-inventory-billing.mp4",
+    posterSrc: "/demos/layer-02-poster.png",
+    durationSec: 17.28,
+    highlights: [
+      "Fast restock and return recording",
+      "Every stock change saved with timestamp",
+      "Overdue and paid invoice tracking",
+      "Shareable BDT/USD customer payment links"
     ],
-    beats: [
+    chapters: [
       {
-        stepLabel: "01 · Pick & Pack",
-        actionLabel: "Verify Outbound Scan",
+        label: "Restock Warehouse Items",
+        seekSec: 0,
+        detail: "Adjust stock counts for pickups or returns.",
         voiceOver:
-          "Stage four turns confirmed orders into warehouse packing slips so staff verifies outbound items before dispatch."
+          "Stage four: warehouse teams adjust stock quantities cleanly when new batches arrive or parcels return."
       },
       {
-        stepLabel: "02 · Courier Booking",
-        actionLabel: "Book Steadfast",
+        label: "Verify Stock History",
+        seekSec: 6.15,
+        detail: "Check exact balance after every move.",
         voiceOver:
-          "Book Steadfast courier pickup in one click and sync live parcel delivery milestones straight back to the order."
+          "The Stock Ledger tracks every addition, deduction, and updated shelf balance."
       },
       {
-        stepLabel: "03 · COD & Returns",
-        actionLabel: "Track Delivery SLA",
+        label: "Manage Bills & Links",
+        seekSec: 8.35,
+        detail: "Filter invoices and share customer pay links.",
         voiceOver:
-          "Monitor pending Cash-on-Delivery remittances and log returned parcels cleanly through warehouse quality checks."
+          "Finance staff track overdue bills and share direct online payment links."
+      },
+      {
+        label: "Audit Full History",
+        seekSec: 15.0,
+        detail: "See who updated stock or invoices anytime.",
+        voiceOver:
+          "Every dispatch, restock, and payment is permanently recorded in the activity log."
       }
     ]
   },
   {
     id: "oversight",
-    stageTag: "Stage 05",
-    label: "Executive Oversight",
-    outcome: "Owner CMP & B2B Trade",
-    image: "/images/enabler-crossborder-logistics.jpg",
-    imageAlt: "Regional logistics hub and cross-border dispatch operations at sunset",
-    motionClass: "nc-kb-drift-up",
-    durationSec: 15,
-    peopleFlow: [
-      { role: "3-Way Audit", action: "Order · Courier · Bank", icon: "audit" },
-      { role: "Owner / MD", action: "Checks Profit", icon: "owner" },
-      { role: "South Asia Club", action: "Sources Supply", icon: "teams" }
+    stageNum: "Stage 05",
+    name: "Executive Oversight",
+    shortDesc: "Owner profit & trade",
+    routeAddress: "Executive Cockpit  →  Profit",
+    videoSrc: "/demos/layer-04-executive-dashboard.mp4",
+    posterSrc: "/demos/layer-04-poster.png",
+    durationSec: 13.32,
+    isDark: true,
+    highlights: [
+      "Owner view of sales and net profit",
+      "Order, courier, and bank cash check",
+      "Early warnings on low stock or bills",
+      "Send clear tasks to department leads"
     ],
-    beats: [
+    chapters: [
       {
-        stepLabel: "01 · Profit & 3-Way Match",
-        actionLabel: "Confirm 99% Match",
+        label: "Open Owner Overview",
+        seekSec: 0,
+        detail: "See total revenue, net margin, and cash check.",
         voiceOver:
-          "Stage five gives leadership a private Executive Cockpit comparing total orders, courier scans, and bank deposits."
+          "Stage five gives the owner a clear dashboard of consolidated revenue, net margin, and bank matching."
       },
       {
-        stepLabel: "02 · Direct Team Actions",
-        actionLabel: "Send Team Directive",
+        label: "Refresh Live Performance",
+        seekSec: 1.0,
+        detail: "Check 12-week sales trend and team alerts.",
         voiceOver:
-          "Resolve overdue bills or low-stock warnings immediately by dispatching tracked actions to your seven departments."
+          "Owners review twelve-week growth charts, sales channels, and priority alerts."
       },
       {
-        stepLabel: "03 · Regional Expansion",
-        actionLabel: "Open Merchant Club",
+        label: "Send Team Direction",
+        seekSec: 5.4,
+        detail: "Assign follow-up tasks directly to leads.",
         voiceOver:
-          "Scale sustainably with verified South Asia manufacturers, wholesalers, and cross-border B2B partners inside the Merchant Club."
+          "Clicking Issue instruction sends a tracked task directly to the responsible team lead."
+      },
+      {
+        label: "Review Money & Profit",
+        seekSec: 10.6,
+        detail: "Check BDT & USD profit and trade readiness.",
+        voiceOver:
+          "Money and Profit breaks down multi-currency earnings while Merchant Club unlocks regional B2B trade."
       }
     ]
   }
 ];
 
-const STAGE_DURATION_MS = 15000;
-
-function formatTimecode(seconds: number) {
-  const sec = Math.max(0, Math.floor(seconds));
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+function formatClock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-export function InteractiveDemo({ currency: currencyProp }: { currency?: CurrencyCode }) {
-  const { currency: contextCurrency } = useServiceConfiguration();
-  const currency = currencyProp || contextCurrency;
-
-  const [activeTab, setActiveTab] = useState<LifecycleStageKey>("catalog");
-  const [playing, setPlaying] = useState(true);
-  const [progress, setProgress] = useState(0);
-  const [voiceEnabled, setVoiceEnabled] = useState(false);
-  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+export function InteractiveDemo({
+  onTrySandbox
+}: {
+  currency?: CurrencyCode;
+  onTrySandbox?: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastSpokenRef = useRef<string>("");
 
-  const activeIdx = Math.max(0, LIFECYCLE_STAGES.findIndex((d) => d.id === activeTab));
-  const stage = LIFECYCLE_STAGES[activeIdx] || LIFECYCLE_STAGES[0];
-  const beatIdx = progress < 33.4 ? 0 : progress < 66.7 ? 1 : 2;
-  const activeBeat = stage.beats[beatIdx];
-  const totalSec = LIFECYCLE_STAGES.reduce((acc, s) => acc + s.durationSec, 0);
-  const elapsedTotalSec = activeIdx * 15 + (progress / 100) * stage.durationSec;
+  const [activeStage, setActiveStage] = useState<WorkflowStageKey>("catalog");
+  const [playing, setPlaying] = useState(true);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(12.36);
+  const [playbackRate, setPlaybackRate] = useState<1 | 1.25>(1);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+
+  const activeIdx = Math.max(0, WORKFLOW_STAGES.findIndex((s) => s.id === activeStage));
+  const stage = WORKFLOW_STAGES[activeIdx] || WORKFLOW_STAGES[0];
+
+  let chapterIdx = 0;
+  for (let i = 0; i < stage.chapters.length; i += 1) {
+    if (currentTime + 0.15 >= stage.chapters[i].seekSec) {
+      chapterIdx = i;
+    }
+  }
+  const activeChapter = stage.chapters[chapterIdx] || stage.chapters[0];
+  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+
+  const totalWorkflowSec = WORKFLOW_STAGES.reduce((sum, item) => sum + item.durationSec, 0);
+  const completedBeforeSec = WORKFLOW_STAGES.slice(0, activeIdx).reduce(
+    (sum, item) => sum + item.durationSec,
+    0
+  );
+  const totalElapsedSec = completedBeforeSec + currentTime;
 
   useEffect(() => {
-    setProgress(0);
+    setCurrentTime(0);
+    setDuration(stage.durationSec);
     setPlaying(true);
-  }, [activeTab]);
+    const v = videoRef.current;
+    if (v) {
+      v.currentTime = 0;
+      v.playbackRate = playbackRate;
+      const p = v.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => setPlaying(false));
+      }
+    }
+  }, [activeStage]);
 
   useEffect(() => {
-    if (!playing) return;
-    const tickMs = 100;
-    const increment = (tickMs / STAGE_DURATION_MS) * 100;
-    const timer = window.setInterval(() => {
-      setProgress((prev) => Math.min(100, prev + increment));
-    }, tickMs);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+    const v = videoRef.current;
+    if (!v) return;
+    v.playbackRate = playbackRate;
+  }, [playbackRate, activeStage]);
 
+  // Smooth timed fallback progression if autoplay is throttled by the browser
   useEffect(() => {
-    if (progress < 100 || !playing) return;
-    const nextIdx = (activeIdx + 1) % LIFECYCLE_STAGES.length;
-    setProgress(0);
-    setActiveTab(LIFECYCLE_STAGES[nextIdx].id);
-  }, [progress, playing, activeIdx]);
+    if (!playing || !autoAdvance) return;
+    const v = videoRef.current;
+    const id = window.setInterval(() => {
+      if (!v) return;
+      if (v.paused && !v.ended) {
+        const stageDur = duration || stage.durationSec;
+        setCurrentTime((prev) => {
+          const next = prev + 0.25 * playbackRate;
+          if (next >= stageDur) {
+            const nextIdx = (activeIdx + 1) % WORKFLOW_STAGES.length;
+            setActiveStage(WORKFLOW_STAGES[nextIdx].id);
+            return 0;
+          }
+          return next;
+        });
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [playing, autoAdvance, activeIdx, duration, stage.durationSec, playbackRate]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (!voiceEnabled) {
+    if (!voiceEnabled || !playing) {
       window.speechSynthesis.cancel();
-      lastSpokenRef.current = "";
+      if (!voiceEnabled) lastSpokenRef.current = "";
       return;
     }
-    const key = `${stage.id}-${beatIdx}`;
+    const key = `${stage.id}-${chapterIdx}`;
     if (lastSpokenRef.current === key) return;
     lastSpokenRef.current = key;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(activeBeat.voiceOver);
-    utter.rate = 1.0;
+    const utter = new SpeechSynthesisUtterance(activeChapter.voiceOver);
+    utter.rate = 1.02;
     window.speechSynthesis.speak(utter);
-  }, [voiceEnabled, stage.id, beatIdx, activeBeat.voiceOver]);
+  }, [voiceEnabled, playing, stage.id, chapterIdx, activeChapter.voiceOver]);
 
   useEffect(() => {
     return () => {
@@ -301,29 +383,82 @@ export function InteractiveDemo({ currency: currencyProp }: { currency?: Currenc
     };
   }, []);
 
-  function jumpToBeat(idx: number) {
-    setProgress(idx === 0 ? 2 : idx === 1 ? 36 : 70);
+  function togglePlay() {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused || v.ended) {
+      if (v.ended) v.currentTime = 0;
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
   }
 
+  function restartRecording() {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = 0;
+    setCurrentTime(0);
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+    setPlaying(true);
+  }
+
+  function seekToChapter(sec: number) {
+    const v = videoRef.current;
+    if (!v) return;
+    v.currentTime = sec;
+    setCurrentTime(sec);
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+    setPlaying(true);
+  }
+
+  function scrubProgressBar(e: React.MouseEvent<HTMLButtonElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const targetSec = ratio * (duration || stage.durationSec);
+    seekToChapter(targetSec);
+  }
+
+  function openFullscreen() {
+    const v = videoRef.current;
+    if (v && typeof v.requestFullscreen === "function") {
+      v.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function handleVideoEnded() {
+    if (!autoAdvance) return;
+    const nextIdx = (activeIdx + 1) % WORKFLOW_STAGES.length;
+    setActiveStage(WORKFLOW_STAGES[nextIdx].id);
+  }
+
+  const isDark = Boolean(stage.isDark);
+
   return (
-    <div className={`space-y-5 ${!playing ? "nc-reel-paused" : ""}`}>
-      {/* 5 Chronological Business Lifecycle Card Boxes ABOVE Video (Matching Manage Card-Box Format) */}
+    <div className="space-y-5">
+      {/* 5 Stages Auto-Playing Strip */}
       <div
         className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-5"
         role="tablist"
-        aria-label="5-stage order and business lifecycle"
+        aria-label="5-stage end-to-end business workflow"
       >
-        {LIFECYCLE_STAGES.map((item) => {
-          const selected = item.id === activeTab;
-          const isExecutive = item.id === "oversight";
+        {WORKFLOW_STAGES.map((item, idx) => {
+          const selected = item.id === activeStage;
+          const isExecutive = Boolean(item.isDark);
+          const fillPct = selected ? progressPct : idx < activeIdx && autoAdvance ? 100 : 0;
           return (
             <button
               key={item.id}
               type="button"
               role="tab"
               aria-selected={selected}
-              onClick={() => setActiveTab(item.id)}
-              className={`nc-transition nc-card-pad-sm flex min-h-[76px] flex-col justify-center rounded-2xl text-left ${
+              onClick={() => setActiveStage(item.id)}
+              className={`nc-transition nc-card-pad-sm relative flex min-h-[82px] flex-col justify-between overflow-hidden rounded-2xl text-left ${
                 selected
                   ? isExecutive
                     ? "nc-glass-dark text-[#F3EFEA]"
@@ -331,350 +466,334 @@ export function InteractiveDemo({ currency: currencyProp }: { currency?: Currenc
                   : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
               }`}
             >
-              <span
-                className={`font-mono-num nc-text-xs font-semibold ${
-                  selected ? (isExecutive ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
+              <div className="flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`font-mono-num nc-text-xs font-semibold ${
+                      selected
+                        ? isExecutive
+                          ? "text-[#F59626]"
+                          : "text-[#9E5700]"
+                        : "text-[#6E6966]"
+                    }`}
+                  >
+                    {item.stageNum}
+                  </span>
+                  <span
+                    className={`font-mono-num text-[11px] ${
+                      selected && isExecutive ? "text-[#C7C0B8]" : "text-[#6E6966]"
+                    }`}
+                  >
+                    {formatClock(item.durationSec)}
+                  </span>
+                </div>
+                <span className="nc-text-sm mt-0.5 truncate font-semibold leading-snug">
+                  {item.name}
+                </span>
+                <span
+                  className={`nc-text-xs mt-0.5 truncate ${
+                    selected && isExecutive ? "text-[#C7C0B8]" : "text-[#6E6966]"
+                  }`}
+                >
+                  {item.shortDesc}
+                </span>
+              </div>
+
+              <div
+                className={`mt-2 h-1 w-full overflow-hidden rounded-full ${
+                  selected && isExecutive ? "bg-white/15" : "bg-[#141213]/10"
                 }`}
               >
-                {item.stageTag}
-              </span>
-              <span className="nc-text-sm mt-0.5 truncate font-semibold leading-snug">{item.label}</span>
-              <span
-                className={`nc-text-xs mt-0.5 truncate ${
-                  selected && isExecutive ? "text-[#C7C0B8]" : "text-[#6E6966]"
-                }`}
-              >
-                {item.outcome}
-              </span>
+                <div
+                  className="h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
+                  style={{ width: `${fillPct}%` }}
+                />
+              </div>
             </button>
           );
         })}
       </div>
 
-      {/* End-to-End Lifecycle Cinema Player */}
-      <div className="overflow-hidden rounded-2xl border border-[#CFC9BE] bg-[#141112] text-[#F3EFEA]">
-        <div className="relative flex min-h-[540px] w-full flex-col justify-between gap-4 overflow-hidden p-4 sm:min-h-[560px] sm:p-6">
-          {!imgErrors[stage.id] ? (
-            <img
-              key={stage.id}
-              src={stage.image}
-              alt={stage.imageAlt}
-              width={1408}
-              height={768}
-              referrerPolicy="no-referrer"
-              decoding="async"
-              onError={() => setImgErrors((prev) => ({ ...prev, [stage.id]: true }))}
-              className={`absolute inset-0 h-full w-full object-cover object-center ${stage.motionClass}`}
-            />
-          ) : (
-            <div className="absolute inset-0 h-full w-full bg-gradient-to-br from-[#241F21] via-[#171314] to-[#2B2016]" />
-          )}
-
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D0B0C]/95 via-[#0D0B0C]/62 to-[#0D0B0C]/48" />
-
-          {/* Zone 1: 5-Stage Progress Track + Top Transport Bar & Timecode */}
-          <div className="relative z-20 space-y-2.5">
-            <div className="grid grid-cols-5 gap-2" aria-label="Lifecycle stage progress">
-              {LIFECYCLE_STAGES.map((r, idx) => {
-                const fill = idx < activeIdx ? 100 : idx === activeIdx ? progress : 0;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setActiveTab(r.id)}
-                    aria-label={`Jump to ${r.label}`}
-                    className="py-1 text-left"
-                  >
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-                      <div
-                        className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
-                        style={{ width: `${Math.min(100, Math.max(0, fill))}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-mono-num flex items-center gap-2 text-xs text-[#F3EFEA]">
-                <span className="font-semibold text-[#F59626]">{stage.stageTag} / 05</span>
-                <span className="opacity-40" aria-hidden="true">·</span>
-                <span className="font-medium">{stage.label}</span>
-                <span className="hidden opacity-40 sm:inline" aria-hidden="true">·</span>
-                <span className="hidden text-[#D8D2CA] sm:inline">{stage.outcome}</span>
-                <span className="opacity-40" aria-hidden="true">·</span>
-                <span className="opacity-85">
-                  {formatTimecode(elapsedTotalSec)} / {formatTimecode(totalSec)}
+      {/* Real-Screen Video Studio + Simple Page Actions Panel */}
+      <div
+        className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
+          isDark
+            ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
+            : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"
+        }`}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          {/* Left 8 Columns: Real 16:9 Screen Recording */}
+          <div className="flex flex-col bg-[#141112] lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1B1718] px-4 py-2.5 text-xs text-[#D8D2CA]">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="font-mono-num shrink-0 font-semibold text-[#F59626]">
+                  {stage.stageNum}
+                </span>
+                <span className="opacity-35" aria-hidden="true">/</span>
+                <span className="truncate font-mono-num text-[11.5px] text-[#CFC8C0]">
+                  {stage.routeAddress}
+                </span>
+                <span className="hidden opacity-35 sm:inline" aria-hidden="true">·</span>
+                <span className="hidden font-mono-num text-[11px] text-[#9E9790] sm:inline">
+                  {formatClock(totalElapsedSec)} / {formatClock(totalWorkflowSec)}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPlaying((p) => !p)}
-                aria-label={playing ? "Pause lifecycle video" : "Play lifecycle video"}
-                className="nc-transition inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F59626] px-3 text-xs font-semibold text-[#141213] hover:bg-[#DF7F0E]"
-              >
-                {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{playing ? "Pause" : "Play"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setProgress(0);
-                  setPlaying(true);
-                }}
-                aria-label="Replay stage"
-                className="nc-transition inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-[#141112]/80 text-[#F3EFEA] backdrop-blur-md hover:border-white/40"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setVoiceEnabled((v) => !v)}
-                aria-label={voiceEnabled ? "Mute narrator" : "Listen to narrator"}
-                className={`nc-transition inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium backdrop-blur-md ${
-                  voiceEnabled
-                    ? "border-[#F59626] bg-[#F59626]/20 text-[#F59626]"
-                    : "border-white/20 bg-[#141112]/80 text-[#F3EFEA] hover:border-white/40"
-                }`}
-              >
-                {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{voiceEnabled ? "Narrator on" : "Narrate"}</span>
-              </button>
-            </div>
-            </div>
-          </div>
-
-          {/* Zone 2: Real Order & Merchant Lifecycle Card (Tracking Order #NC-1042 End-to-End) */}
-          <div className="relative z-20 mx-auto w-full max-w-[920px]">
-            <div
-              key={`${stage.id}-stage-${beatIdx}`}
-              className="overflow-hidden rounded-2xl border border-white/20 bg-[#161214]/90 p-4 shadow-2xl backdrop-blur-md sm:p-5"
-            >
-              {/* Lifecycle Transaction Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono-num font-semibold text-[#F59626]">
-                    {stage.stageTag} · Order #NC-1042 Lifecycle
-                  </span>
-                  <span className="opacity-35" aria-hidden="true">/</span>
-                  <span className="text-[#D8D2CA]">{activeBeat.stepLabel}</span>
-                </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={playing ? "Pause workflow video" : "Play workflow video"}
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#F59626] px-3 text-xs font-semibold text-[#141213] transition-colors hover:bg-[#FAAB42]"
+                >
+                  {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{playing ? "Pause" : "Play"}</span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => jumpToBeat((beatIdx + 1) % 3)}
-                  className="nc-demo-btn-click relative inline-flex items-center gap-1.5 rounded-lg bg-[#F59626] px-3 py-1.5 text-xs font-semibold text-[#141213]"
+                  onClick={() => setAutoAdvance((v) => !v)}
+                  aria-pressed={autoAdvance}
+                  aria-label={autoAdvance ? "Disable auto-advance" : "Enable auto-advance"}
+                  className={`inline-flex h-8 items-center whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                    autoAdvance
+                      ? "border-[#F59626]/70 bg-[#F59626]/15 text-[#F59626]"
+                      : "border-white/15 bg-white/5 text-[#CFC8C0] hover:border-white/35"
+                  }`}
                 >
-                  <span>{activeBeat.actionLabel}</span>
-                  <span
-                    aria-hidden="true"
-                    className="nc-demo-cursor-tap pointer-events-none absolute inset-0 rounded-lg border-2 border-white/75"
-                  />
-                  <MousePointer2
-                    aria-hidden="true"
-                    className="nc-demo-pointer-click pointer-events-none absolute -right-2 -bottom-2.5 h-5 w-5 fill-[#F8F5F0] text-[#141213] drop-shadow"
-                  />
+                  <span>{autoAdvance ? "Auto-next" : "Loop clip"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={restartRecording}
+                  aria-label="Restart stage video"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPlaybackRate((r) => (r === 1 ? 1.25 : 1))}
+                  aria-label="Toggle playback speed"
+                  className="font-mono-num inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-white/15 bg-white/5 px-2.5 text-[11px] font-medium text-[#F3EFEA] transition-colors hover:border-white/35"
+                >
+                  {playbackRate}x
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVoiceEnabled((v) => !v)}
+                  aria-pressed={voiceEnabled}
+                  aria-label={voiceEnabled ? "Turn off voice guide" : "Turn on voice guide"}
+                  className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium transition-colors ${
+                    voiceEnabled
+                      ? "border-[#F59626] bg-[#F59626] text-[#141213]"
+                      : "border-white/15 bg-white/5 text-[#F3EFEA] hover:border-white/35"
+                  }`}
+                >
+                  {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  <span>{voiceEnabled ? "Voice guide on" : "Voice guide"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openFullscreen}
+                  aria-label="Expand video fullscreen"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
                 </button>
               </div>
+            </div>
 
-              <div className="mt-3">
-                <PeopleConnectionFlow nodes={stage.peopleFlow} activeIndex={beatIdx} />
+            <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
+              <video
+                ref={videoRef}
+                key={stage.id}
+                src={stage.videoSrc}
+                poster={stage.posterSrc}
+                playsInline
+                muted
+                autoPlay
+                loop={!autoAdvance}
+                preload="metadata"
+                onLoadedMetadata={(e) => {
+                  const d = e.currentTarget.duration;
+                  if (Number.isFinite(d) && d > 0) setDuration(d);
+                }}
+                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onEnded={handleVideoEnded}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onClick={togglePlay}
+                aria-label={`${stage.name} workflow screen recording`}
+                className="h-full w-full cursor-pointer object-contain object-center"
+              />
+            </div>
+
+            <div className="border-t border-white/10 bg-[#181415] px-4 py-3 text-[#F3EFEA]">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={scrubProgressBar}
+                  aria-label="Seek stage timeline"
+                  className="group relative flex-1 py-1.5 text-left"
+                >
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/18">
+                    <div
+                      className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </button>
+                <span className="font-mono-num shrink-0 text-[11.5px] text-[#CFC8C0]">
+                  {formatClock(currentTime)} / {formatClock(duration)}
+                </span>
               </div>
 
-              <div className="mt-3">
-                {activeTab === "catalog" && (
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                      <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                        <span>Master SKU</span>
-                        <Tag className="h-3.5 w-3.5 text-[#F59626]" />
-                      </div>
-                      <div className="font-mono-num mt-1 text-sm font-semibold text-white">DT-101 Leather Tote</div>
-                      <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Workshop Batch #B4</div>
-                    </div>
-                    <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                      <div className="text-[11px] text-[#B5AEA7]">Dual Currency Price</div>
-                      <div className="font-mono-num mt-1 text-base font-semibold text-[#F59626]">
-                        {formatMoney(4800, currency)}
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-[#2FB879]">Exact BDT &amp; USD Ledger</div>
-                    </div>
-                    <div className="nc-demo-status-pop rounded-xl border border-white/10 bg-white/6 p-3">
-                      <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                        <span>Opening Stock</span>
-                        <ClipboardCheck className="h-3.5 w-3.5 text-[#2FB879]" />
-                      </div>
-                      <div className="font-mono-num mt-1 text-base font-semibold text-white">24 Units Ready</div>
-                      <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Reorder alert at 8 units</div>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "storefront" && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>Cart Checkout</span>
-                          <ShoppingBag className="h-3.5 w-3.5 text-[#F59626]" />
-                        </div>
-                        <div className="font-mono-num mt-1 text-base font-semibold text-white">
-                          {formatMoney(9600, currency)}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">2 × DT-101 · BDT &amp; USD</div>
-                      </div>
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>Stock Reservation</span>
-                          <Lock className="h-3.5 w-3.5 text-[#2FB879]" />
-                        </div>
-                        <div className="font-mono-num mt-1 text-base font-semibold text-[#2FB879]">
-                          {beatIdx === 0 ? "24 Available" : "24 -> 22 Locked"}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Oversell-proof checkout</div>
-                      </div>
-                      <div className="nc-demo-status-pop rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="text-[11px] text-[#B5AEA7]">Packing Queue</div>
-                        <div className="mt-1 text-sm font-semibold text-[#F59626]">
-                          {beatIdx === 2 ? "Order #NC-1042 Live" : "Awaiting Confirm"}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Instant staff sync</div>
-                      </div>
-                    </div>
-                    <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                      <div className="nc-demo-flow-beam h-full w-2/5 rounded-full bg-[#2FB879]" />
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "channels" && (
-                  <div className="space-y-2.5">
-                    <PartnerVectorStrip activeStep={beatIdx} />
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs">
-                      <div className="flex items-center gap-2 text-[#D8D2CA]">
-                        <FileText className="h-3.5 w-3.5 text-[#F59626]" />
-                        <span>Order #NC-1042 synced with bKash, Nagad, SSLCommerz &amp; Stripe in BDT / USD</span>
-                      </div>
-                      <span className="font-mono-num font-semibold text-[#2FB879]">0 Duplicates</span>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "fulfillment" && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>Warehouse Scan</span>
-                          <PackageCheck className="h-3.5 w-3.5 text-[#2FB879]" />
-                        </div>
-                        <div className="mt-1 text-sm font-semibold text-white">Parcel #NC-1042 Packed</div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">2 units verified</div>
-                      </div>
-                      <div className="nc-demo-status-pop rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>Courier Dispatch</span>
-                          <PartnerBrandLogo brand="steadfast" size={16} />
-                        </div>
-                        <div className="font-mono-num mt-1 text-sm font-semibold text-[#F59626]">
-                          {beatIdx === 0 ? "Ready to Book" : "Steadfast #SF-7718"}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Live tracking active</div>
-                      </div>
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>Delivery SLA</span>
-                          <Truck className="h-3.5 w-3.5 text-[#2FB879]" />
-                        </div>
-                        <div className="font-mono-num mt-1 text-base font-semibold text-[#2FB879]">
-                          {beatIdx === 2 ? "1.6 Days Avg" : "In Transit"}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">COD &amp; RTO tracked</div>
-                      </div>
-                    </div>
-                    <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                      <div className="nc-demo-flow-beam h-full w-2/5 rounded-full bg-[#F59626]" />
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "oversight" && (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>3-Way Bank Match</span>
-                          <ShieldCheck className="h-3.5 w-3.5 text-[#2FB879]" />
-                        </div>
-                        <div className="font-mono-num mt-1 text-base font-semibold text-[#2FB879]">99% Settled</div>
-                        <div className="mt-0.5 text-[11px] text-[#D8D2CA]">Order · Courier · Bank</div>
-                      </div>
-                      <div className="nc-demo-kpi-flash rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="text-[11px] text-[#B5AEA7]">Owner Net Profit</div>
-                        <div className="font-mono-num mt-1 text-base font-semibold text-white">25.4% Margin</div>
-                        <div className="mt-0.5 text-[11px] text-[#F59626]">BDT &amp; USD Cockpit</div>
-                      </div>
-                      <div className="nc-demo-status-pop rounded-xl border border-white/10 bg-white/6 p-3">
-                        <div className="flex items-center justify-between text-[11px] text-[#B5AEA7]">
-                          <span>B2B Trade Expansion</span>
-                          <Globe2 className="h-3.5 w-3.5 text-[#F59626]" />
-                        </div>
-                        <div className="mt-1 text-sm font-semibold text-white">South Asia Club</div>
-                        <div className="mt-0.5 text-[11px] text-[#2FB879]">Verified suppliers &amp; buyers</div>
-                      </div>
-                    </div>
-                    <div className="flex h-8 items-end gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5">
-                      {[42, 54, 63, 75, 84, beatIdx === 2 ? 96 : 87].map((h, i) => (
-                        <div
-                          key={`${i}-${beatIdx}`}
-                          className="nc-demo-bar-grow flex-1 rounded-t bg-[#F59626]"
-                          style={{ height: `${h}%`, animationDelay: `${i * 55}ms` }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed text-[#E2DCD4]">
+                <p>
+                  <span className="font-semibold text-[#F59626]">{activeChapter.label}:</span>{" "}
+                  {activeChapter.detail}
+                </p>
+                <span className="text-[11px] text-[#9E9790]">
+                  {voiceEnabled ? "Voice guide speaking" : "Optional Voice guide available above"}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Zone 3: Narrated Subtitles */}
-          <div className="relative z-20 flex justify-center">
-            <div
-              key={`${stage.id}-sub-${beatIdx}`}
-              aria-live="polite"
-              className="nc-demo-caption-rise flex max-w-[820px] items-center gap-2.5 rounded-xl border border-white/15 bg-[#0D0B0C]/92 px-4 py-2.5 text-center shadow-lg backdrop-blur-md"
-            >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F59626]" />
-              <p className="text-xs leading-snug font-medium text-[#F8F5F0] sm:text-[13.5px]">
-                {activeBeat.voiceOver}
-              </p>
-            </div>
-          </div>
-        </div>
+          {/* Right 4 Columns: Simple Page Actions + Highlights */}
+          <aside
+            className={`flex flex-col justify-between border-t p-5 lg:col-span-4 lg:border-t-0 lg:border-l ${
+              isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
+            }`}
+          >
+            <div className="space-y-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3
+                    className={`font-display text-sm font-semibold ${
+                      isDark ? "text-white" : "text-[#141213]"
+                    }`}
+                  >
+                    Live Page Actions
+                  </h3>
+                  <span
+                    className={`font-mono-num text-[11px] ${
+                      isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
+                    }`}
+                  >
+                    Click to jump
+                  </span>
+                </div>
 
-        {/* Clean Step Scrubber Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#141112] px-4 py-2.5 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
-            {stage.beats.map((bt, idx) => (
-              <button
-                key={bt.stepLabel}
-                type="button"
-                onClick={() => jumpToBeat(idx)}
-                className={`nc-transition font-mono-num rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold ${
-                  idx === beatIdx
-                    ? "bg-[#F59626] text-[#141213]"
-                    : "bg-white/8 text-[#C7C0B8] hover:bg-white/15 hover:text-white"
-                }`}
+                <div className="mt-2.5 space-y-1.5">
+                  {stage.chapters.map((chap, idx) => {
+                    const active = idx === chapterIdx;
+                    return (
+                      <button
+                        key={chap.label}
+                        type="button"
+                        onClick={() => seekToChapter(chap.seekSec)}
+                        className={`nc-transition flex w-full items-start justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left ${
+                          active
+                            ? isDark
+                              ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
+                              : "border-[#F59626] bg-[#FFF6E8] text-[#141213]"
+                            : isDark
+                            ? "border-white/10 bg-white/[0.03] text-[#CFC8C0] hover:border-white/25 hover:text-white"
+                            : "border-[#E1DDD5] bg-white/80 text-[#4B4644] hover:border-[#CFC9BE] hover:text-[#141213]"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-start gap-2">
+                          <MousePointerClick
+                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                              active
+                                ? isDark
+                                  ? "text-[#F59626]"
+                                  : "text-[#9E5700]"
+                                : isDark
+                                ? "text-[#8E8780]"
+                                : "text-[#7A7571]"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold leading-snug">{chap.label}</div>
+                            <div
+                              className={`mt-0.5 line-clamp-1 text-[11.5px] leading-snug ${
+                                isDark ? "text-[#B5AEA7]" : "text-[#66605C]"
+                              }`}
+                            >
+                              {chap.detail}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`font-mono-num shrink-0 text-[11px] font-medium ${
+                            active
+                              ? isDark
+                                ? "text-[#F59626]"
+                                : "text-[#9E5700]"
+                              : isDark
+                              ? "text-[#8E8780]"
+                              : "text-[#7A7571]"
+                          }`}
+                        >
+                          {formatClock(chap.seekSec)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                className={`border-t pt-4 ${isDark ? "border-white/12" : "border-[#DFDBD3]"}`}
               >
-                {bt.stepLabel}
-              </button>
-            ))}
-          </div>
-          <span className="font-mono-num text-[11.5px] text-[#9E9790]">5-Stage Business Lifecycle · 01:15</span>
+                <h4
+                  className={`text-xs font-semibold ${
+                    isDark ? "text-[#E6E0D8]" : "text-[#141213]"
+                  }`}
+                >
+                  Key Highlights
+                </h4>
+                <ul
+                  className={`mt-2 space-y-1.5 text-xs leading-relaxed ${
+                    isDark ? "text-[#B5AEA7]" : "text-[#4B4644]"
+                  }`}
+                >
+                  {stage.highlights.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59626]"
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {onTrySandbox && (
+              <div
+                className={`mt-5 border-t pt-4 ${isDark ? "border-white/12" : "border-[#DFDBD3]"}`}
+              >
+                <button
+                  type="button"
+                  onClick={onTrySandbox}
+                  className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-xs font-semibold text-[#141213]"
+                >
+                  <span>Try {stage.name} Free</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </aside>
         </div>
       </div>
     </div>

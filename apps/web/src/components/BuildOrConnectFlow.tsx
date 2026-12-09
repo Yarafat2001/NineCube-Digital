@@ -28,26 +28,26 @@ const PATH_CONFIG: Record<
     steps: [
       {
         num: "01",
-        tabLabel: "Keep Storefront",
+        tabLabel: "Keep Your Site",
         title: "Keep buyers on your current website with zero rebuilds.",
         summary: "WooCommerce, Shopify, or custom sites keep running while orders flow straight into NineCube.",
-        highlights: ["Zero downtime or domain changes", "Automatic duplicate order guard"],
+        highlights: ["Zero downtime or domain changes", "Automatic protection against duplicate orders"],
         actionPreview: [
           { label: "Website", value: "WooCommerce / Shopify", status: "Live" },
-          { label: "Sync", value: "Order #4108 Pulled", status: "Verified" }
+          { label: "Order Sync", value: "Order #4108 Pulled", status: "Verified" }
         ],
-        highlightLabel: "Migration downtime",
+        highlightLabel: "Website downtime",
         highlightValue: "0 hours"
       },
       {
         num: "02",
-        tabLabel: "Sync Pay & Couriers",
-        title: "Match SSLCommerz, bKash, Stripe, and Steadfast together.",
-        summary: "Payments and courier parcel cash show up side-by-side so missing payouts get caught early.",
-        highlights: ["Direct Steadfast parcel booking", "Instant payment confirmation"],
+        tabLabel: "Match Pay & Couriers",
+        title: "See SSLCommerz, bKash, Stripe, and Steadfast together.",
+        summary: "Customer payments and courier cash show up side by side so missing payouts are spotted fast.",
+        highlights: ["1-click Steadfast parcel booking", "Instant payment confirmation"],
         actionPreview: [
-          { label: "Gateway", value: "bKash & Stripe", status: "Matched" },
-          { label: "Courier", value: "Steadfast Pickup", status: "Booked" }
+          { label: "Payments", value: "bKash & Stripe", status: "Matched" },
+          { label: "Delivery", value: "Steadfast Pickup", status: "Booked" }
         ],
         highlightLabel: "Connected tools",
         highlightValue: "Pay · Courier"
@@ -55,28 +55,28 @@ const PATH_CONFIG: Record<
       {
         num: "03",
         tabLabel: "Teams & Stock",
-        title: "Move warehouse, billing, and 7 teams off spreadsheets.",
-        summary: "Every restock, B2B invoice link, and department budget updates inside one clear workspace.",
-        highlights: ["Low-stock reorder warnings", "Shareable BDT & USD pay links"],
+        title: "Move warehouse stock, billing, and 7 teams off spreadsheets.",
+        summary: "Every restock, customer invoice link, and department budget updates inside one organized workspace.",
+        highlights: ["Early low-stock alerts", "Shareable BDT & USD payment links"],
         actionPreview: [
-          { label: "Stock", value: "Warehouse Ledger", status: "Locked" },
+          { label: "Stock", value: "Live Warehouse Count", status: "Protected" },
           { label: "Teams", value: "7 Departments", status: "On Track" }
         ],
-        highlightLabel: "Unified workspace",
+        highlightLabel: "Team workspace",
         highlightValue: "7 Teams"
       },
       {
         num: "04",
         tabLabel: "Owner Profit",
-        title: "See net profit and 3-way cash checks on one private screen.",
-        summary: "Compare orders, courier cash, and bank deposits in seconds without chasing staff reports.",
-        highlights: ["Private Owner profit margin view", "Full staff activity history log"],
+        title: "Check net profit and cash matching on one private screen.",
+        summary: "Compare orders, courier cash, and bank deposits in seconds without waiting for weekly reports.",
+        highlights: ["Private Owner profit view", "Complete team activity record"],
         actionPreview: [
-          { label: "3-Way Match", value: "Orders · Courier · Bank", status: "99% Clear" },
+          { label: "Cash Check", value: "Orders · Courier · Bank", status: "99% Clear" },
           { label: "Net Margin", value: "BDT & USD Totals", status: "Live" }
         ],
-        highlightLabel: "Owner oversight",
-        highlightValue: "3-Way Match"
+        highlightLabel: "Owner clarity",
+        highlightValue: "Cash Matched"
       }
     ]
   },
@@ -87,12 +87,12 @@ const PATH_CONFIG: Record<
       {
         num: "01",
         tabLabel: "Online Store",
-        title: "Launch your BDT & USD storefront backed by live stock.",
+        title: "Launch a BDT & USD storefront connected to live stock.",
         summary: "Set up products, prices, and low-stock rules quickly without hiring outside agencies.",
-        highlights: ["Oversell-proof checkout lock", "Clean mobile storefront ready"],
+        highlights: ["Prevents selling out-of-stock items", "Clean mobile storefront ready"],
         actionPreview: [
-          { label: "Catalog", value: "BDT & USD Pricing", status: "Ready" },
-          { label: "Stock Guard", value: "Auto-Reserved", status: "Active" }
+          { label: "Product List", value: "BDT & USD Pricing", status: "Ready" },
+          { label: "Stock Hold", value: "Auto-Reserved", status: "Active" }
         ],
         highlightLabel: "Currencies",
         highlightValue: "BDT & USD"
@@ -100,25 +100,25 @@ const PATH_CONFIG: Record<
       {
         num: "02",
         tabLabel: "Orders & Couriers",
-        title: "Accept bKash, cards, or COD and book parcels in clicks.",
+        title: "Accept bKash, cards, or COD and book parcels in seconds.",
         summary: "Turn every customer checkout straight into a packing slip and Steadfast courier tracking ID.",
-        highlights: ["bKash, Nagad, SSLCommerz & Stripe", "Returned parcel stock checks"],
+        highlights: ["bKash, Nagad, SSLCommerz & Stripe", "Returned parcel inspection logs"],
         actionPreview: [
           { label: "Checkout", value: "Paid via bKash", status: "Confirmed" },
           { label: "Delivery", value: "Steadfast Courier", status: "Dispatched" }
         ],
-        highlightLabel: "Checkout lock",
-        highlightValue: "Zero Oversell"
+        highlightLabel: "Stock protection",
+        highlightValue: "No Overselling"
       },
       {
         num: "03",
         tabLabel: "Billing & Teams",
-        title: "Send B2B invoice pay links and run 7 teams in one place.",
-        summary: "Track customer help tickets, monthly team budgets, and staff roles with clear accountability.",
-        highlights: ["1-tap shareable invoice links", "5 separated user permission roles"],
+        title: "Send customer payment links and manage 7 teams in one place.",
+        summary: "Track help tickets, monthly team budgets, and staff roles with clear accountability.",
+        highlights: ["Shareable payment links", "5 separated staff permission roles"],
         actionPreview: [
-          { label: "Billing", value: "Invoice Link Shared", status: "Paid" },
-          { label: "Permissions", value: "5 Team Roles", status: "Protected" }
+          { label: "Billing", value: "Payment Link Shared", status: "Paid" },
+          { label: "Access", value: "5 Team Roles", status: "Protected" }
         ],
         highlightLabel: "Team clarity",
         highlightValue: "5 Clear Roles"
@@ -126,15 +126,15 @@ const PATH_CONFIG: Record<
       {
         num: "04",
         tabLabel: "Profit & Trade",
-        title: "Grow margins and connect across the Merchant Club.",
-        summary: "Monitor true profit daily while discovering verified regional suppliers, wholesalers, and factories.",
-        highlights: ["Owner profit cockpit included", "Optional done-for-you growth services"],
+        title: "Grow margins and trade safely across verified commercial zones.",
+        summary: "Monitor true daily profit while connecting with vetted regional suppliers, wholesalers, and factories.",
+        highlights: ["Owner profit view included", "Optional hands-on setup services"],
         actionPreview: [
-          { label: "Cockpit", value: "Net Profit & Alerts", status: "Live" },
-          { label: "Trade Hub", value: "South Asia Partners", status: "Verified" }
+          { label: "Overview", value: "Net Profit & Alerts", status: "Live" },
+          { label: "Trade Network", value: "Zone Partners", status: "Verified" }
         ],
-        highlightLabel: "Regional trade",
-        highlightValue: "South Asia"
+        highlightLabel: "Trade access",
+        highlightValue: "Zone Verified"
       }
     ]
   }
@@ -164,7 +164,7 @@ export function BuildOrConnectFlow({
         {/* Clean Header + 2-Path Toggle */}
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[56ch]">
-            <p className="nc-eyebrow text-[#9E5700]">Build or Connect With NineCube Digital</p>
+            <p className="nc-eyebrow text-[#9E5700]">Get Started Your Way</p>
             <h2 className="font-display nc-h2 mt-2 text-[#141213]">
               Start fresh or connect your current store.
             </h2>

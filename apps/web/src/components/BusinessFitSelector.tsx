@@ -202,9 +202,9 @@ export function BusinessFitSelector({
     } else if (targetTierId === "Growth") {
       rationale = `For ${modelPhrase[businessModel]} run by ${teamPhrase[teamSize]}, Growth brings your orders, stock levels, customer support, and team budgets into one daily workspace. Pairing it with ${serviceName} helps your staff switch over cleanly without messy spreadsheets.`;
     } else if (targetTierId === "Professional") {
-      rationale = `Because you are managing ${modelPhrase[businessModel]} with ${teamPhrase[teamSize]} at a scaling pace, Professional gives leadership the Executive Cockpit to check real profit margins, spot parcel and payment mismatches early, and connect across the Merchant Club.`;
+      rationale = `Because you are managing ${modelPhrase[businessModel]} with ${teamPhrase[teamSize]} at a growing pace, Professional gives leadership the Owner Profit Overview to check true margins, catch parcel or payment mismatches early, and connect across verified Merchant Club zones.`;
     } else {
-      rationale = `With ${modelPhrase[businessModel]} operating at multi-branch scale and ${teamPhrase[teamSize]}, Enterprise unlocks unlimited business entities, tailored accounting books, dedicated onboarding, and ${serviceName} so head office stays in complete control.`;
+      rationale = `With ${modelPhrase[businessModel]} operating across branches and ${teamPhrase[teamSize]}, Enterprise unlocks unlimited business units, tailored accounting books, dedicated onboarding, and ${serviceName} so head office stays in complete control.`;
     }
 
     return {
@@ -243,10 +243,10 @@ export function BusinessFitSelector({
                 <span>Business Fit Selector</span>
               </div>
               <h2 className="font-display nc-h3 mt-2 text-[#141213]">
-                Find the right NineCube Digital configuration for your business.
+                Find the right NineCube Digital setup for your business.
               </h2>
               <p className="nc-text-sm mt-1.5 text-[#504C4A]">
-                Select your business model, team size, and growth stage to see the best-fitting plan, modules, and why it works for you.
+                Pick your business type, team size, and stage to see the best plan, software tools, and why they fit.
               </p>
             </div>
 

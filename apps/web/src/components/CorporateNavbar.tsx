@@ -84,7 +84,7 @@ export function CorporateNavbar({
                 ·
               </span>
               <span className="min-w-0 flex-1 truncate text-[#E6E0D8]">
-                NineCube Digital business operations &amp; South Asia B2B trade are open for growing companies.
+                NineCube Digital business operations &amp; regional trade onboarding are open for growing companies.
               </span>
               <button
                 type="button"
@@ -197,9 +197,9 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="nc-text-sm font-semibold text-[#141213]">Software Modules</span>
+                    <span className="nc-text-sm font-semibold text-[#141213]">Business Software</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      8 ready-made tools for online sales, inventory, and team coordination
+                      8 ready-made tools for online sales, stock, and team coordination
                     </span>
                   </button>
 
@@ -213,9 +213,9 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="nc-text-sm font-semibold text-[#141213]">Enablement Services</span>
+                    <span className="nc-text-sm font-semibold text-[#141213]">Hands-On Setup Services</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      14 done-for-you services covering setup, training, and custom workflows
+                      14 guided services covering launch, staff training, and custom workflows
                     </span>
                   </button>
 
@@ -232,7 +232,7 @@ export function CorporateNavbar({
                       }}
                       className="nc-transition nc-text-xs flex w-full items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
                     >
-                      <span>Custom Software Solutions</span>
+                      <span>Tailored Industry Solutions</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -279,10 +279,31 @@ export function CorporateNavbar({
                     <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
                       <div className="nc-text-sm font-semibold text-[#141213]">
-                        Operations, Stock &amp; Billing
+                        Storefront &amp; Teams
                       </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
-                        Storefronts, live stock tracking, hosted invoices &amp; team workflows
+                        Direct online shop, orders, 7 teams &amp; 5-role access
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      onSelectPlatformLayer("l2");
+                      onNavigatePublicPage("platform");
+                    }}
+                    className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
+                  >
+                    <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
+                    <div>
+                      <div className="nc-text-sm font-semibold text-[#141213]">
+                        Inventory &amp; Billing
+                      </div>
+                      <div className="nc-text-xs mt-0.5 text-[#504C4A]">
+                        Atomic stock ledger, hosted pay links &amp; audit logs
                       </div>
                     </div>
                   </button>
@@ -300,10 +321,10 @@ export function CorporateNavbar({
                     <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
                       <div className="nc-text-sm font-semibold text-[#141213]">
-                        Channel &amp; Payment Connectors
+                        Channel Connectors
                       </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
-                        Sync WooCommerce, Shopify, payment gateways &amp; delivery couriers
+                        Connect WooCommerce, Shopify, bKash, Stripe &amp; Steadfast
                       </div>
                     </div>
                   </button>
@@ -321,10 +342,10 @@ export function CorporateNavbar({
                     <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1E8A5C]" />
                     <div>
                       <div className="nc-text-sm font-semibold text-[#141213]">
-                        Executive Dashboard (CMP)
+                        Executive Dashboard
                       </div>
                       <div className="nc-text-xs mt-0.5 text-[#504C4A]">
-                        Owner-only performance overview, settlement checks &amp; alerts
+                        Owner-only net margin, 3-way check &amp; instructions
                       </div>
                     </div>
                   </button>

@@ -5,7 +5,7 @@ import { CurrencyCode, formatMoney } from "../lib/api";
 type ZoneName = "Bangladesh" | "India" | "Sri Lanka" | "Pakistan" | "Nepal";
 type ZoneFilter = "All zones" | ZoneName;
 
-interface SouthAsiaPartnerCard {
+interface TradeZonePartnerCard {
   id: string;
   role: string;
   zone: ZoneName;
@@ -15,59 +15,59 @@ interface SouthAsiaPartnerCard {
   actionLabel: string;
 }
 
-const SOUTH_ASIA_PARTNERS: SouthAsiaPartnerCard[] = [
+const TRADE_ZONE_PARTNERS: TradeZonePartnerCard[] = [
   {
-    id: "sa-mfg",
+    id: "zone-mfg",
     role: "Manufacturer",
     zone: "Bangladesh",
-    region: "Dhaka & Gazipur",
+    region: "Dhaka & Gazipur Zone",
     specialty: "Knitwear, Woven Apparel & Export Packaging",
-    summary: "Verified factory capacity for retail brands, private-label runs, and bulk replenishment orders.",
+    summary: "Verified factory capacity for retail brands, private-label production runs, and bulk replenishment orders.",
     actionLabel: "Connect"
   },
   {
-    id: "sa-wholesale",
+    id: "zone-wholesale",
     role: "Supplier & Wholesaler",
     zone: "Bangladesh",
-    region: "Chattogram & Narayanganj",
+    region: "Chattogram & Narayanganj Hub",
     specialty: "Fabrics, Leather Goods & Raw Materials",
-    summary: "Reliable wholesale material sourcing with transparent lead times and bulk BDT/USD invoicing.",
+    summary: "Reliable wholesale material sourcing with clear lead times and bulk invoicing in BDT and USD.",
     actionLabel: "Connect"
   },
   {
-    id: "sa-dist",
+    id: "zone-dist",
     role: "Distributor & Retailer",
     zone: "India",
-    region: "Kolkata & Delhi",
-    specialty: "Consumer Goods & Multi-City Fulfillment",
+    region: "Kolkata & Delhi Corridor",
+    specialty: "Consumer Goods & Multi-City Distribution",
     summary: "Regional distribution coverage for household essentials, apparel lines, and retail shelf placement.",
     actionLabel: "Connect"
   },
   {
-    id: "sa-export",
+    id: "zone-export",
     role: "Importer & Exporter",
     zone: "Sri Lanka",
-    region: "Colombo & Bay of Bengal",
+    region: "Colombo Port & Maritime Zone",
     specialty: "Regional Freight & Export Consolidation",
-    summary: "Cross-border trade partners coordinating customs documentation, cargo consolidation, and wholesale delivery.",
+    summary: "Cross-border trade partners coordinating customs paperwork, cargo consolidation, and wholesale delivery.",
     actionLabel: "Connect"
   },
   {
-    id: "sa-logistics",
+    id: "zone-logistics",
     role: "Cold-Chain & Fulfillment",
     zone: "Pakistan",
-    region: "Karachi & Lahore",
-    specialty: "Temperature-Controlled & Courier Logistics",
-    summary: "Regional warehouse and last-mile transport operators serving food, healthcare, and FMCG brands.",
+    region: "Karachi & Lahore Logistics Zone",
+    specialty: "Temperature-Controlled & Courier Delivery",
+    summary: "Regional warehouse and last-mile transport operators serving food, healthcare, and consumer brands.",
     actionLabel: "Connect"
   },
   {
-    id: "sa-service",
+    id: "zone-service",
     role: "Trade & Compliance Advisor",
     zone: "Nepal",
-    region: "Kathmandu & South Asia Corridor",
+    region: "Kathmandu & Cross-Border Trade Corridor",
     specialty: "Customs, Tax & Cross-Border Settlements",
-    summary: "Specialists helping South Asian merchants structure cross-border billing, BIN/tax compliance, and trade terms.",
+    summary: "Advisors helping verified regional businesses structure cross-border billing, tax records, and supplier terms.",
     actionLabel: "Enlist business"
   }
 ];
@@ -87,7 +87,7 @@ export function MerchantClubSection({
 
   const zoneCounts = useMemo(() => {
     const counts = new Map<ZoneName, number>();
-    for (const partner of SOUTH_ASIA_PARTNERS) {
+    for (const partner of TRADE_ZONE_PARTNERS) {
       counts.set(partner.zone, (counts.get(partner.zone) ?? 0) + 1);
     }
     return counts;
@@ -96,28 +96,27 @@ export function MerchantClubSection({
   const visiblePartners = useMemo(
     () =>
       activeZone === "All zones"
-        ? SOUTH_ASIA_PARTNERS
-        : SOUTH_ASIA_PARTNERS.filter((partner) => partner.zone === activeZone),
+        ? TRADE_ZONE_PARTNERS
+        : TRADE_ZONE_PARTNERS.filter((partner) => partner.zone === activeZone),
     [activeZone]
   );
 
   return (
     <section id="club" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
       <div className="nc-container nc-gutter">
-        {/* Regional Header */}
+        {/* Trade Zone Header */}
         <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
           <div className="max-w-[62ch]">
             <div className="nc-eyebrow flex items-center gap-2 text-[#9E5700]">
               <Globe2 className="h-3.5 w-3.5" />
-              <span>NineCube Digital · Merchant Club</span>
+              <span>NineCube Digital · Verified Trade Network</span>
             </div>
             <h2 className="font-display nc-h2 mt-2.5 text-[#141213]">
-              Verified B2B trade across South Asia&apos;s key zones.
+              Trusted business trade organized by commercial zone and hub.
             </h2>
             <p className="nc-body mt-2.5 text-[#504C4A]">
               Connect directly with vetted manufacturers, suppliers, distributors, importers/exporters, and trade
-              advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal. Contact details are shared only after
-              business verification.
+              advisors across active regional trade zones. Direct business contacts are shared only after company verification.
             </p>
           </div>
 
@@ -152,20 +151,20 @@ export function MerchantClubSection({
           </div>
         </div>
 
-        {/* South Asia zone selector */}
+        {/* Commercial Zone Filter */}
         <div className="mt-8 flex flex-col gap-3 border-y border-[#CFC9BE] py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter partners by South Asia zone">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter partners by commercial trade zone">
             <span className="nc-text-xs mr-1 font-semibold uppercase tracking-wide text-[#6E6966]">Zones</span>
             {(["All zones", ...ZONE_ORDER] as ZoneFilter[]).map((zone) => {
               const selected = activeZone === zone;
-              const count = zone === "All zones" ? SOUTH_ASIA_PARTNERS.length : zoneCounts.get(zone) ?? 0;
+              const count = zone === "All zones" ? TRADE_ZONE_PARTNERS.length : zoneCounts.get(zone) ?? 0;
               return (
                 <button
                   key={zone}
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setActiveZone(zone)}
-                  className={`nc-transition nc-text-xs inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 font-medium ${
+                  className={`nc-transition nc-text-xs inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3.5 font-medium ${
                     selected
                       ? "border-[#141213] bg-[#141213] text-[#F8F5F0]"
                       : "border-[#C4BEB4] bg-[#EAE6DF] text-[#504C4A] hover:border-[#141213] hover:text-[#141213]"
@@ -184,11 +183,11 @@ export function MerchantClubSection({
             })}
           </div>
           <div className="nc-text-xs font-medium text-[#6E6966]" aria-live="polite">
-            {visiblePartners.length} of {SOUTH_ASIA_PARTNERS.length} verified partners
+            {visiblePartners.length} of {TRADE_ZONE_PARTNERS.length} verified partners
           </div>
         </div>
 
-        {/* Clean Corporate Partner Cards (Zero Data Tables) */}
+        {/* Clean Corporate Partner Cards */}
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visiblePartners.map((partner) => (
             <article
@@ -207,12 +206,12 @@ export function MerchantClubSection({
                 <h3 className="font-display nc-card-title mt-2 text-[#141213]">{partner.specialty}</h3>
 
                 <div className="nc-text-xs mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[#504C4A]">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EAE6DF] px-2 py-0.5 font-semibold text-[#141213]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#141213]">
                     <MapPin className="h-3 w-3 text-[#9E5700]" />
                     {partner.zone}
                   </span>
                   <span className="text-[#8A837D]" aria-hidden="true">·</span>
-                  <span className="font-medium">{partner.region}</span>
+                  <span className="font-medium text-[#504C4A]">{partner.region}</span>
                 </div>
 
                 <p className="nc-text-sm mt-3 leading-relaxed text-[#504C4A]">{partner.summary}</p>

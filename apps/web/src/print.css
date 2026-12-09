@@ -39,6 +39,7 @@
     overflow: visible !important;
     background: #ffffff !important;
     color: #111111 !important;
+    font-family: "Inter", system-ui, -apple-system, sans-serif !important;
     font-size: 10pt !important;
     line-height: 1.45 !important;
     -webkit-print-color-adjust: exact;

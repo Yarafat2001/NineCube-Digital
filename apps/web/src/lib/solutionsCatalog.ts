@@ -120,13 +120,13 @@ export const ALL_8_SAAS_FALLBACK: CatalogModule[] = [
   {
     id: "reports",
     cat: "money",
-    name: "Owner's Dashboard (CMP)",
-    type: "Executive",
+    name: "Owner Profit Overview",
+    type: "Owner",
     priceBDT: 2500,
     unit: "/month",
-    desc: "Owner-only executive view showing consolidated sales, net margin, 3-way reconciliation, and priority alerts.",
-    who: "Owners and MDs overseeing margins, stock risks, and payment payouts.",
-    features: ["BDT & USD executive overview", "12-week sales trend", "Priority Needs Attention queue", "Orders vs. courier vs. bank check", "Complete audit log viewer"]
+    desc: "Private owner view showing combined sales, net profit, order-to-bank cash matching, and priority alerts.",
+    who: "Owners and managing directors overseeing profit margins, stock risks, and customer payouts.",
+    features: ["BDT & USD profit overview", "12-week sales trend", "Priority Needs Attention alerts", "Orders vs. courier vs. bank check", "Complete staff activity record"]
   }
 ];
 
@@ -151,34 +151,34 @@ export const FALLBACK_BUNDLES: BundledTier[] = [
   {
     id: "Starter",
     name: "Starter",
-    tagline: "For early-stage merchants",
+    tagline: "For early-stage businesses",
     monthlyMinorBDT: 5000,
-    limits: "1 storefront · 100 SKUs · 3 staff seats",
-    includes: ["Online Shop & Stock Tracker", "Sales & Orders Pipeline", "Hosted Billing & Invoices", "BDT & USD Checkout"]
+    limits: "1 online store · 100 items · 3 staff seats",
+    includes: ["Online Shop & Stock Tracker", "Sales & Orders Tracker", "Hosted Payment Links & Bills", "BDT & USD Checkout"]
   },
   {
     id: "Growth",
     name: "Growth",
     tagline: "For multi-channel businesses",
     monthlyMinorBDT: 12500,
-    limits: "2 storefronts · 1,000 SKUs · 10 staff seats",
-    includes: ["Everything in Starter", "7 Department Budgets & Team KPIs", "Customer Help Desk", "WooCommerce + Steadfast Sync"]
+    limits: "2 online stores · 1,000 items · 10 staff seats",
+    includes: ["Everything in Starter", "7 Department Budgets & Team Goals", "Customer Help Desk", "WooCommerce + Steadfast Sync"]
   },
   {
     id: "Professional",
     name: "Professional",
-    tagline: "For scaling enterprises",
+    tagline: "For growing companies",
     monthlyMinorBDT: 24000,
-    limits: "5 storefronts · 10,000 SKUs · Unlimited staff seats",
-    includes: ["Everything in Growth", "Executive Profit Cockpit (CMP)", "3-Way Settlement Checks", "Merchant Club Access"]
+    limits: "5 online stores · 10,000 items · Unlimited staff seats",
+    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Merchant Club Access"]
   },
   {
     id: "Enterprise",
     name: "Enterprise",
-    tagline: "For multi-entity groups",
+    tagline: "For multi-branch groups",
     monthlyMinorBDT: 48000,
-    limits: "Unlimited entities · Dedicated SLA",
-    includes: ["Everything in Professional", "Custom ERP & API Workflows", "Full Accounting Books", "Dedicated Enablement Lead"]
+    limits: "Unlimited branches · Priority support",
+    includes: ["Everything in Professional", "Custom Accounting & Tool Connections", "Full Financial Books", "Dedicated Onboarding Lead"]
   }
 ];
 

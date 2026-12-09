@@ -11,34 +11,41 @@ import { GovernancePolicySection, PolicyBriefModal, PolicyDocKey } from "./Gover
 import { InteractiveDemo } from "./InteractiveDemo";
 import { MerchantClubSection } from "./MerchantClubSection";
 import { PublicFooter } from "./PublicFooter";
+import { ModernSolutionsShowcase } from "./ModernSolutionsShowcase";
+import { PlatformWalkthroughModal } from "./PlatformWalkthroughModal";
 
 const HERO_SCENES = [
   {
     id: "studio",
     num: "01",
     label: "Operations",
-    caption: "Unified Operations & 7-Department Team Clarity",
-    sub: "Storefronts, orders, billing & team budgets",
-    image: "/images/enabler-omnichannel-studio.jpg",
-    alt: "Enterprise commerce operations team reviewing channel performance"
+    caption: "Online store, payments & daily team tasks",
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "Corporate operations team reviewing storefront and sales performance"
   },
   {
     id: "fulfillment",
     num: "02",
     label: "Fulfillment",
-    caption: "Warehouse Stock Control & Courier Dispatch",
-    sub: "Live stock locks & Steadfast parcel tracking",
-    image: "/images/enabler-fulfillment-hub.jpg",
-    alt: "Modern enterprise e-commerce fulfillment center with parcel sorting conveyor"
+    caption: "Live stock protection & courier pickup",
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "Warehouse specialist scanning outbound parcels in fulfillment center"
+  },
+  {
+    id: "trade",
+    num: "03",
+    label: "Trade Network",
+    caption: "Verified regional factories, wholesalers & buyers",
+    image: "/images/sa-corp-trade.jpg",
+    alt: "Apparel and trade executives inspecting fabric swatches together"
   },
   {
     id: "executive",
-    num: "03",
-    label: "Executive",
-    caption: "Owner Oversight Across BDT & USD Operations",
-    sub: "Net margin, 3-way settlement checks & alerts",
-    image: "/images/story-boutique.jpg",
-    alt: "Retail brand operations and organized merchandise inventory"
+    num: "04",
+    label: "Owner Profit",
+    caption: "Combined BDT & USD profit overview",
+    image: "/images/sa-corp-executive.jpg",
+    alt: "Executive team reviewing consolidated net margin in boardroom"
   }
 ];
 
@@ -57,6 +64,7 @@ export function PublicLanding({
   const [heroSceneIdx, setHeroSceneIdx] = useState(0);
   const [activeLayer, setActiveLayer] = useState<LayerKey>("l1");
   const [policyDoc, setPolicyDoc] = useState<PolicyDocKey>(null);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
 
   // Dynamic shared service catalog & currency/tab state from SWR-backed ServiceConfigurationProvider
@@ -165,51 +173,60 @@ export function PublicLanding({
         {/* HOME ROUTE: Concise executive overview with quick-jump summary cards */}
         {publicPage === "home" && (
           <div>
-            <section className="nc-section py-10 lg:py-14">
+            <section className="nc-section py-10 lg:py-16">
               <div className="nc-container nc-gutter">
-                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-14">
+                <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
                   <div className="flex flex-col justify-center lg:col-span-6">
-                    <p className="nc-eyebrow text-[#9E5700]">
-                      Business Enablement · Operations Control · South Asia B2B Trade
+                    <p className="text-sm font-medium tracking-tight text-[#9A5200]">
+                      Built for growing regional &amp; cross-border businesses
                     </p>
-                    <h1 className="font-display nc-h1 mt-3.5 text-[#141213]">
-                      Run your sales, stock, teams, and profit in one organized business system.
+                    <h1 className="font-display nc-h1 mt-3 text-[#141213]">
+                      One organized system for sales, stock, teams, and profit.
                     </h1>
-                    <p className="nc-lead mt-4 max-w-[58ch] text-[#504C4A]">
-                      NineCube Digital brings together modular software, done-for-you business services, channel connectors, and South Asia B2B trade — so founders stay in control without spreadsheets.
+                    <p className="mt-4 max-w-[46ch] text-base leading-[1.6] text-[#4B4644] sm:text-[17px]">
+                      Unite your online storefront, warehouse stock, 7-department teams, and profit oversight — without messy spreadsheets.
                     </p>
 
-                    <div className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8">
+                    <div className="mt-8 flex flex-wrap items-center gap-3.5">
                       <button
                         type="button"
                         onClick={() => navigatePage("contact")}
-                        className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] sm:w-auto"
+                        className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 text-sm font-semibold text-[#141213]"
                       >
                         <span>Enlist your business</span>
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.85} />
                       </button>
                       <button
                         type="button"
                         onClick={onTrySandbox}
-                        className="nc-neu-btn nc-transition nc-btn-press nc-text-sm inline-flex min-h-12 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-5 font-medium text-[#141213] sm:flex-initial"
+                        className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-6 text-sm font-medium text-[#141213]"
                       >
                         Start free trial
                       </button>
+                    </div>
+
+                    <div className="mt-4">
                       <button
                         type="button"
-                        onClick={() => navigatePage("how-it-works")}
-                        className="nc-transition nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-2 font-medium text-[#504C4A] hover:text-[#141213]"
+                        onClick={() => setWalkthroughOpen(true)}
+                        className="nc-transition group inline-flex items-center gap-2 whitespace-nowrap py-1 text-sm font-medium text-[#504C4A] hover:text-[#141213]"
                       >
-                        <Play className="h-3.5 w-3.5 fill-current text-[#9E5700]" />
-                        <span>See how it works</span>
+                        <Play className="h-3.5 w-3.5 fill-[#9A5200] text-[#9A5200] transition-transform duration-150 group-hover:scale-110" />
+                        <span className="underline decoration-[#CFC9BE] underline-offset-4 group-hover:decoration-[#9A5200]">
+                          Watch 48-second walkthrough
+                        </span>
+                        <span className="text-xs text-[#7A7571]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-xs text-[#6E6966]">Step-by-step overview</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Dynamic 3-Scene Corporate Visual Frame */}
+                  {/* Clean South Asian Corporate Visual Showcase */}
                   <div className="lg:col-span-6">
-                    <figure className="nc-neu-card flex flex-col overflow-hidden rounded-2xl p-2.5 sm:p-3">
-                      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#1C1819] sm:aspect-[16/10] xl:aspect-[16/9]">
+                    <figure className="nc-neu-card overflow-hidden rounded-2xl p-2 sm:p-2.5">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1C1819]">
                         {HERO_SCENES.map((scene, idx) => {
                           const active = idx === heroSceneIdx;
                           return (
@@ -242,49 +259,40 @@ export function PublicLanding({
                           );
                         })}
 
-                        <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/85 via-[#120F10]/15 to-transparent" />
+                        <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/80 via-[#120F10]/15 to-transparent" />
 
-                        <div className="absolute inset-x-3 bottom-3 z-30 flex flex-col items-start justify-end gap-2.5 sm:inset-x-4 sm:bottom-4 sm:flex-row sm:flex-wrap sm:items-end">
-                          <div
-                            className="nc-no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-white/15 bg-[#141112]/75 p-1 backdrop-blur-md"
-                            role="tablist"
-                            aria-label="Hero scenes"
-                          >
-                            {HERO_SCENES.map((scene, idx) => (
-                              <button
-                                key={scene.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={idx === heroSceneIdx}
-                                onClick={() => setHeroSceneIdx(idx)}
-                                className={`font-mono-num shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors sm:text-[11.5px] ${
-                                  idx === heroSceneIdx
-                                    ? "bg-[#F59626] text-[#141213]"
-                                    : "text-[#D8D2CA] hover:text-white"
-                                }`}
-                              >
-                                {scene.num} {scene.label}
-                              </button>
-                            ))}
-                          </div>
+                        <div className="absolute inset-x-4 bottom-3.5 z-30 sm:inset-x-5 sm:bottom-4">
+                          <p className="font-display text-sm font-medium text-white/95 drop-shadow sm:text-[15px]">
+                            {currentHero.caption}
+                          </p>
                         </div>
                       </div>
 
-                      <figcaption className="flex flex-wrap items-center justify-between gap-3 px-2 pt-3 pb-1">
-                        <div className="min-w-0 flex-1">
-                          <div className="nc-text-xs font-medium text-[#6E6966]">{currentHero.sub}</div>
-                          <div className="nc-text-sm mt-0.5 line-clamp-2 font-semibold text-[#141213]">
-                            {currentHero.caption}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => navigatePage("how-it-works")}
-                          className="nc-neu-btn nc-transition nc-text-xs inline-flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3.5 font-medium text-[#141213]"
-                        >
-                          <span>Explore How It Works</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                      <figcaption
+                        className="nc-no-scrollbar flex items-center gap-1 overflow-x-auto px-1 pt-2.5 pb-1"
+                        role="tablist"
+                        aria-label="Hero showcase scenes"
+                      >
+                        {HERO_SCENES.map((scene, idx) => {
+                          const active = idx === heroSceneIdx;
+                          return (
+                            <button
+                              key={scene.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              onClick={() => setHeroSceneIdx(idx)}
+                              className={`nc-transition flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium ${
+                                active
+                                  ? "bg-[#141213] font-semibold text-[#F8F5F0] shadow-sm"
+                                  : "text-[#554F4C] hover:bg-[#EAE6DF]/70 hover:text-[#141213]"
+                              }`}
+                            >
+                              <span className="font-mono-num mr-1.5 opacity-70">{scene.num}</span>
+                              <span>{scene.label}</span>
+                            </button>
+                          );
+                        })}
                       </figcaption>
                     </figure>
                   </div>
@@ -295,56 +303,65 @@ export function PublicLanding({
                   {(
                     [
                       {
-                        label: "Commerce Software",
-                        val: `${saasAll.length} Modules`,
-                        sub: "Storefront, stock, billing & teams",
+                        label: "Business Software",
+                        val: `${saasAll.length} Tools`,
+                        sub: "Online store, stock, billing & teams",
                         onClick: () => {
                           setCatalogTab("saas");
                           navigatePage("solutions");
                         }
                       },
                       {
-                        label: "Enablement Services",
+                        label: "Hands-On Services",
                         val: `${customAll.length} Services`,
-                        sub: "Advisory, brand, ERP & training",
+                        sub: "Setup, branding, store & training",
                         onClick: () => {
                           setCatalogTab("custom");
                           navigatePage("solutions");
                         }
                       },
                       {
-                        label: "Unified Workspace",
-                        val: "4 Layers",
-                        sub: "Daily ops to executive profit view",
+                        label: "Live Operations",
+                        val: "4 Steps",
+                        sub: "Daily team work to owner profit view",
                         onClick: () => navigatePage("platform")
                       },
                       {
-                        label: "Regional & Global Billing",
+                        label: "Multi-Currency Billing",
                         val: "BDT & USD",
-                        sub: "Exact multi-currency accounting",
+                        sub: "Clear local and export accounting",
                         onClick: () => navigatePage("plans")
                       }
                     ] as const
-                  ).map((item) => (
+                  ).map((item, idx) => (
                     <button
                       key={item.label}
                       type="button"
+                      style={{ animationDelay: `${idx * 90}ms` }}
                       onClick={item.onClick}
-                      className="nc-neu-card nc-neu-card-hover nc-btn-press nc-card-pad-sm group flex flex-col justify-between rounded-2xl text-left"
+                      className="nc-neu-card nc-kpi-card nc-btn-press nc-card-pad-sm group flex flex-col justify-between rounded-2xl text-left"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="nc-text-xs font-medium text-[#66605C] transition-colors group-hover:text-[#9A5200]">
                           {item.label}
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8A837D] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#9A5200]" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8A837D] transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[#9A5200]" />
                       </div>
-                      <div className="nc-kpi-value mt-1.5 text-[#141213]">{item.val}</div>
+                      <div className="nc-kpi-value mt-2 text-[#141213]">{item.val}</div>
                       <div className="nc-text-xs mt-1 text-[#4B4644]">{item.sub}</div>
                     </button>
                   ))}
                 </div>
               </div>
             </section>
+
+            {/* Clean Website Solutions Showcase on the Home Front */}
+            <ModernSolutionsShowcase
+              onTrySandbox={onTrySandbox}
+              onEnlist={jumpToEnlist}
+              onNavigatePlans={() => navigatePage("plans")}
+              onNavigateSolutions={() => navigatePage("solutions")}
+            />
           </div>
         )}
 
@@ -397,14 +414,14 @@ export function PublicLanding({
             <BuildOrConnectFlow onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
             <section className="nc-section bg-[#E7E3DC]">
               <div className="nc-container nc-gutter">
-                <div className="mb-6 max-w-[70ch]">
-                  <p className="nc-eyebrow text-[#9E5700]">End-to-End Business Lifecycle</p>
+                <div className="mb-6 max-w-[66ch]">
+                  <p className="nc-eyebrow text-[#9E5700]">End-to-End Business Flow</p>
                   <h2 className="font-display nc-h2 mt-1.5 text-[#141213]">How It Works</h2>
                   <p className="nc-body mt-1.5 text-[#504C4A]">
-                    Follow a product from master catalog and BDT &amp; USD checkout through bKash, Nagad &amp; Stripe sync, Steadfast delivery, and owner profit oversight.
+                    Follow a product from catalog setup and online checkout through payments, courier delivery, and owner profit oversight.
                   </p>
                 </div>
-                <InteractiveDemo currency={currency} />
+                <InteractiveDemo currency={currency} onTrySandbox={onTrySandbox} />
               </div>
             </section>
           </div>
@@ -584,6 +601,13 @@ export function PublicLanding({
         activeDoc={policyDoc}
         onClose={() => setPolicyDoc(null)}
         onSwitchDoc={(doc) => setPolicyDoc(doc)}
+      />
+
+      <PlatformWalkthroughModal
+        open={walkthroughOpen}
+        onClose={() => setWalkthroughOpen(false)}
+        onTrySandbox={onTrySandbox}
+        onExplorePlatform={() => navigatePage("platform")}
       />
     </div>
   );

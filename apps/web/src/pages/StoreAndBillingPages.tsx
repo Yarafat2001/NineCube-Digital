@@ -177,9 +177,9 @@ export function StoreAdminPage({
         <KpiCardsSkeleton count={3} />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-3">
-          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Active SKUs</div><div className="nc-kpi-value mt-1">{products.length}</div></div>
-          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Total orders</div><div className="nc-kpi-value mt-1">{orders.length}</div></div>
-          <div className="nc-neu-card nc-neu-card-hover nc-card-pad rounded-2xl"><div className="nc-text-xs text-[#66605C]">Order GMV</div><div className="nc-kpi-value mt-1">{formatMoney(totalOrderGMV, currency)}</div></div>
+          <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "0ms" }}><div className="nc-text-xs text-[#66605C]">Active SKUs</div><div className="nc-kpi-value mt-1">{products.length}</div></div>
+          <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "80ms" }}><div className="nc-text-xs text-[#66605C]">Total orders</div><div className="nc-kpi-value mt-1">{orders.length}</div></div>
+          <div className="nc-neu-card nc-kpi-card nc-card-pad rounded-2xl" style={{ animationDelay: "160ms" }}><div className="nc-text-xs text-[#66605C]">Order GMV</div><div className="nc-kpi-value mt-1">{formatMoney(totalOrderGMV, currency)}</div></div>
         </div>
       )}
 
@@ -654,10 +654,10 @@ export function BillingInvoicesPage({
             <KpiCardsSkeleton count={4} compact />
           ) : (
             <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 xl:grid-cols-4">
-              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Outstanding</div><div className="nc-kpi-value mt-1">{formatMoney(outstanding, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Overdue</div><div className="nc-kpi-value mt-1 text-[#B83A3A]">{formatMoney(overdue, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">Collected</div><div className="nc-kpi-value mt-1 text-[#197A50]">{formatMoney(collected, currency)}</div></div>
-              <div className="nc-neu-card nc-neu-card-hover nc-card-pad-sm rounded-2xl"><div className="nc-text-xs text-[#66605C]">In draft</div><div className="nc-kpi-value mt-1">{formatMoney(inDraft, currency)}</div></div>
+              <div className="nc-neu-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "0ms" }}><div className="nc-text-xs text-[#66605C]">Outstanding</div><div className="nc-kpi-value mt-1">{formatMoney(outstanding, currency)}</div></div>
+              <div className="nc-neu-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "80ms" }}><div className="nc-text-xs text-[#66605C]">Overdue</div><div className="nc-kpi-value mt-1 text-[#B83A3A]">{formatMoney(overdue, currency)}</div></div>
+              <div className="nc-neu-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "160ms" }}><div className="nc-text-xs text-[#66605C]">Collected</div><div className="nc-kpi-value mt-1 text-[#197A50]">{formatMoney(collected, currency)}</div></div>
+              <div className="nc-neu-card nc-kpi-card nc-card-pad-sm rounded-2xl" style={{ animationDelay: "240ms" }}><div className="nc-text-xs text-[#66605C]">In draft</div><div className="nc-kpi-value mt-1">{formatMoney(inDraft, currency)}</div></div>
             </div>
           )}
 

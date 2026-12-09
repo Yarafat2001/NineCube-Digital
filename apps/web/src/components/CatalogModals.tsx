@@ -8,6 +8,7 @@ export function ModuleServicePreviewModal({
   item,
   mode,
   currency: currencyOverride,
+  showPricing = true,
   onClose,
   onTrySandbox,
   onEnlist
@@ -15,6 +16,7 @@ export function ModuleServicePreviewModal({
   item: CatalogModule | null;
   mode?: "saas" | "custom";
   currency?: CurrencyCode;
+  showPricing?: boolean;
   onClose: () => void;
   onTrySandbox: () => void;
   onEnlist: (planTier?: string, note?: string) => void;
@@ -111,14 +113,22 @@ export function ModuleServicePreviewModal({
         )}
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#DFDBD3] pt-4">
-          <div>
-            <div className="nc-text-xs text-[#6E6966]">
-              {copy.modals.previewInvestmentLabel(currency)}
+          {showPricing ? (
+            <div>
+              <div className="nc-text-xs text-[#6E6966]">
+                {copy.modals.previewInvestmentLabel(currency)}
+              </div>
+              <div className="font-mono-num text-lg font-semibold text-[#141213]">
+                {getModuleOrServicePrice(item, activeMode, currency)}
+              </div>
             </div>
-            <div className="font-mono-num text-lg font-semibold text-[#141213]">
-              {getModuleOrServicePrice(item, activeMode, currency)}
+          ) : (
+            <div className="nc-text-xs font-medium text-[#504C4A]">
+              {activeMode === "saas"
+                ? "Included in bundled plans · 14-day free trial"
+                : "Scoped after a 45-minute workflow walkthrough"}
             </div>
-          </div>
+          )}
 
           <div className="flex flex-wrap gap-2.5">
             <button

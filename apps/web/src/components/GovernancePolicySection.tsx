@@ -7,20 +7,20 @@ const POLICY_PILLARS = [
   {
     key: "rbac" as const,
     num: "01",
-    title: "Role-Based Access Control",
-    desc: "Dedicated permissions separate owners, operations staff, warehouse teams, and customers so financial margins and sensitive controls stay protected."
+    title: "Role-Separated Team Access",
+    desc: "Clear permissions separate owners, operations staff, warehouse teams, and customers so profit margins and company settings stay protected."
   },
   {
     key: "ledger" as const,
     num: "02",
-    title: "Complete Audit Accountability",
-    desc: "Orders, stock movements, invoices, and executive approvals are recorded chronologically in exact multi-currency totals for clear oversight."
+    title: "Complete Activity Record",
+    desc: "Orders, stock changes, invoices, and owner approvals are saved in chronological order across BDT and USD for simple financial review."
   },
   {
     key: "privacy" as const,
     num: "03",
-    title: "Zero Lock-In & Verified Trade",
-    desc: "Connect existing storefronts and payment providers without forced migration, export records cleanly, and access Merchant Club trade contacts only after verification."
+    title: "No Lock-In & Verified Trade",
+    desc: "Connect existing online stores and payment providers without migrating, export records anytime, and view trade partner contacts after verification."
   }
 ];
 
@@ -29,56 +29,56 @@ export const POLICY_DOCS: Record<
   { title: string; subtitle: string; clauses: { heading: string; body: string }[] }
 > = {
   rbac: {
-    title: "Role-Based Access & Governance Policy",
+    title: "Team Access & Roles Policy",
     subtitle: "NineCube Digital · Access Control Standard",
     clauses: [
       {
-        heading: "1. Five Separated User Roles",
-        body: "Accounts operate under five structured roles: Public Visitor, Customer, Operations Staff, Warehouse & Inventory, and Business Owner / MD. Each role only sees the tools required for its work."
+        heading: "1. Five Clear User Roles",
+        body: "Accounts operate under five structured roles: Public Visitor, Customer, Operations Staff, Warehouse & Inventory, and Business Owner / MD. Each team member only sees what matches their job."
       },
       {
-        heading: "2. Financial & Operational Boundaries",
-        body: "Operations staff handle daily orders, invoices, and customer support without access to company-wide net profit, paid invoice voids, or team permission settings. Warehouse teams manage stock without viewing billing records."
+        heading: "2. Financial & Daily Work Boundaries",
+        body: "Operations staff manage daily orders, invoices, and customer support without seeing company-wide net profit, voiding paid bills, or changing team permissions. Warehouse staff track stock without accessing billing."
       },
       {
-        heading: "3. Isolated Client Workspaces & Trial Sandbox",
-        body: "Every client organization operates in its own isolated workspace. Public 24-hour sandboxes run strictly on temporary sample data and never touch live accounts."
+        heading: "3. Separate Client Workspaces & Trial Sandbox",
+        body: "Every company works inside its own private workspace. Public 24-hour free trials run strictly on sample data and never touch live customer records."
       }
     ]
   },
   ledger: {
     title: "Accounting & Record Accuracy Policy",
-    subtitle: "NineCube Digital · Operational Integrity Standard",
+    subtitle: "NineCube Digital · Operational Standard",
     clauses: [
       {
         heading: "1. Stock & Order Accuracy",
-        body: "Checkout reservations lock available stock automatically to prevent overselling across storefronts and connected channels. Every adjustment logs who made the change and when."
+        body: "Checkout automatically reserves available shelf stock so out-of-stock items are never sold twice. Every stock change records who updated it and when."
       },
       {
-        heading: "2. Exact BDT & USD Currency Records",
-        body: "Invoices, settlements, and reports across BDT and USD are stored with exact currency precision to avoid rounding mismatches."
+        heading: "2. Exact BDT & USD Currency Totals",
+        body: "Invoices, customer payments, and reports across BDT and USD are recorded cleanly to avoid rounding errors or mismatched totals."
       },
       {
-        heading: "3. Three-Way Settlement Checks",
-        body: "The Owner Profit Overview compares customer orders, courier delivery updates, and payment gateway payouts so finance teams catch delayed or missing remittances quickly."
+        heading: "3. Order, Courier & Bank Cash Checks",
+        body: "The Owner Profit Overview matches customer orders, courier delivery scans, and bank deposits so finance teams catch missing cash payouts quickly."
       }
     ]
   },
   privacy: {
-    title: "Data Ownership, Privacy & South Asia Trade Policy",
+    title: "Data Ownership, Privacy & Regional Trade Policy",
     subtitle: "NineCube Digital · Privacy & Data Protection",
     clauses: [
       {
-        heading: "1. Your Business Keeps Data Ownership",
-        body: "You retain full ownership of your product catalog, customer history, invoices, and accounting records. Connected storefronts and gateways can be disconnected at any time with clean data exports."
+        heading: "1. Your Business Owns All Records",
+        body: "You keep complete ownership of your product list, buyer directory, invoices, and financial history. Connected online shops and gateways can be disconnected anytime with full exports."
       },
       {
-        heading: "2. Verified Trade Across South Asia",
-        body: "To maintain a trustworthy South Asia B2B network across manufacturers, wholesalers, distributors, exporters, and service providers, direct member contacts are shared only after business verification."
+        heading: "2. Verified Business Trade by Zone",
+        body: "To keep our regional trade network trustworthy across manufacturers, wholesalers, distributors, exporters, and advisors, direct partner contacts are unlocked only after business verification."
       },
       {
-        heading: "3. Public Preview vs. Private Workspace",
-        body: "The public website provides workflow demos, transparent plans, and South Asia partner previews. Your live operational modules, custom service scopes, and financial records remain protected inside your signed-in workspace."
+        heading: "3. Public Website vs. Private Workspace",
+        body: "The public website provides interactive walkthroughs, clear plans, and trade zone previews. Your live orders, team tasks, and financial books stay strictly inside your signed-in account."
       }
     ]
   },
@@ -87,16 +87,16 @@ export const POLICY_DOCS: Record<
     subtitle: "NineCube Digital · Commercial Terms",
     clauses: [
       {
-        heading: "1. Workspace Subscriptions & Scoped Services",
-        body: "Monthly and yearly software plans cover modular tools selected for your team. Done-for-you enablement services and custom builds follow an agreed delivery scope and milestone schedule."
+        heading: "1. Software Plans & Setup Services",
+        body: "Monthly and yearly software plans cover tools selected for your business. Hands-on setup services and tailored projects follow an agreed schedule and scope."
       },
       {
-        heading: "2. Partner Programs & Merchant Club Conduct",
-        body: "Implementation partners, channel agencies, and Merchant Club members agree to honest business representation, verified trade documentation, and confidential treatment of shared buyer/supplier inquiries."
+        heading: "2. Partner Programs & Merchant Club Standards",
+        body: "Implementation partners, referral agencies, and Merchant Club members agree to honest business representation, verified documents, and confidential handling of shared buyer or supplier requests."
       },
       {
-        heading: "3. Billing in BDT & USD, Cancellations & Exports",
-        body: "Subscriptions are billed transparently in BDT or USD with no hidden per-order surprises. You can export your full order, stock, invoice, and ledger history at any time before closing an account."
+        heading: "3. Transparent Billing in BDT & USD",
+        body: "Plans are billed clearly in BDT or USD with no hidden per-order commissions. You can export your full order, stock, and invoice records anytime."
       }
     ]
   }
@@ -114,7 +114,7 @@ export function GovernancePolicySection({
           <div className="max-w-[54ch]">
             <p className="nc-eyebrow text-[#9E5700]">Governance &amp; Trust</p>
             <h2 className="font-display nc-h2 mt-2 text-[#141213]">
-              Built for accountability, privacy, and control.
+              Built for clear accountability, privacy, and business control.
             </h2>
           </div>
           <button
