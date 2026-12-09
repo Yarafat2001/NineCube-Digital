@@ -176,6 +176,7 @@ export function App() {
           onCurrencyChange={setCurrency}
           onNavigate={navigate}
           onLogout={handleLogout}
+          onToast={toast}
         >
           {page === "home" && (
             <HomePage

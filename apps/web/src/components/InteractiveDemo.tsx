@@ -39,7 +39,7 @@ const WORKFLOW_STAGES: WorkflowStageSpec[] = [
     id: "catalog",
     stageNum: "Stage 01",
     name: "Brand & Catalog",
-    shortDesc: "Shared product list",
+    shortDesc: "Unified SKU Master",
     routeAddress: "Products & Stock  →  Teams",
     videoSrc: "/demos/layer-01-storefront-teams.mp4",
     posterSrc: "/demos/layer-01-poster.png",
@@ -85,7 +85,7 @@ const WORKFLOW_STAGES: WorkflowStageSpec[] = [
     id: "storefront",
     stageNum: "Stage 02",
     name: "Online Storefront",
-    shortDesc: "BDT & USD checkout",
+    shortDesc: "BDT & USD Checkout",
     routeAddress: "Live Buyer Storefront",
     videoSrc: "/demos/stage-02-online-storefront.mp4",
     posterSrc: "/demos/stage-02-poster.png",
@@ -131,7 +131,7 @@ const WORKFLOW_STAGES: WorkflowStageSpec[] = [
     id: "channels",
     stageNum: "Stage 03",
     name: "Channels & Payments",
-    shortDesc: "Keep your existing site",
+    shortDesc: "Zero Replatforming",
     routeAddress: "Connectors Hub",
     videoSrc: "/demos/layer-03-channel-connectors.mp4",
     posterSrc: "/demos/layer-03-poster.png",
@@ -177,7 +177,7 @@ const WORKFLOW_STAGES: WorkflowStageSpec[] = [
     id: "fulfillment",
     stageNum: "Stage 04",
     name: "Fulfillment & Delivery",
-    shortDesc: "Stock, courier & bills",
+    shortDesc: "Live Delivery SLA",
     routeAddress: "Stock Ledger  →  Billing",
     videoSrc: "/demos/layer-02-inventory-billing.mp4",
     posterSrc: "/demos/layer-02-poster.png",
@@ -223,7 +223,7 @@ const WORKFLOW_STAGES: WorkflowStageSpec[] = [
     id: "oversight",
     stageNum: "Stage 05",
     name: "Executive Oversight",
-    shortDesc: "Owner profit & trade",
+    shortDesc: "Owner CMP & B2B Trade",
     routeAddress: "Executive Cockpit  →  Profit",
     videoSrc: "/demos/layer-04-executive-dashboard.mp4",
     posterSrc: "/demos/layer-04-poster.png",
@@ -376,8 +376,6 @@ export function InteractiveDemo({
 
   const isDark = Boolean(stage.isDark);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const previewChapter =
-    hoveredIdx !== null ? stage.chapters[hoveredIdx] || activeChapter : activeChapter;
 
   return (
     <div className="space-y-5">
@@ -548,13 +546,14 @@ export function InteractiveDemo({
                 </span>
               </div>
 
-              {/* Light single-line action names without timestamps */}
+              {/* Clean action buttons with hover subtitle (no duplicate bottom strip) */}
               <div
                 className="mt-3 space-y-1.5"
                 onMouseLeave={() => setHoveredIdx(null)}
               >
                 {stage.chapters.map((chap, idx) => {
                   const active = idx === chapterIdx;
+                  const isHovered = hoveredIdx === idx;
                   return (
                     <button
                       key={chap.label}
@@ -563,7 +562,7 @@ export function InteractiveDemo({
                       onMouseEnter={() => setHoveredIdx(idx)}
                       onFocus={() => setHoveredIdx(idx)}
                       onBlur={() => setHoveredIdx(null)}
-                      className={`nc-transition group relative flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 text-left ${
+                      className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left ${
                         active
                           ? isDark
                             ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
@@ -573,65 +572,49 @@ export function InteractiveDemo({
                           : "border-[#E1DDD5] bg-white/85 text-[#4B4644] hover:border-[#F59626]/65 hover:bg-white hover:text-[#141213]"
                       }`}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <MousePointerClick
-                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <MousePointerClick
+                            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
+                              active
+                                ? isDark
+                                  ? "text-[#F59626]"
+                                  : "text-[#9E5700]"
+                                : isDark
+                                ? "text-[#8E8780] group-hover:text-[#F59626]"
+                                : "text-[#7A7571] group-hover:text-[#9E5700]"
+                            }`}
+                          />
+                          <span className="truncate text-[13px] font-medium">{chap.label}</span>
+                        </span>
+
+                        <span
+                          className={`text-xs font-semibold transition-opacity duration-150 ${
                             active
                               ? isDark
-                                ? "text-[#F59626]"
-                                : "text-[#9E5700]"
-                              : isDark
-                              ? "text-[#8E8780] group-hover:text-[#F59626]"
-                              : "text-[#7A7571] group-hover:text-[#9E5700]"
+                                ? "text-[#F59626] opacity-100"
+                                : "text-[#9E5700] opacity-100"
+                              : "opacity-0 group-hover:opacity-60"
                           }`}
-                        />
-                        <span className="truncate text-[13px] font-medium">{chap.label}</span>
-                      </span>
+                          aria-hidden="true"
+                        >
+                          →
+                        </span>
+                      </div>
 
-                      <span
-                        className={`text-xs font-semibold transition-opacity duration-150 ${
-                          active
-                            ? isDark
-                              ? "text-[#F59626] opacity-100"
-                              : "text-[#9E5700] opacity-100"
-                            : "opacity-0 group-hover:opacity-60"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        →
-                      </span>
-
-                      {/* Dynamic floating hover preview */}
-                      <span
-                        role="tooltip"
-                        className={`pointer-events-none absolute right-3 -top-9 z-30 hidden max-w-[260px] truncate rounded-lg px-2.5 py-1 text-[11px] font-medium shadow-lg transition-all duration-150 lg:block ${
-                          hoveredIdx === idx
-                            ? "translate-y-0 opacity-100"
-                            : "translate-y-1 opacity-0"
-                        } ${
-                          isDark
-                            ? "border border-white/15 bg-[#262023] text-[#F3EFEA]"
-                            : "bg-[#141213] text-[#F8F5F0]"
+                      {/* Action small description as hover subtitle */}
+                      <p
+                        className={`text-[11.5px] leading-snug transition-all duration-150 overflow-hidden ${
+                          isHovered || active
+                            ? "mt-1 max-h-12 opacity-90 " + (isDark ? "text-[#CFC8C0]" : "text-[#6E6966]")
+                            : "mt-0 max-h-0 opacity-0"
                         }`}
                       >
                         {chap.detail}
-                      </span>
+                      </p>
                     </button>
                   );
                 })}
-              </div>
-
-              <div
-                className={`mt-3 rounded-xl px-3.5 py-2.5 text-xs leading-snug ${
-                  isDark ? "bg-white/[0.04] text-[#D8D2CA]" : "bg-[#EAE6DF]/75 text-[#4B4644]"
-                }`}
-              >
-                <span
-                  className={`font-semibold ${isDark ? "text-[#F59626]" : "text-[#9E5700]"}`}
-                >
-                  {previewChapter.label}:
-                </span>{" "}
-                <span>{previewChapter.detail}</span>
               </div>
             </div>
 

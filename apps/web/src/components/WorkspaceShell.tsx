@@ -18,12 +18,14 @@ import {
   Search,
   Store,
   UserCircle2,
-  Wallet
+  Wallet,
+  Zap
 } from "lucide-react";
 import { ACTIVE_CURRENCIES, AuthUser, CURRENCIES, CurrencyCode, Role } from "../lib/api";
 import { prefetchRouteData } from "../lib/routePreload";
 import { CubeMark, ModalDialog } from "./CubeMark";
 import { BreadcrumbContext, BreadcrumbCrumb, WorkspaceBreadcrumb } from "./WorkspaceBreadcrumb";
+import { QuickActionsDrawer, QuickActionsTab } from "./QuickActionsDrawer";
 
 export interface NavItem {
   id: string;
@@ -163,6 +165,7 @@ export function WorkspaceShell({
   onCurrencyChange,
   onNavigate,
   onLogout,
+  onToast,
   children
 }: {
   user: AuthUser;
@@ -171,8 +174,11 @@ export function WorkspaceShell({
   onCurrencyChange: (c: CurrencyCode) => void;
   onNavigate: (page: string) => void;
   onLogout: () => Promise<void>;
+  onToast?: (msg: string) => void;
   children: React.ReactNode;
 }) {
+  const [quickDrawerOpen, setQuickDrawerOpen] = useState(false);
+  const [quickDrawerTab, setQuickDrawerTab] = useState<QuickActionsTab>("billing");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
@@ -218,10 +224,25 @@ export function WorkspaceShell({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdOpen((o) => !o);
+      } else if (e.altKey && e.key.toLowerCase() === "q") {
+        e.preventDefault();
+        setQuickDrawerOpen((o) => !o);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const onOpenQuick = (e: any) => {
+      const requestedTab = e?.detail?.tab;
+      if (requestedTab === "billing" || requestedTab === "inventory") {
+        setQuickDrawerTab(requestedTab);
+      }
+      setQuickDrawerOpen(true);
+    };
+    window.addEventListener("nc:open-quick-actions", onOpenQuick);
+    return () => window.removeEventListener("nc:open-quick-actions", onOpenQuick);
   }, []);
 
   const toggleCollapsed = () => {
@@ -276,6 +297,22 @@ export function WorkspaceShell({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Responsive Quick Actions Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setQuickDrawerOpen(true)}
+            aria-label="Open instant merchant billing and inventory audit drawer"
+            title="Open instant merchant billing and inventory audit drawer (Alt+Q)"
+            className="nc-neu-accent nc-btn-press nc-text-xs inline-flex min-h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 font-semibold text-[#141112] sm:min-h-11 sm:px-3"
+          >
+            <Zap className="h-3.5 w-3.5 text-[#141112]" />
+            <span className="hidden sm:inline">Quick actions</span>
+            <span className="inline sm:hidden">Desk</span>
+            <kbd className="hidden rounded bg-black/18 px-1 py-0.2 font-mono-num text-[10.5px] font-bold text-[#141112] xl:inline">
+              Alt+Q
+            </kbd>
+          </button>
+
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
@@ -495,6 +532,17 @@ export function WorkspaceShell({
           ))}
         </div>
       </ModalDialog>
+
+      {/* Responsive Quick-Actions Drawer */}
+      <QuickActionsDrawer
+        open={quickDrawerOpen}
+        onClose={() => setQuickDrawerOpen(false)}
+        user={user}
+        currency={currency}
+        onToast={onToast}
+        onNavigate={onNavigate}
+        initialTab={quickDrawerTab}
+      />
     </div>
   );
 }

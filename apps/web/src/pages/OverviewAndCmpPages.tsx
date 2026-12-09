@@ -8,11 +8,13 @@ import {
   Link2,
   PackagePlus,
   Plug,
+  Receipt,
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Unplug
+  Unplug,
+  Zap
 } from "lucide-react";
 import { api, AuthUser, cachedApi, CurrencyCode, formatDate, formatMoney, getCachedData } from "../lib/api";
 import { ModalDialog, PlainWordsCallout } from "../components/CubeMark";
@@ -519,18 +521,37 @@ export function CmpCockpitPage({
         className="nc-neu-dark-inset flex flex-wrap items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="nc-text-xs mr-1 font-medium text-[#8E8780]">Quick actions</span>
+          <span className="nc-text-xs mr-1 font-medium text-[#8E8780]">Quick desk</span>
 
           <button
             type="button"
-            onClick={() => openQuickRestock()}
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent("nc:open-quick-actions", { detail: { tab: "inventory" } }));
+            }}
+            aria-label="Open instant inventory audit drawer"
             className="nc-neu-dark-card nc-transition nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 font-medium text-[#F3EFEA] hover:border-[#F59626]"
           >
             <PackagePlus className="h-3.5 w-3.5 text-[#F59626]" />
-            <span>Quick restock</span>
+            <span>Inventory audit</span>
             <span className="text-[#8E8780]" aria-hidden="true">·</span>
             <span className={`font-mono-num ${lowStockProducts.length ? "text-[#F59626]" : "text-[#4CC38A]"}`}>
               {lowStockProducts.length ? `${lowStockProducts.length} low` : `${products.length} stocked`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent("nc:open-quick-actions", { detail: { tab: "billing" } }));
+            }}
+            aria-label="Open instant merchant billing drawer"
+            className="nc-neu-dark-card nc-transition nc-text-xs inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 font-medium text-[#F3EFEA] hover:border-[#F59626]"
+          >
+            <Receipt className="h-3.5 w-3.5 text-[#F59626]" />
+            <span>Merchant billing</span>
+            <span className="text-[#8E8780]" aria-hidden="true">·</span>
+            <span className="font-mono-num text-[#B5AEA7]">
+              Instant pay links
             </span>
           </button>
 
