@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -378,17 +378,113 @@ export function InteractiveDemo({
   const isDark = Boolean(stage.isDark);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  // Same idea as the Manage page: the heading, the five stage cards, and the
+  // screen share one width, and that whole block is narrowed only when it would
+  // otherwise run past the bottom of a desktop screen.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const stageEl = stageRef.current;
+    if (!frame || !stageEl) return;
+
+    const section = frame.closest("section");
+    const head = frame.previousElementSibling as HTMLElement | null;
+
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    let raf = 0;
+    let disposed = false;
+
+    const measure = () => {
+      if (disposed) return;
+
+      frame.style.removeProperty("width");
+      if (head) head.style.removeProperty("width");
+      if (!desktopQuery.matches) return;
+
+      const fullWidth = frame.getBoundingClientRect().width;
+      if (fullWidth < 320) return;
+
+      const header = document.querySelector("header");
+      const headerHeight = header ? header.getBoundingClientRect().height : 0;
+      const sectionStyle = section ? getComputedStyle(section) : null;
+      const padTop = sectionStyle ? parseFloat(sectionStyle.paddingTop) || 0 : 0;
+      const padBottom = sectionStyle ? parseFloat(sectionStyle.paddingBottom) || 0 : 0;
+
+      const limit = window.innerHeight - headerHeight - padTop - padBottom - 2;
+      const minWidth = Math.min(fullWidth, 860);
+
+      frame.style.width = `${fullWidth}px`;
+
+      let width = fullWidth;
+      let total = (head ? head.getBoundingClientRect().height : 0) + frame.getBoundingClientRect().height;
+
+      for (let i = 0; i < 6 && total > limit; i += 1) {
+        const next = Math.max(minWidth, Math.round((width * limit) / Math.max(total, 1)));
+        if (next >= width - 4) break;
+
+        frame.style.width = `${next}px`;
+        if (head) head.style.width = `${next}px`;
+        const trialHead = head ? head.getBoundingClientRect().height : 0;
+        const trial = trialHead + frame.getBoundingClientRect().height;
+        if (trial >= total - 1) {
+          // Narrowing made the deck taller (the action panel drives the
+          // height), so restore the previous width and let the page scroll.
+          frame.style.width = `${width}px`;
+          if (head) head.style.width = `${width}px`;
+          break;
+        }
+        width = next;
+        total = trial;
+      }
+
+      frame.style.width = `${Math.round(width)}px`;
+      if (head) head.style.width = `${Math.round(width)}px`;
+    };
+
+    measure();
+    raf = window.requestAnimationFrame(measure);
+
+    const handleLayoutChange = () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(measure);
+    };
+
+    window.addEventListener("resize", measure);
+    window.addEventListener("nc:announcement-change", handleLayoutChange);
+
+    const header = document.querySelector("header");
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && header ? new ResizeObserver(handleLayoutChange) : null;
+    resizeObserver?.observe(header as Element);
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!disposed) measure();
+      });
+    }
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("nc:announcement-change", handleLayoutChange);
+      resizeObserver?.disconnect();
+    };
+  }, [activeStage]);
+
   return (
-    <div>
-      {/* Stage tabs: one compact underline row — the same quiet pattern the
-          public Solutions section uses — so the screen below stays the hero. */}
+    <div ref={frameRef} className="mx-auto w-full">
+      {/* Stage cards: the same full-width selector treatment as the Manage page,
+          so the screen and the tabs share one aligned width. */}
       <div
-        className="nc-no-scrollbar nc-scroll-fade -mx-4 flex items-stretch gap-1 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
+        className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 min-[640px]:gap-3 lg:mt-4 lg:grid-cols-5 lg:gap-2.5"
         role="tablist"
         aria-label="5-stage end-to-end business workflow"
       >
-        {WORKFLOW_STAGES.map((item) => {
+        {WORKFLOW_STAGES.map((item, idx) => {
           const selected = item.id === activeStage;
+          const fillPct = selected ? progressPct : idx < activeIdx && autoAdvance ? 100 : 0;
           return (
             <button
               key={item.id}
@@ -396,31 +492,44 @@ export function InteractiveDemo({
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveStage(item.id)}
-              className={`nc-transition group relative shrink-0 whitespace-nowrap px-3 pb-3 pt-2 text-left ${
-                selected ? "text-[#141213]" : "text-[#5E5956] hover:text-[#141213]"
+              title={`${item.stageNum} — ${item.name}: ${item.shortDesc}`}
+              className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[68px] flex-col justify-between overflow-hidden rounded-2xl text-left sm:min-h-[78px] lg:min-h-0 lg:rounded-xl ${
+                selected
+                  ? item.isDark
+                    ? "nc-glass-dark text-[#F3EFEA]"
+                    : "nc-neu-card-featured text-[#141213]"
+                  : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
               }`}
             >
-              <span
-                className={`font-mono-num block text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
-                  selected ? "text-[#9E5700]" : "text-[#8A837D] group-hover:text-[#9E5700]"
+              <div className="flex flex-col 2xl:flex-row 2xl:items-baseline 2xl:justify-between 2xl:gap-2">
+                <span
+                  className={`font-mono-num nc-text-xs whitespace-nowrap font-semibold ${
+                    selected ? (item.isDark ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
+                  }`}
+                >
+                  {item.stageNum}
+                </span>
+                <span className="nc-text-sm mt-0.5 line-clamp-1 font-semibold leading-snug">
+                  {item.name}
+                </span>
+                <span
+                  className={`nc-text-xs mt-0.5 line-clamp-1 hidden min-[480px]:block lg:hidden ${
+                    selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"
+                  }`}
+                >
+                  {item.shortDesc}
+                </span>
+              </div>
+              <div
+                className={`mt-2 h-1 w-full overflow-hidden rounded-full lg:mt-1.5 ${
+                  selected && item.isDark ? "bg-white/15" : "bg-[#141213]/10"
                 }`}
               >
-                {item.stageNum}
-              </span>
-              <span className="mt-0.5 block text-sm font-semibold">
-                {item.name}
-              </span>
-              {selected && (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-[2.5px] overflow-hidden rounded-full bg-[#141213]/10"
-                  aria-hidden="true"
-                >
-                  <span
-                    className="block h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </span>
-              )}
+                <div
+                  className="h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
+                  style={{ width: `${fillPct}%` }}
+                />
+              </div>
             </button>
           );
         })}
@@ -429,7 +538,8 @@ export function InteractiveDemo({
       {/* Real-screen video studio: the recording is the hero, and the
           controls float over the picture from desktop up. */}
       <div
-        className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 ${
+        ref={stageRef}
+        className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 lg:mt-4 ${
           isDark
             ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
             : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"

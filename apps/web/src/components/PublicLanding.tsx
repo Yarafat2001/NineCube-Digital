@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Check, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Play, ShieldCheck } from "lucide-react";
 import { api } from "../lib/api";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
@@ -412,14 +412,41 @@ export function PublicLanding({
         {publicPage === "how-it-works" && (
           <div>
             <BuildOrConnectFlow onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
-            <section className="nc-section bg-[#E7E3DC]">
-              <div className="nc-container nc-gutter">
-                <div className="mb-7 max-w-[58ch]">
-                  <p className="nc-eyebrow text-[#9E5700]">End-to-End Business Flow</p>
-                  <h2 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">How It Works</h2>
-                  <p className="nc-lead mt-2 text-[#504F4C]">
-                    Follow a product from catalog setup and online checkout through payments, courier delivery, and owner profit oversight.
-                  </p>
+            <section className="nc-section nc-platform-section border-t border-[#CFC9BE] bg-[#E7E3DC]">
+              <div className="nc-container nc-gutter nc-platform-frame mx-auto">
+                {/* Same compact authoring block as the Manage page so the
+                    heading, cards, and screen share one fitted frame. */}
+                <div className="mx-auto flex w-full flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
+                  <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
+                    <p className="nc-eyebrow nc-platform-eyebrow text-[#9E5700]">End-to-End Business Flow</p>
+                    <h2 className="font-display nc-h2 nc-platform-title mt-2 text-balance text-[#141213] lg:max-w-[46rem]">
+                      How It Works
+                    </h2>
+                    <p className="nc-body nc-platform-subtitle mt-2 max-w-[56ch] text-[#4B4644] lg:max-w-[80ch]">
+                      Follow a product from catalog to checkout, courier delivery, and owner profit.
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={onTrySandbox}
+                      className="nc-neu-btn nc-transition nc-btn-press nc-text-xs inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213] lg:min-h-9 lg:px-3.5"
+                    >
+                      <ShieldCheck className="h-4 w-4 text-[#1E8A5C]" />
+                      <span>Start free trial</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        jumpToEnlist("Professional", "Interested in the end-to-end business flow on NineCube Digital.")
+                      }
+                      className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] lg:min-h-9 lg:px-4 lg:text-[12.5px]"
+                    >
+                      <span>Enlist your business</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 <InteractiveDemo currency={currency} onTrySandbox={onTrySandbox} />
               </div>
