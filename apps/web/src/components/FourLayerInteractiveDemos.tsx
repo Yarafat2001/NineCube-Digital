@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Maximize2,
@@ -325,24 +325,114 @@ export function FourLayerInteractiveDemos({
   const isDark = Boolean(layer.isDark);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  // Fit the whole deck (heading + tabs + screen + control bars) inside one
+  // desktop viewport. The deck height grows with its width, so we measure the
+  // rendered height at full width and iteratively shrink the width until the
+  // natural height clears the remaining viewport space.
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    let raf = 0;
+    let disposed = false;
+
+    const measure = () => {
+      if (disposed) return;
+
+      if (!desktopQuery.matches) {
+        stage.style.width = "";
+        return;
+      }
+
+      const parent = stage.parentElement;
+      if (!parent) return;
+
+      const maxWidth = parent.clientWidth;
+      if (maxWidth < 320) return;
+
+      // Temporary inline width lets us read the "widest" natural height.
+      stage.style.width = `${maxWidth}px`;
+      const top = stage.getBoundingClientRect().top + window.scrollY;
+      const padBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
+      const available = window.innerHeight - top - padBottom - 4;
+
+      const minWidth = Math.min(maxWidth, 600);
+      let width = maxWidth;
+      let height = stage.getBoundingClientRect().height;
+
+      if (available > 220) {
+        for (let i = 0; i < 6 && height > available && width > minWidth; i += 1) {
+          width = Math.max(minWidth, width * (available / height));
+          stage.style.width = `${width}px`;
+          height = stage.getBoundingClientRect().height;
+        }
+      }
+
+      const nextWidth = Math.round(Math.min(maxWidth, Math.max(width, minWidth)));
+      stage.style.width = `${nextWidth}px`;
+    };
+
+    measure();
+    raf = window.requestAnimationFrame(measure);
+
+    const handleLayoutChange = () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(measure);
+    };
+
+    window.addEventListener("resize", measure);
+    window.addEventListener("nc:announcement-change", handleLayoutChange);
+
+    const header = document.querySelector("header");
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && header ? new ResizeObserver(handleLayoutChange) : null;
+    resizeObserver?.observe(header as Element);
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!disposed) measure();
+      });
+    }
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("nc:announcement-change", handleLayoutChange);
+      resizeObserver?.disconnect();
+    };
+  }, [activeLayer]);
+
   return (
-    <section id="platform" className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section">
-      <div className="nc-container nc-gutter mx-auto max-w-[1360px]">
+    <section
+      ref={sectionRef}
+      id="platform"
+      className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section nc-platform-section"
+    >
+      <div className="nc-container nc-gutter nc-platform-frame mx-auto">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-[60ch]">
-            <p className="nc-eyebrow text-[#9E5700]">
+          <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
+            <p className="nc-eyebrow nc-platform-eyebrow text-[#9E5700]">
               Manage · {layer.layerNum} · {layer.name}
             </p>
-            <h1 className="font-display nc-h2 mt-2 text-balance text-[#141213]">{layer.heroTitle}</h1>
-            <p className="nc-body mt-2 max-w-[56ch] text-[#4B4644]">{layer.subtitle}</p>
+            <h1 className="font-display nc-h2 nc-platform-title mt-2 text-balance text-[#141213] lg:max-w-[46rem]">
+              {layer.heroTitle}
+            </h1>
+            <p className="nc-body nc-platform-subtitle mt-2 max-w-[56ch] text-[#4B4644] lg:max-w-[80ch]">
+              {layer.subtitle}
+            </p>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={onTrySandbox}
-              className="nc-neu-btn nc-transition nc-btn-press nc-text-xs inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213]"
+              className="nc-neu-btn nc-transition nc-btn-press nc-text-xs inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213] lg:min-h-9 lg:px-3.5"
             >
               <ShieldCheck className="h-4 w-4 text-[#1E8A5C]" />
               <span>Start free trial</span>
@@ -350,7 +440,7 @@ export function FourLayerInteractiveDemos({
             <button
               type="button"
               onClick={() => onEnlist("Professional", `Interested in ${layer.layerNum} — ${layer.name} on NineCube Digital.`)}
-              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213]"
+              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] lg:min-h-9 lg:px-4 lg:text-[12.5px]"
             >
               <span>Enlist your business</span>
               <ArrowRight className="h-4 w-4" />
@@ -360,7 +450,7 @@ export function FourLayerInteractiveDemos({
 
         {/* Exact 4 Manage Pillars — Preserved Verbatim */}
         <div
-          className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4"
+          className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:mt-4 lg:grid-cols-4 lg:gap-2.5"
           role="tablist"
           aria-label="Four-layer platform architecture"
         >
@@ -374,7 +464,8 @@ export function FourLayerInteractiveDemos({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onSelectLayer(item.id)}
-                className={`nc-transition nc-card-pad-sm relative flex min-h-[82px] flex-col justify-between overflow-hidden rounded-2xl text-left ${
+                title={`${item.layerNum} — ${item.name}: ${item.shortDesc}`}
+                className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[82px] flex-col justify-between overflow-hidden rounded-2xl text-left lg:min-h-0 lg:rounded-xl ${
                   selected
                     ? item.isDark
                       ? "nc-glass-dark text-[#F3EFEA]"
@@ -382,17 +473,19 @@ export function FourLayerInteractiveDemos({
                     : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
                 }`}
               >
-                <div className="flex flex-col">
+                <div className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between lg:gap-2">
                   <span
-                    className={`font-mono-num nc-text-xs font-semibold ${
+                    className={`font-mono-num nc-text-xs whitespace-nowrap font-semibold ${
                       selected ? (item.isDark ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
                     }`}
                   >
                     {item.layerNum}
                   </span>
-                  <span className="nc-text-sm mt-0.5 font-semibold leading-snug">{item.name}</span>
+                  <span className="nc-text-sm mt-0.5 line-clamp-1 font-semibold leading-snug lg:mt-0 lg:truncate">
+                    {item.name}
+                  </span>
                   <span
-                    className={`nc-text-xs mt-0.5 line-clamp-1 ${
+                    className={`nc-text-xs mt-0.5 line-clamp-1 lg:hidden ${
                       selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"
                     }`}
                   >
@@ -400,7 +493,7 @@ export function FourLayerInteractiveDemos({
                   </span>
                 </div>
                 <div
-                  className={`mt-2 h-1 w-full overflow-hidden rounded-full ${
+                  className={`mt-2 h-1 w-full overflow-hidden rounded-full lg:mt-1.5 ${
                     selected && item.isDark ? "bg-white/15" : "bg-[#141213]/10"
                   }`}
                 >
@@ -415,16 +508,17 @@ export function FourLayerInteractiveDemos({
         </div>
 
         {/* Clean Unobstructed Video Viewport + Bottom Subtitle & Control Deck + Hover-Only Live Actions */}
+        <div ref={stageRef} className="nc-demo-stage mt-5 lg:mt-4">
         <div
-          className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 ${
+          className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
             isDark
               ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
               : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"
           }`}
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="relative grid grid-cols-1 lg:block">
             {/* Left 8 Columns: Video with Only Screen Resize in Header & Subtitle Below */}
-            <div className="flex flex-col bg-[#100D0E] lg:col-span-8">
+            <div className="flex flex-col bg-[#100D0E] lg:w-[66.6667%]">
               {/* Video Header: Only screen resize */}
               <div className="flex items-center justify-end border-b border-white/10 bg-[#161314] px-3.5 py-1.5">
                 <button
@@ -493,7 +587,7 @@ export function FourLayerInteractiveDemos({
 
             {/* Right 4 Columns: Minimalist Action Names with Dynamic Hover Reveal (No Timestamps) */}
             <aside
-              className={`flex flex-col justify-between border-t p-5 lg:col-span-4 lg:border-t-0 lg:border-l ${
+              className={`flex flex-col justify-between border-t p-5 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[33.3333%] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-4 ${
                 isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
               }`}
             >
@@ -531,7 +625,7 @@ export function FourLayerInteractiveDemos({
                         onMouseEnter={() => setHoveredIdx(idx)}
                         onFocus={() => setHoveredIdx(idx)}
                         onBlur={() => setHoveredIdx(null)}
-                        className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left ${
+                        className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left lg:py-2 ${
                           active
                             ? isDark
                               ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
@@ -588,12 +682,12 @@ export function FourLayerInteractiveDemos({
               </div>
 
               <div
-                className={`mt-5 space-y-3 border-t pt-4 ${
+                className={`mt-5 space-y-3 border-t pt-4 lg:mt-3 lg:pt-3 ${
                   isDark ? "border-white/12" : "border-[#DFDBD3]"
                 }`}
               >
                 <p
-                  className={`text-xs leading-relaxed ${
+                  className={`text-xs leading-relaxed lg:text-[11px] ${
                     isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
                   }`}
                 >
@@ -611,6 +705,7 @@ export function FourLayerInteractiveDemos({
               </div>
             </aside>
           </div>
+        </div>
         </div>
       </div>
     </section>

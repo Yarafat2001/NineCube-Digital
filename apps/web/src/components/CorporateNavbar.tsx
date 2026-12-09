@@ -127,7 +127,12 @@ export function CorporateNavbar({
               </a>
               <button
                 type="button"
-                onClick={() => setShowAnnouncement(false)}
+                onClick={() => {
+                  setShowAnnouncement(false);
+                  if (typeof window !== "undefined") {
+                    window.dispatchEvent(new Event("nc:announcement-change"));
+                  }
+                }}
                 aria-label="Dismiss announcement"
                 className="nc-transition inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#9E9790] hover:bg-white/10 hover:text-white"
               >
