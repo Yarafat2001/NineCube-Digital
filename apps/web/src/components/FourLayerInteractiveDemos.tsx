@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -7,6 +7,7 @@ import {
   ShieldCheck
 } from "lucide-react";
 import { CurrencyCode } from "../lib/api";
+import { useDemoDeckFit } from "../lib/useDemoDeckFit";
 
 export type LayerKey = "l1" | "l2" | "l3" | "l4";
 
@@ -326,101 +327,11 @@ export function FourLayerInteractiveDemos({
   const isDark = Boolean(layer.isDark);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const sectionRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-
-  // Keep the demo screen as large as the viewport allows while never letting
-  // the deck run off the bottom of a desktop screen. The heading, the four
-  // layer cards and the screen share one width (the frame) so every edge stays
-  // aligned; the frame is only narrowed when the deck would otherwise overflow.
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
-    const frame = frameRef.current;
-    const stage = stageRef.current;
-    if (!section || !frame || !stage) return;
-
-    const desktopQuery = window.matchMedia("(min-width: 1024px)");
-    let raf = 0;
-    let disposed = false;
-
-    const measure = () => {
-      if (disposed) return;
-
-      frame.style.removeProperty("width");
-      if (!desktopQuery.matches) return;
-
-      const fullWidth = frame.getBoundingClientRect().width;
-      if (fullWidth < 320) return;
-
-      const padBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
-      const limit = window.innerHeight - padBottom - 2;
-      const minWidth = Math.min(fullWidth, 860);
-
-      frame.style.width = `${fullWidth}px`;
-
-      const card = stage.firstElementChild as HTMLElement | null;
-      if (!card) return;
-
-      let width = fullWidth;
-      let rect = card.getBoundingClientRect();
-
-      for (let i = 0; i < 5 && rect.bottom > limit; i += 1) {
-        const room = Math.max(200, limit - rect.top);
-        const next = Math.max(
-          minWidth,
-          Math.round(Math.min(width, (room / Math.max(rect.height, 1)) * width)),
-        );
-        if (next >= width - 4) break;
-
-        frame.style.width = `${next}px`;
-        const trial = card.getBoundingClientRect();
-        if (trial.height >= rect.height - 1) {
-          // Narrowing made the deck taller (the action panel drives the
-          // height), so restore the previous width and let the page scroll.
-          frame.style.width = `${width}px`;
-          break;
-        }
-        width = next;
-        rect = trial;
-      }
-
-      frame.style.width = `${Math.round(width)}px`;
-    };
-
-    measure();
-    raf = window.requestAnimationFrame(measure);
-
-    const handleLayoutChange = () => {
-      window.cancelAnimationFrame(raf);
-      raf = window.requestAnimationFrame(measure);
-    };
-
-    window.addEventListener("resize", measure);
-    window.addEventListener("nc:announcement-change", handleLayoutChange);
-
-    const header = document.querySelector("header");
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined" && header ? new ResizeObserver(handleLayoutChange) : null;
-    resizeObserver?.observe(header as Element);
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(() => {
-        if (!disposed) measure();
-      });
-    }
-
-    return () => {
-      disposed = true;
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("nc:announcement-change", handleLayoutChange);
-      resizeObserver?.disconnect();
-    };
-  }, [activeLayer]);
+  useDemoDeckFit(frameRef, activeLayer);
 
   return (
     <section
-      ref={sectionRef}
       id="platform"
       className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section nc-platform-section"
     >
@@ -520,7 +431,7 @@ export function FourLayerInteractiveDemos({
         </div>
 
         {/* Clean Unobstructed Video Viewport + Bottom Subtitle & Control Deck + Hover-Only Live Actions */}
-        <div ref={stageRef} className="nc-demo-stage mt-5 lg:mt-4">
+        <div className="nc-demo-stage mt-5 lg:mt-4">
         <div
           className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
             isDark

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -6,6 +6,7 @@ import {
   MousePointerClick
 } from "lucide-react";
 import { CurrencyCode } from "../lib/api";
+import { useDemoDeckFit } from "../lib/useDemoDeckFit";
 
 export type WorkflowStageKey =
   | "catalog"
@@ -379,99 +380,7 @@ export function InteractiveDemo({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const frameRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-
-  // Same idea as the Manage page: the heading, the five stage cards, and the
-  // screen share one width, and that whole block is narrowed only when it would
-  // otherwise run past the bottom of a desktop screen.
-  useLayoutEffect(() => {
-    const frame = frameRef.current;
-    const stageEl = stageRef.current;
-    if (!frame || !stageEl) return;
-
-    const section = frame.closest("section");
-    const head = frame.previousElementSibling as HTMLElement | null;
-
-    const desktopQuery = window.matchMedia("(min-width: 1024px)");
-    let raf = 0;
-    let disposed = false;
-
-    const measure = () => {
-      if (disposed) return;
-
-      frame.style.removeProperty("width");
-      if (head) head.style.removeProperty("width");
-      if (!desktopQuery.matches) return;
-
-      const fullWidth = frame.getBoundingClientRect().width;
-      if (fullWidth < 320) return;
-
-      const header = document.querySelector("header");
-      const headerHeight = header ? header.getBoundingClientRect().height : 0;
-      const sectionStyle = section ? getComputedStyle(section) : null;
-      const padTop = sectionStyle ? parseFloat(sectionStyle.paddingTop) || 0 : 0;
-      const padBottom = sectionStyle ? parseFloat(sectionStyle.paddingBottom) || 0 : 0;
-
-      const limit = window.innerHeight - headerHeight - padTop - padBottom - 2;
-      const minWidth = Math.min(fullWidth, 860);
-
-      frame.style.width = `${fullWidth}px`;
-
-      let width = fullWidth;
-      let total = (head ? head.getBoundingClientRect().height : 0) + frame.getBoundingClientRect().height;
-
-      for (let i = 0; i < 6 && total > limit; i += 1) {
-        const next = Math.max(minWidth, Math.round((width * limit) / Math.max(total, 1)));
-        if (next >= width - 4) break;
-
-        frame.style.width = `${next}px`;
-        if (head) head.style.width = `${next}px`;
-        const trialHead = head ? head.getBoundingClientRect().height : 0;
-        const trial = trialHead + frame.getBoundingClientRect().height;
-        if (trial >= total - 1) {
-          // Narrowing made the deck taller (the action panel drives the
-          // height), so restore the previous width and let the page scroll.
-          frame.style.width = `${width}px`;
-          if (head) head.style.width = `${width}px`;
-          break;
-        }
-        width = next;
-        total = trial;
-      }
-
-      frame.style.width = `${Math.round(width)}px`;
-      if (head) head.style.width = `${Math.round(width)}px`;
-    };
-
-    measure();
-    raf = window.requestAnimationFrame(measure);
-
-    const handleLayoutChange = () => {
-      window.cancelAnimationFrame(raf);
-      raf = window.requestAnimationFrame(measure);
-    };
-
-    window.addEventListener("resize", measure);
-    window.addEventListener("nc:announcement-change", handleLayoutChange);
-
-    const header = document.querySelector("header");
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined" && header ? new ResizeObserver(handleLayoutChange) : null;
-    resizeObserver?.observe(header as Element);
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(() => {
-        if (!disposed) measure();
-      });
-    }
-
-    return () => {
-      disposed = true;
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("nc:announcement-change", handleLayoutChange);
-      resizeObserver?.disconnect();
-    };
-  }, [activeStage]);
+  useDemoDeckFit(frameRef, activeStage);
 
   return (
     <div ref={frameRef} className="mx-auto w-full">
@@ -501,7 +410,7 @@ export function InteractiveDemo({
                   : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
               }`}
             >
-              <div className="flex flex-col 2xl:flex-row 2xl:items-baseline 2xl:justify-between 2xl:gap-2">
+              <div className="flex flex-col min-[1320px]:flex-row min-[1320px]:items-baseline min-[1320px]:justify-between min-[1320px]:gap-2">
                 <span
                   className={`font-mono-num nc-text-xs whitespace-nowrap font-semibold ${
                     selected ? (item.isDark ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
@@ -538,7 +447,6 @@ export function InteractiveDemo({
       {/* Real-screen video studio: the recording is the hero, and the
           controls float over the picture from desktop up. */}
       <div
-        ref={stageRef}
         className={`mt-5 overflow-hidden rounded-2xl border transition-colors duration-200 lg:mt-4 ${
           isDark
             ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
