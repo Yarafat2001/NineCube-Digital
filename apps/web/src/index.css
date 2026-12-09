@@ -115,9 +115,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Platform page: keep the demo deck proportional and centred */
+/* Platform page: let the demo use the full content width on large screens */
 .nc-container.nc-platform-frame {
-  max-width: 1360px;
+  max-width: 1840px;
 }
 
 .nc-demo-stage {

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
   Maximize2,
   MousePointerClick,
   ShieldCheck
@@ -326,16 +327,18 @@ export function FourLayerInteractiveDemos({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  // Fit the whole deck (heading + tabs + screen + control bars) inside one
-  // desktop viewport. The deck height grows with its width, so we measure the
-  // rendered height at full width and iteratively shrink the width until the
-  // natural height clears the remaining viewport space.
+  // Keep the demo screen as large as the viewport allows while never letting
+  // the deck run off the bottom of a desktop screen. The heading, the four
+  // layer cards and the screen share one width (the frame) so every edge stays
+  // aligned; the frame is only narrowed when the deck would otherwise overflow.
   useLayoutEffect(() => {
     const section = sectionRef.current;
+    const frame = frameRef.current;
     const stage = stageRef.current;
-    if (!section || !stage) return;
+    if (!section || !frame || !stage) return;
 
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     let raf = 0;
@@ -344,37 +347,45 @@ export function FourLayerInteractiveDemos({
     const measure = () => {
       if (disposed) return;
 
-      if (!desktopQuery.matches) {
-        stage.style.width = "";
-        return;
-      }
+      frame.style.removeProperty("width");
+      if (!desktopQuery.matches) return;
 
-      const parent = stage.parentElement;
-      if (!parent) return;
+      const fullWidth = frame.getBoundingClientRect().width;
+      if (fullWidth < 320) return;
 
-      const maxWidth = parent.clientWidth;
-      if (maxWidth < 320) return;
-
-      // Temporary inline width lets us read the "widest" natural height.
-      stage.style.width = `${maxWidth}px`;
-      const top = stage.getBoundingClientRect().top + window.scrollY;
       const padBottom = parseFloat(getComputedStyle(section).paddingBottom) || 0;
-      const available = window.innerHeight - top - padBottom - 4;
+      const limit = window.innerHeight - padBottom - 2;
+      const minWidth = Math.min(fullWidth, 860);
 
-      const minWidth = Math.min(maxWidth, 600);
-      let width = maxWidth;
-      let height = stage.getBoundingClientRect().height;
+      frame.style.width = `${fullWidth}px`;
 
-      if (available > 220) {
-        for (let i = 0; i < 6 && height > available && width > minWidth; i += 1) {
-          width = Math.max(minWidth, width * (available / height));
-          stage.style.width = `${width}px`;
-          height = stage.getBoundingClientRect().height;
+      const card = stage.firstElementChild as HTMLElement | null;
+      if (!card) return;
+
+      let width = fullWidth;
+      let rect = card.getBoundingClientRect();
+
+      for (let i = 0; i < 5 && rect.bottom > limit; i += 1) {
+        const room = Math.max(200, limit - rect.top);
+        const next = Math.max(
+          minWidth,
+          Math.round(Math.min(width, (room / Math.max(rect.height, 1)) * width)),
+        );
+        if (next >= width - 4) break;
+
+        frame.style.width = `${next}px`;
+        const trial = card.getBoundingClientRect();
+        if (trial.height >= rect.height - 1) {
+          // Narrowing made the deck taller (the action panel drives the
+          // height), so restore the previous width and let the page scroll.
+          frame.style.width = `${width}px`;
+          break;
         }
+        width = next;
+        rect = trial;
       }
 
-      const nextWidth = Math.round(Math.min(maxWidth, Math.max(width, minWidth)));
-      stage.style.width = `${nextWidth}px`;
+      frame.style.width = `${Math.round(width)}px`;
     };
 
     measure();
@@ -414,6 +425,7 @@ export function FourLayerInteractiveDemos({
       className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section nc-platform-section"
     >
       <div className="nc-container nc-gutter nc-platform-frame mx-auto">
+        <div ref={frameRef} className="mx-auto w-full">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
@@ -450,7 +462,7 @@ export function FourLayerInteractiveDemos({
 
         {/* Exact 4 Manage Pillars — Preserved Verbatim */}
         <div
-          className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:mt-4 lg:grid-cols-4 lg:gap-2.5"
+          className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 min-[640px]:gap-3 lg:mt-4 lg:grid-cols-4 lg:gap-2.5"
           role="tablist"
           aria-label="Four-layer platform architecture"
         >
@@ -465,7 +477,7 @@ export function FourLayerInteractiveDemos({
                 aria-selected={selected}
                 onClick={() => onSelectLayer(item.id)}
                 title={`${item.layerNum} — ${item.name}: ${item.shortDesc}`}
-                className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[82px] flex-col justify-between overflow-hidden rounded-2xl text-left lg:min-h-0 lg:rounded-xl ${
+                className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[68px] flex-col justify-between overflow-hidden rounded-2xl text-left sm:min-h-[78px] lg:min-h-0 lg:rounded-xl ${
                   selected
                     ? item.isDark
                       ? "nc-glass-dark text-[#F3EFEA]"
@@ -485,7 +497,7 @@ export function FourLayerInteractiveDemos({
                     {item.name}
                   </span>
                   <span
-                    className={`nc-text-xs mt-0.5 line-clamp-1 lg:hidden ${
+                    className={`nc-text-xs mt-0.5 line-clamp-1 hidden min-[480px]:block lg:hidden ${
                       selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"
                     }`}
                   >
@@ -516,23 +528,11 @@ export function FourLayerInteractiveDemos({
               : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"
           }`}
         >
-          <div className="relative grid grid-cols-1 lg:block">
-            {/* Left 8 Columns: Video with Only Screen Resize in Header & Subtitle Below */}
-            <div className="flex flex-col bg-[#100D0E] lg:w-[66.6667%]">
-              {/* Video Header: Only screen resize */}
-              <div className="flex items-center justify-end border-b border-white/10 bg-[#161314] px-3.5 py-1.5">
-                <button
-                  type="button"
-                  onClick={openFullscreen}
-                  aria-label="Expand video fullscreen"
-                  title="Expand video fullscreen"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#F3EFEA] transition-colors hover:border-white/35 hover:bg-white/10"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
+          <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+            {/* Screen: the recording is the hero. Controls float over the
+                picture so the app screen can use the full card height. */}
+            <div className="relative bg-[#0B0908]">
+              <div className="relative aspect-video w-full overflow-hidden bg-[#0B0908]">
                 <video
                   ref={videoRef}
                   key={layer.id}
@@ -553,19 +553,31 @@ export function FourLayerInteractiveDemos({
                   onPause={() => setPlaying(false)}
                   onClick={togglePlay}
                   aria-label={`${layer.name} real workspace screen recording`}
-                  className="h-full w-full cursor-pointer object-contain object-center"
+                  className="absolute inset-0 h-full w-full cursor-pointer object-contain object-center"
                 />
+
+                <button
+                  type="button"
+                  onClick={openFullscreen}
+                  aria-label="Expand video fullscreen"
+                  title="Expand video fullscreen"
+                  className="absolute right-2.5 top-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-black/45 text-[#F3EFEA] backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-black/70 sm:right-3 sm:top-3"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+
               </div>
 
-              {/* Subtitle Deck Below Video: Clean Scrubber & Subtitle */}
-              <div className="border-t border-white/10 bg-[#161314] px-4 pt-2.5 pb-3.5 text-[#F3EFEA]">
+              {/* On phones the caption sits below the picture so the screen is
+                  never covered; from tablet up it floats over the bottom edge. */}
+              <div className="relative z-10 bg-[#161314] px-3 pb-2.5 pt-2 text-[#F3EFEA] lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-gradient-to-t lg:from-black/90 lg:via-black/55 lg:to-transparent lg:px-4 lg:pb-3 lg:pt-10">
                 <button
                   type="button"
                   onClick={scrubProgressBar}
                   aria-label="Seek recording timeline"
-                  className="group block w-full py-1 text-left"
+                  className="group pointer-events-auto block w-full py-1 text-left"
                 >
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/18">
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/25">
                     <div
                       className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
                       style={{ width: `${progressPct}%` }}
@@ -573,45 +585,47 @@ export function FourLayerInteractiveDemos({
                   </div>
                 </button>
 
-                {/* Subtitle: Clean concise 1-line caption */}
                 <p
                   aria-live="polite"
-                  className="mt-2 truncate text-[13px] font-medium text-[#F5F1EC]"
+                  className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#F5F1EC] sm:text-[12.5px]"
                 >
                   <span className="font-semibold text-[#F59626]">{activeChapter.label}</span>
-                  <span className="mx-2 text-white/35" aria-hidden="true">·</span>
+                  <span className="mx-1.5 text-white/40" aria-hidden="true">·</span>
                   <span>{activeChapter.detail}</span>
                 </p>
               </div>
             </div>
 
-            {/* Right 4 Columns: Minimalist Action Names with Dynamic Hover Reveal (No Timestamps) */}
+            {/* Action panel: chapter jump list, feature recap and CTA */}
             <aside
-              className={`flex flex-col justify-between border-t p-5 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[33.3333%] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-4 ${
+              className={`flex flex-col border-t p-4 sm:p-5 lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-4 ${
                 isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h2
-                    className={`font-display text-sm font-semibold ${
-                      isDark ? "text-white" : "text-[#141213]"
-                    }`}
-                  >
-                    Live Actions
-                  </h2>
-                  <span
-                    className={`font-mono-num text-[11px] ${
-                      isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
-                    }`}
-                  >
-                    Hover · Jump
-                  </span>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  className={`font-display text-sm font-semibold ${
+                    isDark ? "text-white" : "text-[#141213]"
+                  }`}
+                >
+                  Live Actions
+                </h2>
+                <span
+                  className={`font-mono-num text-[11px] ${
+                    isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
+                  }`}
+                >
+                  <span className="lg:hidden">Tap · Jump</span>
+                  <span className="hidden lg:inline">Hover · Jump</span>
+                </span>
+              </div>
 
+              {/* The action list centres itself in the spare height instead of
+                  leaving one large empty gap above the footer. */}
+              <div className="mt-3 flex-1 lg:flex lg:flex-col lg:justify-center">
                 {/* Clean action buttons with hover subtitle (no duplicate bottom strip) */}
                 <div
-                  className="mt-3 space-y-1.5"
+                  className="space-y-1.5"
                   onMouseLeave={() => setHoveredIdx(null)}
                 >
                   {layer.chapters.map((chap, idx) => {
@@ -682,17 +696,23 @@ export function FourLayerInteractiveDemos({
               </div>
 
               <div
-                className={`mt-5 space-y-3 border-t pt-4 lg:mt-3 lg:pt-3 ${
+                className={`mt-4 space-y-2.5 border-t pt-3 ${
                   isDark ? "border-white/12" : "border-[#DFDBD3]"
                 }`}
               >
-                <p
-                  className={`text-xs leading-relaxed lg:text-[11px] ${
-                    isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
-                  }`}
-                >
-                  {layer.ocrFeatures.slice(0, 3).join(" · ")}
-                </p>
+                <ul className="space-y-1.5">
+                  {layer.ocrFeatures.slice(0, 3).map((feature) => (
+                    <li
+                      key={feature}
+                      className={`flex items-start gap-1.5 text-[10.5px] leading-snug ${
+                        isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
+                      }`}
+                    >
+                      <Check className="mt-px h-3 w-3 shrink-0 text-[#1E8A5C]" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
 
                 <button
                   type="button"
@@ -705,6 +725,7 @@ export function FourLayerInteractiveDemos({
               </div>
             </aside>
           </div>
+        </div>
         </div>
         </div>
       </div>
