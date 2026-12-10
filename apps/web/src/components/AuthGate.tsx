@@ -1,21 +1,18 @@
 import React, { useState } from "react";
 import { ArrowLeft, Check, Eye, EyeOff, Lock, Shield, UserCheck } from "lucide-react";
-import { api, AuthUser } from "../lib/api";
+import { api, ApiError, AuthUser } from "../lib/api";
+import {
+  BUSINESS_STAGES,
+  BUSINESS_TYPES,
+  FieldErrors,
+  fieldErrorsFromApi,
+  clearEnlistDraft,
+  readEnlistDraft,
+  validateRegistration
+} from "../lib/businessProfile";
 import { CubeMark } from "./CubeMark";
 
-const BUSINESS_TYPES = [
-  "Retail / E-commerce",
-  "Fashion / Lifestyle",
-  "Wholesale / Distribution",
-  "Food / Restaurant",
-  "Healthcare",
-  "Professional Services",
-  "Manufacturing",
-  "Startup / Other"
-];
-
 const DEMO_ROLES: { role: "Owner" | "Staff" | "Inventory" | "Customer"; name: string; scope: string }[] = [
-  { role: "Owner", name: "Tariq Rahman (Owner / MD)", scope: "Full Dark CMP Cockpit, Money & Profit, Connectors, Audit Logs, RBAC" },
   { role: "Staff", name: "Nadia Karim (Staff / Ops)", scope: "Orders, Invoices, Teams & Budgets, Help Desk (blocked from Owner P&L & Void)" },
   { role: "Inventory", name: "Rafiq Hasan (Inventory Lead)", scope: "SKUs, Pick/Pack, Atomic Stock Ledger (blocked from Finance & Invoicing)" },
   { role: "Customer", name: "Amina Chowdhury (Customer)", scope: "Scoped strictly to own Orders, Tickets, and Hosted Invoices" }
@@ -50,15 +47,44 @@ export function AuthGate({
   const [loginEmail, setLoginEmail] = useState("owner@dhakathread.com");
   const [loginPassword, setLoginPassword] = useState("NineCube2026!");
 
-  const [reg, setReg] = useState({
-    fullName: "",
-    phone: "",
-    email: "",
-    password: "",
-    businessName: "",
-    businessType: "Retail / E-commerce",
-    stage: "Already selling"
+  const [reg, setReg] = useState(() => {
+    const draft = readEnlistDraft();
+    return {
+      fullName: draft.fullName || "",
+      phone: draft.phone || "",
+      email: draft.email || "",
+      password: "",
+      businessName: draft.businessName || "",
+      businessType: draft.businessType || "Retail / E-commerce",
+      stage: draft.stage || "Already selling"
+    };
   });
+  const [regErrors, setRegErrors] = useState<FieldErrors>({});
+  const [prefilled] = useState(() => {
+    const draft = readEnlistDraft();
+    return Boolean(draft.fullName || draft.businessName || draft.email || draft.phone);
+  });
+
+  function updateReg(field: keyof typeof reg, value: string) {
+    setReg((prev) => ({ ...prev, [field]: value }));
+    setRegErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function continueRegistration() {
+    const validation = validateRegistration(reg, 1);
+    if (Object.keys(validation).length > 0) {
+      setRegErrors(validation);
+      onToast("Please correct the highlighted account fields.");
+      return;
+    }
+    setRegErrors({});
+    setRegStep(2);
+  }
 
   async function loginWithRole(role: "Owner" | "Staff" | "Inventory" | "Customer") {
     setBusy(true);
@@ -108,16 +134,35 @@ export function AuthGate({
 
   async function submitRegister(e: React.FormEvent) {
     e.preventDefault();
+    const validation = { ...validateRegistration(reg, 1), ...validateRegistration(reg, 2) };
+    if (Object.keys(validation).length > 0) {
+      setRegErrors(validation);
+      if (validateRegistration(reg, 1).fullName || validateRegistration(reg, 1).email || validateRegistration(reg, 1).phone || validateRegistration(reg, 1).password) {
+        setRegStep(1);
+      }
+      onToast("Please correct the highlighted registration fields.");
+      return;
+    }
+
     setBusy(true);
+    setRegErrors({});
     try {
       const res = await api<{ user: AuthUser }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(reg)
       });
+      clearEnlistDraft();
       onToast(`Workspace created for ${res.user.businessName}`);
       onAuthenticated(res.user);
     } catch (err: any) {
-      onToast(err.message);
+      if (err instanceof ApiError) {
+        const serverErrors = fieldErrorsFromApi(err);
+        setRegErrors(serverErrors);
+        if (serverErrors.fullName || serverErrors.email || serverErrors.phone || serverErrors.password) {
+          setRegStep(1);
+        }
+      }
+      onToast(err.message || "Could not create your workspace.");
     } finally {
       setBusy(false);
     }
@@ -285,39 +330,79 @@ export function AuthGate({
           )}
 
           {mode === "register" && (
-            <form onSubmit={submitRegister} className="space-y-4">
+            <form onSubmit={submitRegister} noValidate className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold">Create free workspace</h2>
                 <span className="font-mono-num nc-text-xs text-[#6B6C6E]">Step {regStep} of 2</span>
               </div>
 
+              {prefilled ? (
+                <div className="rounded-lg border border-[#F0C98A] bg-[#FFF6E9] px-3 py-2 text-[#7A4A00]">
+                  <p className="nc-text-xs">
+                    Your business details from the enlistment request are prefilled. Add a password to finish.
+                  </p>
+                </div>
+              ) : null}
+
               {regStep === 1 ? (
                 <>
                   <div>
                     <label htmlFor="r-name" className="nc-text-xs mb-1.5 block font-medium">Your name</label>
-                    <input id="r-name" required value={reg.fullName} onChange={(e) => setReg({ ...reg, fullName: e.target.value })} placeholder="Rahim Uddin" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
+                    <input
+                      id="r-name"
+                      required
+                      value={reg.fullName}
+                      onChange={(e) => updateReg("fullName", e.target.value)}
+                      aria-invalid={Boolean(regErrors.fullName)}
+                      placeholder="Full name"
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.fullName ? "border-[#B42318]" : ""}`}
+                    />
+                    {regErrors.fullName ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.fullName}</p> : null}
                   </div>
                   <div>
-                    <label htmlFor="r-phone" className="nc-text-xs mb-1.5 block font-medium">Phone / WhatsApp</label>
-                    <input id="r-phone" required value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} placeholder="+880 1711 000000" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
+                    <label htmlFor="r-phone" className="nc-text-xs mb-1.5 block font-medium">Phone number</label>
+                    <input
+                      id="r-phone"
+                      required
+                      value={reg.phone}
+                      onChange={(e) => updateReg("phone", e.target.value)}
+                      aria-invalid={Boolean(regErrors.phone)}
+                      placeholder="+880 17XX XXXXXX"
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.phone ? "border-[#B42318]" : ""}`}
+                    />
+                    {regErrors.phone ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.phone}</p> : null}
                   </div>
                   <div>
-                    <label htmlFor="r-email" className="nc-text-xs mb-1.5 block font-medium">Email</label>
-                    <input id="r-email" type="email" required value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} placeholder="you@business.com" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
+                    <label htmlFor="r-email" className="nc-text-xs mb-1.5 block font-medium">Email address</label>
+                    <input
+                      id="r-email"
+                      type="email"
+                      required
+                      value={reg.email}
+                      onChange={(e) => updateReg("email", e.target.value)}
+                      aria-invalid={Boolean(regErrors.email)}
+                      placeholder="you@business.com"
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.email ? "border-[#B42318]" : ""}`}
+                    />
+                    {regErrors.email ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.email}</p> : null}
                   </div>
                   <div>
-                    <label htmlFor="r-pw" className="nc-text-xs mb-1.5 block font-medium">Password (min 6 characters)</label>
-                    <input id="r-pw" type="password" minLength={6} required value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
+                    <label htmlFor="r-pw" className="nc-text-xs mb-1.5 block font-medium">Create password (min 6 characters)</label>
+                    <input
+                      id="r-pw"
+                      type="password"
+                      minLength={6}
+                      required
+                      value={reg.password}
+                      onChange={(e) => updateReg("password", e.target.value)}
+                      aria-invalid={Boolean(regErrors.password)}
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.password ? "border-[#B42318]" : ""}`}
+                    />
+                    {regErrors.password ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.password}</p> : null}
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!reg.fullName.trim() || !reg.phone.trim() || !reg.email.trim() || reg.password.length < 6) {
-                        onToast("Please complete all fields (password min 6 chars).");
-                        return;
-                      }
-                      setRegStep(2);
-                    }}
+                    onClick={continueRegistration}
                     className="nc-neu-accent min-h-11 w-full rounded-lg font-semibold text-[#1E1B1C]"
                   >
                     Continue to business details
@@ -327,7 +412,16 @@ export function AuthGate({
                 <>
                   <div>
                     <label htmlFor="r-biz" className="nc-text-xs mb-1.5 block font-medium">Business name</label>
-                    <input id="r-biz" required value={reg.businessName} onChange={(e) => setReg({ ...reg, businessName: e.target.value })} placeholder="Rahim Fashion House" className="nc-neu-input min-h-11 w-full rounded-lg px-3" />
+                    <input
+                      id="r-biz"
+                      required
+                      value={reg.businessName}
+                      onChange={(e) => updateReg("businessName", e.target.value)}
+                      aria-invalid={Boolean(regErrors.businessName)}
+                      placeholder="Business or trading name"
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.businessName ? "border-[#B42318]" : ""}`}
+                    />
+                    {regErrors.businessName ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.businessName}</p> : null}
                   </div>
                   <div>
                     <span className="nc-text-xs mb-1.5 block font-medium">Business category</span>
@@ -336,7 +430,8 @@ export function AuthGate({
                         <button
                           key={bt}
                           type="button"
-                          onClick={() => setReg({ ...reg, businessType: bt })}
+                          onClick={() => updateReg("businessType", bt)}
+                          aria-pressed={reg.businessType === bt}
                           className={`nc-text-xs min-h-11 rounded-lg border px-3 text-left font-medium ${
                             reg.businessType === bt ? "border-[#F59626] bg-[#FFF3E3] text-[#1E1B1C]" : "border-[#D9D5D0] bg-white text-[#55514F]"
                           }`}
@@ -345,15 +440,22 @@ export function AuthGate({
                         </button>
                       ))}
                     </div>
+                    {regErrors.businessType ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.businessType}</p> : null}
                   </div>
                   <div>
-                    <label htmlFor="r-stage" className="nc-text-xs mb-1.5 block font-medium">Current stage</label>
-                    <select id="r-stage" value={reg.stage} onChange={(e) => setReg({ ...reg, stage: e.target.value })} className="nc-neu-input min-h-11 w-full rounded-lg px-3">
-                      <option>Planning to start</option>
-                      <option>Already selling</option>
-                      <option>Growing an existing business</option>
-                      <option>Managing multiple branches</option>
+                    <label htmlFor="r-stage" className="nc-text-xs mb-1.5 block font-medium">Current business stage</label>
+                    <select
+                      id="r-stage"
+                      value={reg.stage}
+                      onChange={(e) => updateReg("stage", e.target.value)}
+                      aria-invalid={Boolean(regErrors.stage)}
+                      className={`nc-neu-input min-h-11 w-full rounded-lg px-3 ${regErrors.stage ? "border-[#B42318]" : ""}`}
+                    >
+                      {BUSINESS_STAGES.map((stage) => (
+                        <option key={stage} value={stage}>{stage}</option>
+                      ))}
                     </select>
+                    {regErrors.stage ? <p className="nc-text-xs mt-1 text-[#B42318]">{regErrors.stage}</p> : null}
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setRegStep(1)} className="nc-neu-btn min-h-11 rounded-lg px-4 font-medium">

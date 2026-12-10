@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, Play, ShieldCheck } from "lucide-react";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
+import {
+  BUSINESS_STAGES,
+  BUSINESS_TYPES,
+  BusinessStage,
+  BusinessType,
+  FieldErrors,
+  PlanTier,
+  fieldErrorsFromApi,
+  saveEnlistDraft,
+  validateEnlist
+} from "../lib/businessProfile";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
 import { PublicSolutionsRoute } from "../pages/PublicSolutionsRoute";
@@ -81,9 +92,12 @@ export function PublicLanding({
     email: "",
     phone: "",
     businessName: "",
+    businessType: "Retail / E-commerce",
+    stage: "Already selling",
     planTier: "Professional",
     notes: ""
   });
+  const [leadErrors, setLeadErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -136,21 +150,42 @@ export function PublicLanding({
     if (prefillEmail) {
       onToast("Email prefilled in the business enlistment form.");
     }
+    setLeadErrors({});
     setSubmitted(false);
     navigatePage("contact");
   }
 
   async function submitLead(e: React.FormEvent) {
     e.preventDefault();
+    const validation = validateEnlist(lead);
+    if (Object.keys(validation).length > 0) {
+      setLeadErrors(validation);
+      onToast("Please correct the highlighted fields before enlisting.");
+      return;
+    }
+
     setSubmitting(true);
+    setLeadErrors({});
     try {
       await api("/api/contact", {
         method: "POST",
         body: JSON.stringify(lead)
       });
+      saveEnlistDraft({
+        fullName: lead.name,
+        businessName: lead.businessName,
+        email: lead.email,
+        phone: lead.phone,
+        businessType: lead.businessType as BusinessType,
+        stage: lead.stage as BusinessStage,
+        planTier: lead.planTier as PlanTier
+      });
       setSubmitted(true);
       onToast("Business enlistment request received. Our onboarding team will follow up shortly.");
     } catch (err: any) {
+      if (err instanceof ApiError) {
+        setLeadErrors(fieldErrorsFromApi(err));
+      }
       onToast(err.message || "Could not submit your request.");
     } finally {
       setSubmitting(false);
@@ -502,67 +537,135 @@ export function PublicLanding({
                         Our team will follow up at <strong className="text-[#141213]">{lead.email}</strong> regarding the <strong className="text-[#141213]">{lead.planTier}</strong> scope.
                       </p>
                       <div className="mt-5 flex flex-wrap gap-3">
-                        <button type="button" onClick={onTrySandbox} className="nc-neu-accent nc-text-sm min-h-11 rounded-xl px-4 font-semibold text-[#141213]">
+                        <button type="button" onClick={onGoSignUp} className="nc-neu-accent nc-text-sm min-h-11 rounded-xl px-4 font-semibold text-[#141213]">
+                          Create free account
+                        </button>
+                        <button type="button" onClick={onTrySandbox} className="nc-neu-btn nc-text-sm min-h-11 rounded-xl px-4 font-medium text-[#141213]">
                           Start free trial
                         </button>
                         <button type="button" onClick={() => setSubmitted(false)} className="nc-neu-btn nc-text-sm min-h-11 rounded-xl px-4 font-medium text-[#141213]">
                           Submit another request
                         </button>
                       </div>
+                      <p className="nc-text-xs mt-3 text-[#6E6966]">
+                        Creating an account reuses the details you just submitted.
+                      </p>
                     </div>
                   ) : (
-                    <form onSubmit={submitLead} className="nc-neu-card nc-card-pad space-y-4 rounded-2xl">
+                    <form onSubmit={submitLead} noValidate className="nc-neu-card nc-card-pad space-y-4 rounded-2xl">
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <label htmlFor="c-name" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Full name *</label>
+                          <label htmlFor="c-name" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Your name *</label>
                           <input
                             id="c-name"
                             required
+                            minLength={2}
                             value={lead.name}
-                            onChange={(e) => setLead({ ...lead, name: e.target.value })}
-                            placeholder="Tariqul Islam"
-                            className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5"
+                            onChange={(e) => {
+                              setLead({ ...lead, name: e.target.value });
+                              if (leadErrors.name) setLeadErrors((prev) => ({ ...prev, name: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.name)}
+                            placeholder="Full name"
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.name ? "border-[#B42318]" : ""}`}
                           />
+                          {leadErrors.name ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.name}</p> : null}
                         </div>
                         <div>
-                          <label htmlFor="c-email" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Work email *</label>
-                          <input
-                            id="c-email"
-                            type="email"
-                            required
-                            value={lead.email}
-                            onChange={(e) => setLead({ ...lead, email: e.target.value })}
-                            placeholder="founder@company.com"
-                            className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <div>
-                          <label htmlFor="c-phone" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Phone / WhatsApp *</label>
-                          <input
-                            id="c-phone"
-                            required
-                            value={lead.phone}
-                            onChange={(e) => setLead({ ...lead, phone: e.target.value })}
-                            placeholder="+880 17XX XXXXXX"
-                            className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="c-biz" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Organization *</label>
+                          <label htmlFor="c-biz" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Business name *</label>
                           <input
                             id="c-biz"
                             required
                             minLength={2}
                             value={lead.businessName}
-                            onChange={(e) => setLead({ ...lead, businessName: e.target.value })}
-                            placeholder="Company name"
-                            className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5"
+                            onChange={(e) => {
+                              setLead({ ...lead, businessName: e.target.value });
+                              if (leadErrors.businessName) setLeadErrors((prev) => ({ ...prev, businessName: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.businessName)}
+                            placeholder="Business or trading name"
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.businessName ? "border-[#B42318]" : ""}`}
                           />
+                          {leadErrors.businessName ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.businessName}</p> : null}
                         </div>
-                        <div className="sm:col-span-2 lg:col-span-1">
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="c-email" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Email address *</label>
+                          <input
+                            id="c-email"
+                            type="email"
+                            required
+                            value={lead.email}
+                            onChange={(e) => {
+                              setLead({ ...lead, email: e.target.value });
+                              if (leadErrors.email) setLeadErrors((prev) => ({ ...prev, email: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.email)}
+                            placeholder="you@business.com"
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.email ? "border-[#B42318]" : ""}`}
+                          />
+                          {leadErrors.email ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.email}</p> : null}
+                        </div>
+                        <div>
+                          <label htmlFor="c-phone" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Phone number *</label>
+                          <input
+                            id="c-phone"
+                            required
+                            value={lead.phone}
+                            onChange={(e) => {
+                              setLead({ ...lead, phone: e.target.value });
+                              if (leadErrors.phone) setLeadErrors((prev) => ({ ...prev, phone: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.phone)}
+                            placeholder="+880 17XX XXXXXX"
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.phone ? "border-[#B42318]" : ""}`}
+                          />
+                          {leadErrors.phone ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.phone}</p> : null}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                          <label htmlFor="c-biztype" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Business type *</label>
+                          <select
+                            id="c-biztype"
+                            required
+                            value={lead.businessType}
+                            onChange={(e) => {
+                              setLead({ ...lead, businessType: e.target.value });
+                              if (leadErrors.businessType) setLeadErrors((prev) => ({ ...prev, businessType: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.businessType)}
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 ${leadErrors.businessType ? "border-[#B42318]" : ""}`}
+                          >
+                            <option value="">Choose business type</option>
+                            {BUSINESS_TYPES.map((type) => (
+                              <option key={type} value={type}>{type}</option>
+                            ))}
+                          </select>
+                          {leadErrors.businessType ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.businessType}</p> : null}
+                        </div>
+                        <div>
+                          <label htmlFor="c-stage" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Current business stage</label>
+                          <select
+                            id="c-stage"
+                            value={lead.stage}
+                            onChange={(e) => {
+                              setLead({ ...lead, stage: e.target.value });
+                              if (leadErrors.stage) setLeadErrors((prev) => ({ ...prev, stage: "" }));
+                            }}
+                            aria-invalid={Boolean(leadErrors.stage)}
+                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 ${leadErrors.stage ? "border-[#B42318]" : ""}`}
+                          >
+                            {BUSINESS_STAGES.map((stage) => (
+                              <option key={stage} value={stage}>{stage}</option>
+                            ))}
+                          </select>
+                          {leadErrors.stage ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.stage}</p> : null}
+                        </div>
+                        <div>
                           <label htmlFor="c-tier" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Primary interest</label>
                           <select
                             id="c-tier"
@@ -580,17 +683,22 @@ export function PublicLanding({
 
                       <div>
                         <label htmlFor="c-notes" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">
-                          Brief notes
+                          Brief notes *
                         </label>
                         <textarea
                           id="c-notes"
                           rows={3}
                           required
                           value={lead.notes}
-                          onChange={(e) => setLead({ ...lead, notes: e.target.value })}
+                          onChange={(e) => {
+                            setLead({ ...lead, notes: e.target.value });
+                            if (leadErrors.notes) setLeadErrors((prev) => ({ ...prev, notes: "" }));
+                          }}
+                          aria-invalid={Boolean(leadErrors.notes)}
                           placeholder="Share your sales channels, team goals, or custom software requirements..."
-                          className="nc-neu-input nc-body w-full rounded-xl p-3.5"
+                          className={`nc-neu-input nc-body w-full rounded-xl p-3.5 ${leadErrors.notes ? "border-[#B42318]" : ""}`}
                         />
+                        {leadErrors.notes ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.notes}</p> : null}
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

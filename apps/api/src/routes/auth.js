@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  BUSINESS_STAGES,
+  BUSINESS_TYPES,
+  DEFAULT_BUSINESS_STAGE,
+  DEFAULT_BUSINESS_TYPE
+} from "../shared/business.js";
 import { seedTenantWorkspace, withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, signToken, uid, verifyPassword } from "../utils/security.js";
@@ -9,8 +15,8 @@ const registerSchema = z.object({
   email: z.string().trim().email().max(180),
   password: z.string().min(6).max(128),
   businessName: z.string().trim().min(2).max(140),
-  businessType: z.string().trim().min(2).max(80),
-  stage: z.string().trim().min(2).max(80).default("Already selling")
+  businessType: z.enum(BUSINESS_TYPES).default(DEFAULT_BUSINESS_TYPE),
+  stage: z.enum(BUSINESS_STAGES).default(DEFAULT_BUSINESS_STAGE)
 });
 
 const loginSchema = z.object({
@@ -75,7 +81,7 @@ export function registerAuthRoutes(app, db) {
         action: "auth.registered",
         entityType: "user",
         entityId: userId,
-        after: { email: email.toLowerCase(), businessName }
+        after: { email: email.toLowerCase(), businessName, businessType, stage }
       });
 
     });
@@ -84,7 +90,7 @@ export function registerAuthRoutes(app, db) {
     setSessionCookie(reply, token);
     return reply.code(201).send({
       token,
-      user: { userId, email: email.toLowerCase(), fullName, phone, role: "Owner", tenantId, slug, businessName, businessType }
+      user: { userId, email: email.toLowerCase(), fullName, phone, role: "Owner", tenantId, slug, businessName, businessType, stage }
     });
   });
 
@@ -104,7 +110,7 @@ export function registerAuthRoutes(app, db) {
         Customer: "customer@dhakathread.com"
       };
       row = (await db.prepare(`
-        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
+        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type, t.stage
         FROM users u
         JOIN memberships m ON m.user_id = u.id
         JOIN tenants t ON t.id = m.tenant_id
@@ -115,7 +121,7 @@ export function registerAuthRoutes(app, db) {
         return reply.code(400).send({ error: "Email and password are required." });
       }
       row = (await db.prepare(`
-        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type
+        SELECT u.*, m.tenant_id, m.role, t.slug, t.business_name, t.business_type, t.stage
         FROM users u
         JOIN memberships m ON m.user_id = u.id
         JOIN tenants t ON t.id = m.tenant_id
@@ -155,7 +161,8 @@ export function registerAuthRoutes(app, db) {
         tenantId: row.tenant_id,
         slug: row.slug,
         businessName: row.business_name,
-        businessType: row.business_type
+        businessType: row.business_type,
+        stage: row.stage
       }
     });
   });
@@ -202,6 +209,7 @@ export function registerAuthRoutes(app, db) {
         slug,
         businessName: "Dhaka Craft Sandbox",
         businessType: "Retail / E-commerce",
+        stage: "Already selling",
         isSandbox: true
       }
     });

@@ -27,7 +27,7 @@ export function attachAuth(app, db) {
 
     const membership = (await db.prepare(`
       SELECT m.role, m.department_id, u.id AS user_id, u.email, u.full_name, u.phone,
-             t.id AS tenant_id, t.slug, t.business_name, t.business_type, t.default_currency,
+             t.id AS tenant_id, t.slug, t.business_name, t.business_type, t.stage, t.default_currency,
              t.plan_tier, t.store_status, t.is_sandbox, t.expires_at
       FROM memberships m
       JOIN users u ON u.id = m.user_id
@@ -45,6 +45,7 @@ export function attachAuth(app, db) {
       slug: membership.slug,
       businessName: membership.business_name,
       businessType: membership.business_type,
+      stage: membership.stage,
       defaultCurrency: membership.default_currency,
       planTier: membership.plan_tier,
       storeStatus: membership.store_status,

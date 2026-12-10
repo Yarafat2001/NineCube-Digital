@@ -11,6 +11,7 @@ export interface AuthUser {
   slug: string;
   businessName: string;
   businessType: string;
+  stage?: string;
   defaultCurrency?: CurrencyCode;
   storeStatus?: string;
   isSandbox?: boolean;
@@ -178,6 +179,18 @@ function setStoredToken(token: string | null): void {
   }
 }
 
+export class ApiError extends Error {
+  status: number;
+  issues?: unknown;
+
+  constructor(message: string, status: number, issues?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.issues = issues;
+  }
+}
+
 async function rawFetchJson<T = any>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
   const res = await fetch(path, {
@@ -205,7 +218,7 @@ async function rawFetchJson<T = any>(path: string, init?: RequestInit): Promise<
     if (res.status === 401 && path === "/api/auth/me") {
       setStoredToken(null);
     }
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    throw new ApiError(data?.error || `Request failed (${res.status})`, res.status, data?.issues);
   }
   return data as T;
 }

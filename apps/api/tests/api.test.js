@@ -54,12 +54,53 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
       email: "karim@exportbrand.bd",
       phone: "+880 1711 223344",
       businessName: "Export Brand Ltd",
+      businessType: "Wholesale / Distribution",
+      stage: "Growing an existing business",
       planTier: "Professional",
       notes: "Need WooCommerce sync and BDT/USD multi-currency CMP."
     }
   });
   assert.equal(contactRes.statusCode, 201);
   assert.equal(contactRes.json().ok, true);
+  const storedLead = await db
+    .prepare("SELECT * FROM service_requests WHERE requester_email = ?")
+    .get("karim@exportbrand.bd");
+  assert.equal(storedLead.business_type, "Wholesale / Distribution");
+  assert.equal(storedLead.stage, "Growing an existing business");
+
+  // 2b. Registration uses the same business metadata contract
+  const registerRes = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    payload: {
+      fullName: "Nadia Rahman",
+      phone: "+880 1711 223344",
+      email: "nadia@loomledger.test",
+      password: "NineCube2026!",
+      businessName: "Loom & Ledger",
+      businessType: "Fashion / Lifestyle",
+      stage: "Growing an existing business"
+    }
+  });
+  assert.equal(registerRes.statusCode, 201);
+  assert.equal(registerRes.json().user.businessType, "Fashion / Lifestyle");
+  assert.equal(registerRes.json().user.stage, "Growing an existing business");
+
+  const badRegister = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    payload: {
+      fullName: "Bad Metadata",
+      phone: "+880 1711 223344",
+      email: "bad-meta@loomledger.test",
+      password: "NineCube2026!",
+      businessName: "Bad Metadata Co",
+      businessType: "Not A Business Type",
+      stage: "Already selling"
+    }
+  });
+  assert.equal(badRegister.statusCode, 400);
+  assert.ok(badRegister.json().issues.fieldErrors.businessType);
 
   // 3. 5-Role RBAC Verification (Owner vs Staff vs Inventory vs Customer vs Guest)
   // Guest blocked from internal routes

@@ -3,6 +3,13 @@ import { withTransaction, writeAuditLog } from "../db/database.js";
 import { formatMoney } from "../middleware/auth.js";
 import { CURRENCIES } from "../shared/catalog.js";
 import { buildPublicGuideReply } from "../shared/guide.js";
+import {
+  BUSINESS_STAGES,
+  BUSINESS_TYPES,
+  DEFAULT_BUSINESS_STAGE,
+  DEFAULT_BUSINESS_TYPE,
+  PLAN_TIERS
+} from "../shared/business.js";
 import { escHtml, uid } from "../utils/security.js";
 import { emitOutboxEvent } from "../events/eventBus.js";
 
@@ -11,7 +18,9 @@ const contactSchema = z.object({
   email: z.string().trim().email().max(180),
   phone: z.string().trim().min(5).max(32),
   businessName: z.string().trim().min(2).max(140),
-  planTier: z.enum(["Starter", "Growth", "Professional", "Enterprise"]).default("Growth"),
+  businessType: z.enum(BUSINESS_TYPES).default(DEFAULT_BUSINESS_TYPE),
+  stage: z.enum(BUSINESS_STAGES).default(DEFAULT_BUSINESS_STAGE),
+  planTier: z.enum(PLAN_TIERS).default("Growth"),
   notes: z.string().trim().min(4).max(1500)
 });
 
@@ -57,15 +66,15 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
     if (!parsed.success) {
       return reply.code(400).send({ error: "Please check your contact form fields.", issues: parsed.error.flatten() });
     }
-    const { name, email, phone, businessName, planTier, notes } = parsed.data;
+    const { name, email, phone, businessName, businessType, stage, planTier, notes } = parsed.data;
     const reqId = uid("req");
     const now = new Date().toISOString();
 
     await withTransaction(db, async (tx) => {
       await tx.prepare(`
-        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
-        VALUES (?, 'ten_dhaka_thread', ?, ?, ?, ?, ?, ?, 'Walkthrough', ?, 'Walkthrough Scheduled', ?)
-      `).run(reqId, name, email, phone, businessName, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now);
+        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, business_type, stage, service_id, service_name, preferred_channel, notes, status, created_at)
+        VALUES (?, 'ten_dhaka_thread', ?, ?, ?, ?, ?, ?, ?, ?, 'Walkthrough', ?, 'Walkthrough Scheduled', ?)
+      `).run(reqId, name, email, phone, businessName, businessType, stage, `plan_${planTier.toLowerCase()}`, `${planTier} Plan Walkthrough`, notes, now);
 
       await writeAuditLog(tx, {
         tenantId: "ten_dhaka_thread",
@@ -74,7 +83,7 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
         action: "lead.walkthrough_requested",
         entityType: "service_request",
         entityId: reqId,
-        after: { businessName, planTier }
+        after: { businessName, businessType, stage, planTier }
       });
 
       await emitOutboxEvent(tx, {
@@ -83,7 +92,7 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
         aggregateType: "service_request",
         aggregateId: reqId,
         idempotencyKey: `lead:${reqId}`,
-        payload: { businessName, planTier, requesterEmail: email }
+        payload: { businessName, businessType, stage, planTier, requesterEmail: email }
       });
     });
     eventBus?.scheduleDrain();

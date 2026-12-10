@@ -231,6 +231,8 @@ export function createDatabase(dbPath = ":memory:") {
       requester_email TEXT NOT NULL,
       requester_phone TEXT DEFAULT '',
       business_name TEXT DEFAULT '',
+      business_type TEXT NOT NULL DEFAULT 'Retail / E-commerce',
+      stage TEXT NOT NULL DEFAULT 'Already selling',
       service_id TEXT NOT NULL,
       service_name TEXT NOT NULL,
       preferred_channel TEXT NOT NULL DEFAULT 'WhatsApp',
@@ -370,7 +372,22 @@ export function createDatabase(dbPath = ":memory:") {
     CREATE INDEX IF NOT EXISTS idx_event_deliveries_tenant_created ON event_deliveries (tenant_id, created_at DESC);
   `);
 
+  ensureSqliteColumn(
+    db,
+    "service_requests",
+    "business_type",
+    "TEXT NOT NULL DEFAULT 'Retail / E-commerce'"
+  );
+  ensureSqliteColumn(db, "service_requests", "stage", "TEXT NOT NULL DEFAULT 'Already selling'");
+
   return db;
+}
+
+function ensureSqliteColumn(db, table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((row) => row.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 export async function withTransaction(db, callback) {

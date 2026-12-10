@@ -923,9 +923,23 @@ export function registerOpsRoutes(app, db, eventBus = null) {
     const now = new Date().toISOString();
     await withTransaction(db, async (tx) => {
       await tx.prepare(`
-        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, service_id, service_name, preferred_channel, notes, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
-      `).run(id, req.auth.tenantId, req.auth.fullName, req.auth.email, req.auth.phone, req.auth.businessName, serviceId, serviceName, preferredChannel, String(notes).trim(), now);
+        INSERT INTO service_requests (id, tenant_id, requester_name, requester_email, requester_phone, business_name, business_type, stage, service_id, service_name, preferred_channel, notes, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Submitted', ?)
+      `).run(
+        id,
+        req.auth.tenantId,
+        req.auth.fullName,
+        req.auth.email,
+        req.auth.phone,
+        req.auth.businessName,
+        req.auth.businessType || "Retail / E-commerce",
+        req.auth.stage || "Already selling",
+        serviceId,
+        serviceName,
+        preferredChannel,
+        String(notes).trim(),
+        now
+      );
       await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
