@@ -211,7 +211,7 @@ export function PublicLanding({
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
                   <div className="flex flex-col justify-center lg:col-span-6">
                     <p className="text-sm font-medium tracking-tight text-[#9A5200]">
-                      For growing regional &amp; cross-border businesses
+                      Built for growing regional & cross-border businesses
                     </p>
                     <h1 className="font-display nc-h1 mt-3 text-[#141213]">
                       One organized system for sales, stock, teams, and profit.
