@@ -334,7 +334,7 @@ export function PublicSolutionsRoute({
             {/* Left Selector List — capped to a captureable pane on desktop */}
             <div className="lg:col-span-5" role="tablist" aria-orientation="vertical">
               <div className="relative">
-                <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 xl:max-h-[26rem]">
+                <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:pr-1.5 xl:max-h-[26rem]">
                   {filteredItems.map((item) => {
                   const isSelected = item.id === activeItem?.id;
                   return (
