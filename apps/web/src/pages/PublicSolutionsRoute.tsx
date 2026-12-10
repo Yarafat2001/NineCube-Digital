@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, Eye } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Eye } from "lucide-react";
 import { CatalogModule } from "../lib/solutionsCatalog";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { ModuleServicePreviewModal } from "../components/CatalogModals";
+import { SectionHeader } from "../components/SectionHeader";
 
 const SOLUTION_VISUAL_MAP: Record<
   string,
@@ -251,60 +252,55 @@ export function PublicSolutionsRoute({
 
   return (
     <>
-      <section id="solutions" className="border-t border-[#CFC9BE] bg-[#F7F5F0] py-12 lg:py-16">
+      <section id="solutions" className="border-t border-[#CFC9BE] bg-[#F7F5F0] py-12 lg:py-12">
         <div className="nc-container nc-gutter">
-          {/* Clean Editorial Page Header — No Dashboard Counts or Currency Toggles */}
-          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-[58ch]">
-              <p className="nc-eyebrow text-[#9E5700]">NineCube Solutions</p>
-              <h1 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">
-                Practical software and hands-on setup for growing businesses.
-              </h1>
-              <p className="nc-lead mt-2.5 text-[#504C4A]">
-                Pick a solution area to see how it simplifies daily selling, warehouse stock, team work, and owner visibility.
-              </p>
-            </div>
-
-            {/* Simple 2-Mode Segmented Switcher */}
-            <div
-              className="nc-neu-inset inline-flex shrink-0 rounded-xl p-1"
-              role="tablist"
-              aria-label="Solution focus"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catalogTab === "saas"}
-                onClick={() => {
-                  setCatalogTab("saas");
-                  setCatFilter("all");
-                }}
-                className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
-                  catalogTab === "saas"
-                    ? "bg-white text-[#141213] shadow-sm"
-                    : "text-[#554F4C] hover:text-[#141213]"
-                }`}
+          {/* Standard one-line editorial header (shared with the home page) */}
+          <SectionHeader
+            as="h1"
+            eyebrow="NineCube Solutions"
+            title="Practical software for growing businesses."
+            lead="Pick a solution area to see how it simplifies daily selling, warehouse stock, team work, and owner visibility."
+            actions={
+              <div
+                className="nc-neu-inset inline-flex shrink-0 rounded-xl p-1"
+                role="tablist"
+                aria-label="Solution focus"
               >
-                Business Software
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={catalogTab === "custom"}
-                onClick={() => {
-                  setCatalogTab("custom");
-                  setCatFilter("all");
-                }}
-                className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
-                  catalogTab === "custom"
-                    ? "bg-white text-[#141213] shadow-sm"
-                    : "text-[#554F4C] hover:text-[#141213]"
-                }`}
-              >
-                Hands-On Enablement
-              </button>
-            </div>
-          </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={catalogTab === "saas"}
+                  onClick={() => {
+                    setCatalogTab("saas");
+                    setCatFilter("all");
+                  }}
+                  className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
+                    catalogTab === "saas"
+                      ? "bg-white text-[#141213] shadow-sm"
+                      : "text-[#554F4C] hover:text-[#141213]"
+                  }`}
+                >
+                  Business Software
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={catalogTab === "custom"}
+                  onClick={() => {
+                    setCatalogTab("custom");
+                    setCatFilter("all");
+                  }}
+                  className={`min-h-10 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-all sm:text-sm ${
+                    catalogTab === "custom"
+                      ? "bg-white text-[#141213] shadow-sm"
+                      : "text-[#554F4C] hover:text-[#141213]"
+                  }`}
+                >
+                  Hands-On Enablement
+                </button>
+              </div>
+            }
+          />
 
           {/* Clean Underline Filter Bar */}
           <div
@@ -335,10 +331,11 @@ export function PublicSolutionsRoute({
 
           {/* Clean Two-Column Website Explorer — Zero Pricing, Zero Scroll-Box Chrome */}
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start xl:gap-10">
-            {/* Left Selector List */}
+            {/* Left Selector List — capped to a captureable pane on desktop */}
             <div className="lg:col-span-5" role="tablist" aria-orientation="vertical">
-              <div className="divide-y divide-[#E4DFD6]">
-                {filteredItems.map((item) => {
+              <div className="relative">
+                <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:overscroll-contain lg:pr-1.5 xl:max-h-[26rem]">
+                  {filteredItems.map((item) => {
                   const isSelected = item.id === activeItem?.id;
                   return (
                     <div
@@ -387,14 +384,21 @@ export function PublicSolutionsRoute({
                     </div>
                   );
                 })}
+                </div>
+                {filteredItems.length > 6 ? (
+                  <div className="mt-2 hidden items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A837D] lg:flex">
+                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    <span>Scroll list</span>
+                  </div>
+                ) : null}
               </div>
             </div>
 
             {/* Right Story Stage */}
             <div className="lg:col-span-7">
               {activeItem && activeVisual && (
-                <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm">
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1C1819]">
+                <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm xl:flex xl:items-stretch">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1C1819] xl:aspect-auto xl:h-auto xl:min-h-[23rem] xl:w-[44%] xl:shrink-0 xl:self-stretch">
                     {!failedImgs[activeVisual.image] ? (
                       <img
                         key={activeVisual.image + activeItem.id}
@@ -425,7 +429,7 @@ export function PublicSolutionsRoute({
                     </div>
                   </div>
 
-                  <div className="p-6 sm:p-8">
+                  <div className="p-6 sm:p-8 xl:flex xl:w-[56%] xl:flex-col xl:p-6">
                     <p className="text-sm leading-relaxed text-[#504C4A] sm:text-[15px]">
                       {activeItem.desc}
                     </p>
@@ -448,7 +452,7 @@ export function PublicSolutionsRoute({
                       </ul>
                     )}
 
-                    <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#ECE7DF] pt-6">
+                    <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#ECE7DF] pt-6 xl:mt-auto xl:pt-5">
                       <button
                         type="button"
                         onClick={() => setPreviewItem(activeItem)}
@@ -499,25 +503,21 @@ export function PublicSolutionsRoute({
       {/* Industry Solutions & Custom Builds — Clean Visual Cards, Zero Text Walls */}
       <section id="custom-solutions" className="border-t border-[#CFC9BE] bg-[#ECE8E0] py-14 lg:py-20">
         <div className="nc-container nc-gutter">
-          <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-            <div className="max-w-[54ch]">
-              <p className="nc-eyebrow text-[#9E5700]">Industry Blueprints &amp; Custom Builds</p>
-              <h2 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">
-                Tailored around how your sector works.
-              </h2>
-              <p className="nc-body mt-2 text-[#504C4A]">
-                When off-the-shelf setups need custom approval flows, branch rules, or buyer portals, we configure NineCube to match.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onEnlist("Enterprise", "Requesting a tailored workflow walkthrough.")}
-              className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-[#141213]"
-            >
-              <span>Request a custom walkthrough</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          <SectionHeader
+            eyebrow="Industry Blueprints & Custom Builds"
+            title="Built around how your sector works."
+            lead="When off-the-shelf setups need custom approval flows, branch rules, or buyer portals, we configure NineCube to match."
+            actions={
+              <button
+                type="button"
+                onClick={() => onEnlist("Enterprise", "Requesting a tailored workflow walkthrough.")}
+                className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-5 text-sm font-semibold text-[#141213]"
+              >
+                <span>Request a custom walkthrough</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            }
+          />
 
           {/* 3 Clean Visual Industry Cards */}
           <div className="mt-9 grid grid-cols-1 gap-6 md:grid-cols-3">

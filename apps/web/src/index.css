@@ -311,6 +311,81 @@
   padding-block: var(--nc-section-y);
 }
 
+/* ===== Shared editorial section header (home + solutions) ===== */
+.nc-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.nc-section-head-copy {
+  min-width: 0;
+}
+
+.nc-section-head-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--nc-accent-ink);
+  font-size: var(--nc-text-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.nc-section-head-eyebrow::before {
+  content: "";
+  width: 1.35rem;
+  height: 2px;
+  flex: none;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.nc-section-head-title {
+  margin-top: 0.45rem;
+  color: var(--nc-text-primary);
+  font-size: clamp(1.55rem, 1.16rem + 1.22vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.nc-section-head-lead {
+  margin-top: 0.6rem;
+  max-width: 62ch;
+  color: var(--nc-text-secondary);
+  font-size: var(--nc-text-lead);
+  line-height: 1.6;
+}
+
+@media (min-width: 1280px) {
+  .nc-section-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.75rem;
+  }
+
+  .nc-section-head-copy {
+    flex: 1 1 auto;
+  }
+
+  .nc-section-head-actions {
+    flex: 0 0 auto;
+    padding-bottom: 0.15rem;
+  }
+
+  /* Desktop headings are single-line and fully visible; copy is kept short
+     enough to fit even at 1280px while still wrapping gracefully below that. */
+  .nc-section-head-title {
+    white-space: nowrap;
+  }
+}
+
 /* ===== Corporate Soft Neumorphism Surface System ===== */
 
 /* Translucent elevated bar / sidebar / modal surface */

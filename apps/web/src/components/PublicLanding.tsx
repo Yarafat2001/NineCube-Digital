@@ -622,6 +622,8 @@ export function PublicLanding({
         onGoLogin={onGoLogin}
         onGoSignUp={onGoSignUp}
         onTrySandbox={onTrySandbox}
+        currency={currency}
+        setCurrency={setCurrency}
       />
 
       <PolicyBriefModal

@@ -13,6 +13,7 @@ import {
 import { CatalogModule } from "../lib/solutionsCatalog";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { ModuleServicePreviewModal } from "./CatalogModals";
+import { SectionHeader } from "./SectionHeader";
 
 export interface SolutionShowcaseProfile {
   id: string;
@@ -230,29 +231,24 @@ export function ModernSolutionsShowcase({
       className="border-t border-[#D5D0C6] bg-[#F7F5F0] py-14 lg:py-20"
     >
       <div className="nc-container nc-gutter">
-        {/* Clean Editorial Header — Zero Dashboard Clutter */}
-        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-          <div className="max-w-[58ch]">
-            <p className="nc-eyebrow text-[#9E5700]">Solutions</p>
-            <h2 className="font-display nc-h2 mt-2 text-[#141213] [text-wrap:balance]">
-              How NineCube solves everyday business bottlenecks.
-            </h2>
-            <p className="nc-lead mt-2 text-[#504F4C]">
-              Select a challenge below to see how our tools and specialists keep sales, stock, teams, and cash flow connected.
-            </p>
-          </div>
-
-          {onNavigateSolutions && (
-            <button
-              type="button"
-              onClick={onNavigateSolutions}
-              className="nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-[#9A5200] hover:text-[#141213]"
-            >
-              <span>Explore full solutions guide</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        {/* Standard one-line editorial header (shared with the solutions route) */}
+        <SectionHeader
+          eyebrow="Solutions"
+          title="One system for everyday business bottlenecks."
+          lead="Select a challenge below to see how our tools and specialists keep sales, stock, teams, and cash flow connected."
+          actions={
+            onNavigateSolutions ? (
+              <button
+                type="button"
+                onClick={onNavigateSolutions}
+                className="nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-[#9A5200] hover:text-[#141213]"
+              >
+                <span>Explore full solutions guide</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : null
+          }
+        />
 
         {/* Clean Underline / Segmented Category Switcher */}
         <div
@@ -359,8 +355,8 @@ export function ModernSolutionsShowcase({
           {/* Right: Spacious Editorial Story Card — South Asian Corporate Imagery */}
           <div className="lg:col-span-7">
             {activeProfile && (
-              <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm">
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D191A]">
+              <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm xl:flex xl:items-stretch">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D191A] xl:aspect-auto xl:h-auto xl:min-h-[23rem] xl:w-[44%] xl:shrink-0 xl:self-stretch">
                   {!failedImgs[activeProfile.image] ? (
                     <img
                       key={activeProfile.image}
@@ -391,7 +387,7 @@ export function ModernSolutionsShowcase({
                   </div>
                 </div>
 
-                <div className="p-6 sm:p-8">
+                <div className="p-6 sm:p-8 xl:flex xl:w-[56%] xl:flex-col xl:p-6">
                   <p className="text-sm leading-relaxed text-[#504C4A] sm:text-[15px]">
                     {activeProfile.problemSolved}
                   </p>
@@ -408,7 +404,7 @@ export function ModernSolutionsShowcase({
                     ))}
                   </ul>
 
-                  <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#ECE7DF] pt-6">
+                  <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#ECE7DF] pt-6 xl:mt-auto xl:pt-5">
                     <button
                       type="button"
                       onClick={() => {
