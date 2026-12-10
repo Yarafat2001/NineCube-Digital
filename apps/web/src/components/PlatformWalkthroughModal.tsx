@@ -8,66 +8,41 @@ import {
   VolumeX,
   X
 } from "lucide-react";
+import { DYNAMIC_WORKFLOW_SCENES, DynamicWorkflowVisual } from "./DynamicWorkflowVisual";
 
-interface WalkthroughLayer {
-  id: "l1" | "l2" | "l3" | "l4";
-  label: string;
-  title: string;
-  caption: string;
-  narration: string;
-  videoSrc: string;
-  posterSrc: string;
-}
-
-const LAYER_DURATION_MS = 12000;
-const TOTAL_DURATION_SEC = 48;
-
-const WALKTHROUGH_LAYERS: WalkthroughLayer[] = [
+const CHAPTER_DETAILS = [
   {
-    id: "l1",
-    label: "Sales & service",
-    title: "Every order in one place",
-    caption:
-      "Showroom sales, online orders, and the sales team work from one list — with stock reserved at checkout.",
+    id: "studio",
+    title: "Every showroom and online order in one list",
+    skillFocus: "Skill & Knowledge: Keeping store shelves and online checkout in one stock count.",
     narration:
-      "The day starts with one order list. Showroom sales and online orders sit together, and the sales team sees the same stock reserved the moment a customer checks out.",
-    videoSrc: "/demos/layer-01-storefront-teams.mp4",
-    posterSrc: "/demos/layer-01-poster.png"
+      "Built for growing regional and cross-border businesses. Showroom sales and online orders stay connected so stock updates automatically the moment a customer buys."
   },
   {
-    id: "l2",
-    label: "Stock & billing",
-    title: "One stock count that stays true",
-    caption:
-      "Restocks, returns, and invoices update the same shelf count your showroom and online team see.",
+    id: "fulfillment",
+    title: "One stock count from shelf to courier delivery",
+    skillFocus: "Skill & Knowledge: Fast parcel packing, low-stock alerts, and return checks.",
     narration:
-      "When stock arrives or a parcel comes back, the shelf count updates once. Invoices and payment links stay tied to the same order, so nobody works from an old number.",
-    videoSrc: "/demos/layer-02-inventory-billing.mp4",
-    posterSrc: "/demos/layer-02-poster.png"
+      "When stock arrives or a courier delivers a parcel, the exact same shelf count updates across your whole team with zero manual re-typing."
   },
   {
-    id: "l3",
-    label: "Connected channels",
-    title: "Your shop, payments, and courier in sync",
-    caption:
-      "Keep your website, payment apps, and courier connected without re-typing a single order.",
+    id: "trade",
+    title: "Your mills, wholesale dealers, and export buyers synced",
+    skillFocus: "Skill & Knowledge: Connecting regional distribution and overseas trade in BDT & USD.",
     narration:
-      "Your existing website, payment apps, and courier stay connected. New orders arrive once, payments match automatically, and the warehouse prints the parcel without double entry.",
-    videoSrc: "/demos/layer-03-channel-connectors.mp4",
-    posterSrc: "/demos/layer-03-poster.png"
+      "Connect your factories, wholesale dealers, and cross-border buyers so quotes, orders, and shipments flow cleanly."
   },
   {
-    id: "l4",
-    label: "Owner profit",
-    title: "What the business really earned",
-    caption:
-      "Owner-only revenue, expenses, and net margin in BDT and USD — one clear view at the end of the day.",
+    id: "executive",
+    title: "See what the business really earned every day",
+    skillFocus: "Skill & Knowledge: Reading daily net profit and matching courier cash settlements.",
     narration:
-      "At the end of the day, the owner sees revenue, expenses, and net margin in BDT and USD. It is one clear view of what the business really earned.",
-    videoSrc: "/demos/layer-04-executive-dashboard.mp4",
-    posterSrc: "/demos/layer-04-poster.png"
+      "At the end of the day, the business owner sees sales, expenses, and clear net profit in BDT and USD."
   }
 ];
+
+const LAYER_DURATION_MS = 9000;
+const TOTAL_DURATION_SEC = 36;
 
 export function PlatformWalkthroughModal({
   open,
@@ -84,14 +59,14 @@ export function PlatformWalkthroughModal({
   const [playing, setPlaying] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const lastSpokenLayerRef = useRef<string>("");
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const totalMs = LAYER_DURATION_MS * WALKTHROUGH_LAYERS.length;
+  const totalMs = LAYER_DURATION_MS * DYNAMIC_WORKFLOW_SCENES.length;
   const activeIdx = Math.min(
-    WALKTHROUGH_LAYERS.length - 1,
+    DYNAMIC_WORKFLOW_SCENES.length - 1,
     Math.floor(elapsedMs / LAYER_DURATION_MS)
   );
-  const layer = WALKTHROUGH_LAYERS[activeIdx];
+  const scene = DYNAMIC_WORKFLOW_SCENES[activeIdx];
+  const chapter = CHAPTER_DETAILS[activeIdx];
   const layerProgress = ((elapsedMs % LAYER_DURATION_MS) / LAYER_DURATION_MS) * 100;
   const elapsedSec = Math.min(TOTAL_DURATION_SEC, Math.floor(elapsedMs / 1000));
 
@@ -127,30 +102,19 @@ export function PlatformWalkthroughModal({
   }, [open, playing, totalMs]);
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!open || !v) return;
-    if (playing) {
-      const p = v.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } else {
-      v.pause();
-    }
-  }, [open, playing, layer.id]);
-
-  useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     if (!open || !voiceEnabled || !playing) {
       window.speechSynthesis.cancel();
       if (!voiceEnabled) lastSpokenLayerRef.current = "";
       return;
     }
-    if (lastSpokenLayerRef.current === layer.id) return;
-    lastSpokenLayerRef.current = layer.id;
+    if (lastSpokenLayerRef.current === scene.id) return;
+    lastSpokenLayerRef.current = scene.id;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(layer.narration);
-    utter.rate = 1.04;
+    const utter = new SpeechSynthesisUtterance(chapter.narration);
+    utter.rate = 1.02;
     window.speechSynthesis.speak(utter);
-  }, [open, voiceEnabled, playing, layer.id, layer.narration]);
+  }, [open, voiceEnabled, playing, scene.id, chapter.narration]);
 
   useEffect(() => {
     return () => {
@@ -181,51 +145,41 @@ export function PlatformWalkthroughModal({
       >
         <div className="flex items-center justify-between gap-4 border-b border-[#E5E0D6] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-medium text-[#9A5200]">
-              A working day on NineCube · one organized system
+            <p className="text-xs font-semibold text-[#9A5200]">
+              Built for growing regional &amp; cross-border businesses
             </p>
             <h2
               id="walkthrough-modal-title"
               className="font-display text-base font-semibold text-[#141213] sm:text-lg"
             >
-              {layer.label} — {layer.title}
+              One organized system for sales, stock, teams, and profit
             </h2>
-            <p className="mt-0.5 text-[11px] text-[#6E6966]">
-              Sales, stock, teams, and profit in one place.
+            <p className="mt-0.5 text-[11px] text-[#504C4A]">
+              {scene.label} — {chapter.title}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close walkthrough"
+            aria-label="Close showcase"
             className="nc-neu-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#141213]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Clean Unobstructed 16:9 Screen Recording Player (Zero Top Header) */}
-        <div className="bg-[#141112] text-white">
-          <div className="relative aspect-video w-full overflow-hidden bg-[#100D0E]">
-            <video
-              ref={videoRef}
-              key={layer.id}
-              src={layer.videoSrc}
-              poster={layer.posterSrc}
-              playsInline
-              muted
-              autoPlay
-              loop
-              preload="metadata"
-              aria-label={`${layer.label} screen recording`}
-              className="h-full w-full object-contain object-center"
-            />
-          </div>
+        {/* Zoom-In Photography & Dynamic Animated Operational Flow Canvas */}
+        <div className="bg-[#141112] p-2 text-white sm:p-3">
+          <DynamicWorkflowVisual
+            scene={scene}
+            paused={!playing}
+            aspectClass="aspect-video"
+          />
 
-          <div className="border-t border-white/10 bg-[#181415] px-4 py-3 sm:px-6">
-            <div className="mb-2.5 grid grid-cols-4 gap-2" aria-label="4-layer walkthrough progress">
-              {WALKTHROUGH_LAYERS.map((item, idx) => {
+          <div className="mt-2 rounded-xl bg-[#181415] px-4 py-3 sm:px-5">
+            <div className="mb-2.5 grid grid-cols-4 gap-2" aria-label="Showcase chapters">
+              {DYNAMIC_WORKFLOW_SCENES.map((item, idx) => {
                 const fill = idx < activeIdx ? 100 : idx === activeIdx ? layerProgress : 0;
                 return (
                   <button
@@ -247,54 +201,59 @@ export function PlatformWalkthroughModal({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-[54ch] text-[13px] font-medium leading-snug text-[#F3EFEA]">
-                {layer.caption}
-              </p>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPlaying((p) => !p)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
-              >
-                {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{playing ? "Pause" : "Play"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => jumpToLayer(0)}
-                aria-label="Restart walkthrough"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#CFC8C0] transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setVoiceEnabled((v) => !v)}
-                aria-label={voiceEnabled ? "Mute voiceover" : "Enable voiceover"}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
-                  voiceEnabled
-                    ? "bg-[#F59626] text-[#141213]"
-                    : "text-[#CFC8C0] hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{voiceEnabled ? "Voice on" : "Voice"}</span>
-              </button>
-
-              <div className="font-mono-num ml-1 text-xs text-[#CFC8C0]">
-                00:{String(elapsedSec).padStart(2, "0")} / 00:{TOTAL_DURATION_SEC}
+              <div className="max-w-[58ch]">
+                <p className="text-[13px] font-medium leading-snug text-[#F3EFEA]">
+                  {scene.subtitle}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#F59626]">
+                  {chapter.skillFocus}
+                </p>
               </div>
-            </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPlaying((p) => !p)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20"
+                >
+                  {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{playing ? "Pause" : "Play"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => jumpToLayer(0)}
+                  aria-label="Restart showcase"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-[#CFC8C0] transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setVoiceEnabled((v) => !v)}
+                  aria-label={voiceEnabled ? "Mute voiceover" : "Enable voiceover"}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors ${
+                    voiceEnabled
+                      ? "bg-[#F59626] text-[#141213]"
+                      : "text-[#CFC8C0] hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  <span className="hidden sm:inline">{voiceEnabled ? "Voice on" : "Voice"}</span>
+                </button>
+
+                <div className="font-mono-num ml-1 text-xs text-[#CFC8C0]">
+                  00:{String(elapsedSec).padStart(2, "0")} / 00:{TOTAL_DURATION_SEC}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#504C4A]">
-            {WALKTHROUGH_LAYERS.map((item, idx) => (
+            {DYNAMIC_WORKFLOW_SCENES.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"

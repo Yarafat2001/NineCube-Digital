@@ -44,20 +44,19 @@ const SOCIAL_CHANNELS = [
   {
     name: "Email our team",
     href: "mailto:hello@ninecube.digital",
-    handle: "Email",
+    handle: "hello@ninecube.digital",
     icon: Mail,
     external: false
   }
 ];
 
-const REGION_LABEL = "South Asia · Regional trade network";
+const REGION_LABEL = "South Asia · Regional & Cross-Border Trade Network";
 
 type FooterItem = {
   label: string;
   href?: string;
   accent?: boolean;
   dialog?: boolean;
-  external?: boolean;
   onClick?: (event: React.MouseEvent) => void;
 };
 
@@ -94,11 +93,11 @@ export function PublicFooter({
     };
   }
 
-  function routeToLayer(layer: "l1" | "l2" | "l3" | "l4") {
+  function routeToManagePage(layer: "l1" | "l2" | "l3" | "l4", page: PublicPageId) {
     return (event: React.MouseEvent) => {
       event.preventDefault();
       onSelectPlatformLayer(layer);
-      onNavigatePage("platform");
+      onNavigatePage(page);
     };
   }
 
@@ -108,58 +107,38 @@ export function PublicFooter({
       items: [
         {
           label: "Storefront & Teams",
-          href: "#/platform",
-          onClick: routeToLayer("l1")
+          href: "#/manage/storefront",
+          onClick: routeToManagePage("l1", "manage-storefront")
         },
         {
           label: "Inventory & Billing",
-          href: "#/platform",
-          onClick: routeToLayer("l2")
+          href: "#/manage/inventory",
+          onClick: routeToManagePage("l2", "manage-inventory")
         },
         {
           label: "Channel Connectors",
-          href: "#/platform",
-          onClick: routeToLayer("l3")
+          href: "#/manage/connectors",
+          onClick: routeToManagePage("l3", "manage-connectors")
         },
         {
           label: "Executive Dashboard",
-          href: "#/platform",
-          onClick: routeToLayer("l4")
+          href: "#/manage/executive",
+          onClick: routeToManagePage("l4", "manage-executive")
         },
         {
-          label: "How It Works Reels",
+          label: "How It Works",
           href: "#/how-it-works",
           onClick: routeTo("how-it-works")
         }
       ]
     },
     {
-      title: "Partner Programs",
+      title: "Intelligence & Solutions",
       items: [
         {
-          label: "Merchant Club",
-          href: "#/club",
-          onClick: routeTo("club")
-        },
-        {
-          label: "Implementation Partners",
-          onClick: (event) => {
-            event.preventDefault();
-            onEnlist(
-              "Enterprise",
-              "Partner Program Inquiry: Interested in becoming a NineCube Digital Implementation Partner."
-            );
-          }
-        },
-        {
-          label: "Agency & Trade Referrals",
-          onClick: (event) => {
-            event.preventDefault();
-            onEnlist(
-              "Professional",
-              "Partner Program Inquiry: Agency & Courier Referral Partner onboarding."
-            );
-          }
+          label: "EcommerceIQ",
+          href: "#/ecommerce-iq",
+          onClick: routeTo("ecommerce-iq")
         },
         {
           label: "Business Software",
@@ -178,30 +157,7 @@ export function PublicFooter({
             onSelectCatalogTab("custom");
             onNavigatePage("solutions");
           }
-        }
-      ]
-    },
-    {
-      title: "Legal Docs",
-      items: [
-        { label: "Terms of Service", dialog: true, onClick: () => onOpenPolicy("terms") },
-        { label: "Privacy & Data Ownership", dialog: true, onClick: () => onOpenPolicy("privacy") },
-        { label: "Staff Roles & Access", dialog: true, onClick: () => onOpenPolicy("rbac") },
-        {
-          label: "Accounting & Records Policy",
-          dialog: true,
-          onClick: () => onOpenPolicy("ledger")
         },
-        {
-          label: "Governance Center",
-          href: "#/governance",
-          onClick: routeTo("governance")
-        }
-      ]
-    },
-    {
-      title: "Get Started",
-      items: [
         {
           label: "Plans & Fit Selector",
           href: "#/plans",
@@ -213,6 +169,21 @@ export function PublicFooter({
             event.preventDefault();
             onTrySandbox();
           }
+        }
+      ]
+    },
+    {
+      title: "Company",
+      items: [
+        {
+          label: "About Us",
+          href: "#/about",
+          onClick: routeTo("about")
+        },
+        {
+          label: "Contact & Onboarding",
+          href: "#/contact",
+          onClick: routeTo("contact")
         },
         {
           label: "Enlist your business",
@@ -237,6 +208,24 @@ export function PublicFooter({
           }
         }
       ]
+    },
+    {
+      title: "Governance & Legal",
+      items: [
+        {
+          label: "Governance Center",
+          href: "#/governance",
+          onClick: routeTo("governance")
+        },
+        { label: "Terms of Service", dialog: true, onClick: () => onOpenPolicy("terms") },
+        { label: "Privacy & Data Ownership", dialog: true, onClick: () => onOpenPolicy("privacy") },
+        { label: "Staff Roles & Access", dialog: true, onClick: () => onOpenPolicy("rbac") },
+        {
+          label: "Accounting Policy",
+          dialog: true,
+          onClick: () => onOpenPolicy("ledger")
+        }
+      ]
     }
   ];
 
@@ -246,12 +235,12 @@ export function PublicFooter({
       className="border-t-4 border-[#CFC9BE] bg-[#141112] text-[#F3EFEA]"
     >
       <div className="nc-container nc-gutter py-12 lg:py-16">
-        {/* One compact, fully actionable conversion bar */}
+        {/* Compact Executive Conversion Strip */}
         <div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:flex-row sm:items-center">
           <div className="min-w-0">
             <p className="nc-eyebrow text-[#F59626]">Ready when you are</p>
             <p className="font-display mt-1 text-base font-semibold text-[#F3EFEA] sm:text-lg">
-              Run sales, stock, teams, and profit from one organized system.
+              One organized system for sales, stock, teams, and profit.
             </p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
@@ -275,8 +264,8 @@ export function PublicFooter({
           </div>
         </div>
 
+        {/* Clean Multi-Column Corporate Directory */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4 xl:grid-cols-12 xl:gap-8">
-          {/* Brand, brief request & social media */}
           <div className="col-span-2 lg:col-span-4">
             <button
               type="button"
@@ -289,14 +278,13 @@ export function PublicFooter({
                   NineCube Digital
                 </div>
                 <div className="nc-text-xs text-[#9E9790]">
-                  Business Software &amp; Regional Trade Network
+                  Built for growing regional &amp; cross-border businesses
                 </div>
               </div>
             </button>
 
             <p className="nc-text-sm mt-4 max-w-[38ch] leading-relaxed text-[#B5AEA7]">
-              Practical business software, hands-on services, and a verified regional trade
-              network built for growing companies.
+              Practical business software, showroom-to-online enablement, and regional trade intelligence.
             </p>
 
             <form
@@ -344,16 +332,11 @@ export function PublicFooter({
                 })}
                 <button
                   type="button"
-                  onClick={() =>
-                    onEnlist(
-                      "Professional",
-                      "Connecting with NineCube Digital team via WhatsApp / Social Desk."
-                    )
-                  }
+                  onClick={() => onNavigatePage("contact")}
                   className="nc-transition nc-text-xs inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-[#D8D2CA] hover:border-[#F59626]/60 hover:bg-white/10 hover:text-white"
                 >
                   <MessageCircle className="h-3.5 w-3.5 text-[#F59626]" />
-                  <span>Onboarding desk</span>
+                  <span>Contact desk</span>
                 </button>
               </div>
             </div>
@@ -377,11 +360,7 @@ export function PublicFooter({
                   return (
                     <li key={item.label}>
                       {item.href ? (
-                        <a
-                          href={item.href}
-                          onClick={item.onClick}
-                          className={className}
-                        >
+                        <a href={item.href} onClick={item.onClick} className={className}>
                           {content}
                         </a>
                       ) : (
@@ -402,12 +381,11 @@ export function PublicFooter({
           ))}
         </div>
 
-        {/* Bottom utility strip — region coverage, legal, currency, back to top */}
+        {/* Bottom Corporate Bar */}
         <div className="nc-text-xs mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 text-[#8E8780]">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              © {new Date().getFullYear()} NineCube Digital · Business Software &amp; Regional
-              Trade Network.
+              © {new Date().getFullYear()} NineCube Digital · Business Operations &amp; Regional Trade Platform.
             </div>
             <div className="inline-flex items-center gap-1.5">
               <Globe2 className="h-3.5 w-3.5 text-[#F59626]" aria-hidden="true" />
@@ -416,6 +394,12 @@ export function PublicFooter({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="button" onClick={() => onNavigatePage("about")} className="nc-transition hover:text-white">
+              About Us
+            </button>
+            <button type="button" onClick={() => onNavigatePage("contact")} className="nc-transition hover:text-white">
+              Contact
+            </button>
             <button type="button" onClick={() => onOpenPolicy("privacy")} className="nc-transition hover:text-white">
               Privacy
             </button>

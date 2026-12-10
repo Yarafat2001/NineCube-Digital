@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Globe2, Mail, MapPin, Phone, Play, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import {
   BUSINESS_STAGES,
@@ -15,48 +15,89 @@ import {
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
 import { PublicSolutionsRoute } from "../pages/PublicSolutionsRoute";
+import { AboutUsSection } from "./AboutUsSection";
 import { BuildOrConnectFlow } from "./BuildOrConnectFlow";
 import { ClientPortfolioSection } from "./ClientPortfolioSection";
 import { CorporateNavbar, PublicPageId } from "./CorporateNavbar";
+import { EcommerceIqSection } from "./EcommerceIqSection";
 import { FourLayerInteractiveDemos, LayerKey } from "./FourLayerInteractiveDemos";
 import { GovernancePolicySection, PolicyBriefModal, PolicyDocKey } from "./GovernancePolicySection";
 import { InteractiveDemo } from "./InteractiveDemo";
-import { MerchantClubSection } from "./MerchantClubSection";
 import { OfflineOnlineBanner } from "./OfflineOnlineBanner";
 import { PublicFooter } from "./PublicFooter";
 import { ModernSolutionsShowcase } from "./ModernSolutionsShowcase";
 import { PlatformWalkthroughModal } from "./PlatformWalkthroughModal";
+import { DYNAMIC_WORKFLOW_SCENES, DynamicWorkflowVisual } from "./DynamicWorkflowVisual";
 
-const HERO_SCENES = [
+const PROFESSIONS = [
+  "Retail Showrooms",
+  "Textile & Garment Exporters",
+  "Wholesale Suppliers",
+  "Multi-Branch Shops",
+  "Fashion & Lifestyle Brands",
+  "Manufacturing Houses"
+];
+
+const KNOWLEDGE_RESOURCES = [
   {
-    id: "studio",
-    label: "Showroom & online",
-    caption: "Same stock, same orders, one team",
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "Corporate operations team reviewing storefront and sales performance"
+    id: "omnichannel",
+    topic: "Showroom & Online",
+    summary: "Share one stock count everywhere.",
+    targetLayer: "l1" as LayerKey,
+    targetPage: "manage-storefront" as PublicPageId
   },
   {
     id: "fulfillment",
-    label: "Stock & delivery",
-    caption: "Know what is on the shelf and on the way",
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "Warehouse specialist scanning outbound parcels in fulfillment center"
+    topic: "Stock & Delivery",
+    summary: "Pack faster and track every parcel.",
+    targetLayer: "l2" as LayerKey,
+    targetPage: "manage-inventory" as PublicPageId
   },
   {
-    id: "trade",
-    label: "Trade network",
-    caption: "Verified buyers, suppliers, and partners",
-    image: "/images/sa-corp-trade.jpg",
-    alt: "Apparel and trade executives inspecting fabric swatches together"
+    id: "teams",
+    topic: "Channel Connectors",
+    summary: "Sync webshops, payments & couriers.",
+    targetLayer: "l3" as LayerKey,
+    targetPage: "manage-connectors" as PublicPageId
   },
   {
-    id: "executive",
-    label: "Owner profit",
-    caption: "See what the business really earned",
-    image: "/images/sa-corp-executive.jpg",
-    alt: "Executive team reviewing consolidated net margin in boardroom"
+    id: "profit",
+    topic: "Daily Profit",
+    summary: "Know what you earned each day.",
+    targetLayer: "l4" as LayerKey,
+    targetPage: "manage-executive" as PublicPageId
   }
 ];
+
+const LAYER_TO_PAGE: Record<LayerKey, PublicPageId> = {
+  l1: "manage-storefront",
+  l2: "manage-inventory",
+  l3: "manage-connectors",
+  l4: "manage-executive"
+};
+
+const PAGE_TO_HASH: Record<PublicPageId, string> = {
+  home: "#/",
+  solutions: "#/solutions",
+  platform: "#/manage/storefront",
+  "manage-storefront": "#/manage/storefront",
+  "manage-inventory": "#/manage/inventory",
+  "manage-connectors": "#/manage/connectors",
+  "manage-executive": "#/manage/executive",
+  "ecommerce-iq": "#/ecommerce-iq",
+  plans: "#/plans",
+  "how-it-works": "#/how-it-works",
+  about: "#/about",
+  governance: "#/governance",
+  contact: "#/contact"
+};
+
+interface LiveMetrics {
+  registeredBusinesses: number;
+  registeredUsers: number;
+  servicesDelivered: number;
+  ordersFulfilled: number;
+}
 
 export function PublicLanding({
   onGoLogin,
@@ -74,12 +115,58 @@ export function PublicLanding({
   const [activeLayer, setActiveLayer] = useState<LayerKey>("l1");
   const [policyDoc, setPolicyDoc] = useState<PolicyDocKey>(null);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
-  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+  // Typewriter profession animation state
+  const [profIdx, setProfIdx] = useState(0);
+  const [typedChars, setTypedChars] = useState(0);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  // Live registration & service totals (aCommerce-style)
+  const [liveMetrics, setLiveMetrics] = useState<LiveMetrics | null>(null);
+
+  useEffect(() => {
+    const fullText = PROFESSIONS[profIdx];
+    let delay = isDeleting ? 28 : 52;
+
+    if (!isDeleting && typedChars === fullText.length) {
+      delay = 2100;
+    } else if (isDeleting && typedChars === 0) {
+      delay = 180;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!isDeleting && typedChars < fullText.length) {
+        setTypedChars((c) => c + 1);
+      } else if (!isDeleting && typedChars === fullText.length) {
+        setIsDeleting(true);
+      } else if (isDeleting && typedChars > 0) {
+        setTypedChars((c) => c - 1);
+      } else {
+        setIsDeleting(false);
+        setProfIdx((prev) => (prev + 1) % PROFESSIONS.length);
+      }
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [profIdx, typedChars, isDeleting]);
+
+  const typedProfession = PROFESSIONS[profIdx].slice(0, typedChars);
+
+  useEffect(() => {
+    let active = true;
+    api<{ ok: boolean; metrics: LiveMetrics }>("/api/public/live-metrics")
+      .then((res) => {
+        if (active && res?.metrics) {
+          setLiveMetrics(res.metrics);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [publicPage]);
 
   // Dynamic shared service catalog & currency/tab state from SWR-backed ServiceConfigurationProvider
   const {
-    saasModules: saasAll,
-    scopedServices: customAll,
     currency,
     setCurrency,
     setCatalogTab
@@ -106,8 +193,32 @@ export function PublicLanding({
         setPublicPage("home");
         return;
       }
+      if (hash === "manage/storefront" || hash === "manage-storefront" || hash === "platform") {
+        setActiveLayer("l1");
+        setPublicPage("manage-storefront");
+        return;
+      }
+      if (hash === "manage/inventory" || hash === "manage-inventory") {
+        setActiveLayer("l2");
+        setPublicPage("manage-inventory");
+        return;
+      }
+      if (hash === "manage/connectors" || hash === "manage-connectors") {
+        setActiveLayer("l3");
+        setPublicPage("manage-connectors");
+        return;
+      }
+      if (hash === "manage/executive" || hash === "manage-executive") {
+        setActiveLayer("l4");
+        setPublicPage("manage-executive");
+        return;
+      }
+      if (hash === "ecommerce-iq" || hash === "club") {
+        setPublicPage("ecommerce-iq");
+        return;
+      }
       if (
-        ["home", "solutions", "platform", "club", "plans", "how-it-works", "governance", "contact"].includes(
+        ["home", "solutions", "plans", "how-it-works", "about", "governance", "contact"].includes(
           hash
         )
       ) {
@@ -120,23 +231,31 @@ export function PublicLanding({
   }, []);
 
   function navigatePage(page: PublicPageId) {
+    if (page === "manage-storefront") setActiveLayer("l1");
+    if (page === "manage-inventory") setActiveLayer("l2");
+    if (page === "manage-connectors") setActiveLayer("l3");
+    if (page === "manage-executive") setActiveLayer("l4");
     setPublicPage(page);
-    window.location.hash = page === "home" ? "#/" : `#/${page}`;
+    window.location.hash = PAGE_TO_HASH[page] || "#/";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function selectManageLayer(layer: LayerKey) {
+    setActiveLayer(layer);
+    const targetPage = LAYER_TO_PAGE[layer];
+    setPublicPage(targetPage);
+    window.location.hash = PAGE_TO_HASH[targetPage];
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setHeroSceneIdx((i) => (i + 1) % HERO_SCENES.length);
-    }, 6500);
+      setHeroSceneIdx((i) => (i + 1) % DYNAMIC_WORKFLOW_SCENES.length);
+    }, 7000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const currentHero = HERO_SCENES[heroSceneIdx];
-
-  function markFailed(src: string) {
-    setFailedImgs((prev) => ({ ...prev, [src]: true }));
-  }
+  const currentHero = DYNAMIC_WORKFLOW_SCENES[heroSceneIdx];
 
   function jumpToEnlist(planTier?: string, notePrefix?: string, prefillEmail?: string) {
     setLead((prev) => ({
@@ -203,25 +322,43 @@ export function PublicLanding({
       />
 
       <main className="flex-1">
-        {/* HOME ROUTE: Concise executive overview with quick-jump summary cards */}
+        {/* HOME ROUTE */}
         {publicPage === "home" && (
           <div>
-            <section className="nc-section py-10 lg:py-16">
+            <section className="nc-section py-10 lg:py-14">
               <div className="nc-container nc-gutter">
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
                   <div className="flex flex-col justify-center lg:col-span-6">
-                    <p className="text-sm font-medium tracking-tight text-[#9A5200]">
-                      Built for growing regional & cross-border businesses
+                    <p className="text-sm font-semibold tracking-tight text-[#9A5200]">
+                      Built for growing regional &amp; cross-border businesses
                     </p>
+
                     <h1 className="font-display nc-h1 mt-3 text-[#141213]">
                       One organized system for sales, stock, teams, and profit.
                     </h1>
-                    <p className="mt-4 max-w-[46ch] text-base leading-[1.6] text-[#4B4644] sm:text-[17px]">
-                      Run your showroom and online store together. One stock count, one order list,
-                      one team — and one clear view of what the business really earned.
+
+                    {/* Refined Profession Typing Animation */}
+                    <div
+                      className="mt-4 flex min-h-9 flex-wrap items-center gap-2 text-sm font-medium text-[#4B4644] sm:text-base"
+                      aria-live="polite"
+                    >
+                      <span>Designed for</span>
+                      <span className="inline-flex min-h-8 items-center rounded-md border border-[#F59626]/30 bg-gradient-to-r from-[#F59626]/14 via-[#F59626]/7 to-transparent px-2.5 py-0.5 shadow-[inset_0_-2px_0_#F59626] transition-colors duration-200">
+                        <span className="font-display font-semibold tracking-tight text-[#141213]">
+                          {typedProfession}
+                        </span>
+                        <span
+                          className="nc-caret-smooth ml-1 inline-block h-[1.05em] w-[2px] rounded-full bg-[#D97E0F]"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </div>
+
+                    <p className="mt-4 max-w-[44ch] text-base leading-[1.6] text-[#4B4644] sm:text-[17px]">
+                      Offline to online — keep the showroom, add the reach, with one stock count and clear daily profit.
                     </p>
 
-                    <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                    <div className="mt-7 flex flex-wrap items-center gap-3.5">
                       <button
                         type="button"
                         onClick={() => navigatePage("contact")}
@@ -247,63 +384,26 @@ export function PublicLanding({
                       >
                         <Play className="h-3.5 w-3.5 fill-[#9A5200] text-[#9A5200] transition-transform duration-150 group-hover:scale-110" />
                         <span className="underline decoration-[#CFC9BE] underline-offset-4 group-hover:decoration-[#9A5200]">
-                          See a working day on NineCube
+                          Watch how a working day runs
                         </span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Clean South Asian Corporate Visual Showcase */}
+                  {/* Hero Dynamic Zoom-in Photography + Animated Business Flow Simulation */}
                   <div className="lg:col-span-6">
                     <figure className="nc-neu-card overflow-hidden rounded-2xl p-2 sm:p-2.5">
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1C1819]">
-                        {HERO_SCENES.map((scene, idx) => {
-                          const active = idx === heroSceneIdx;
-                          return (
-                            <div
-                              key={scene.id}
-                              aria-hidden={!active}
-                              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                                active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
-                              }`}
-                            >
-                              {!failedImgs[scene.image] ? (
-                                <img
-                                  src={scene.image}
-                                  alt={scene.alt}
-                                  width={1408}
-                                  height={768}
-                                  referrerPolicy="no-referrer"
-                                  fetchPriority={idx === 0 ? "high" : "auto"}
-                                  loading={idx === 0 ? "eager" : "lazy"}
-                                  decoding="async"
-                                  onError={() => markFailed(scene.image)}
-                                  className={`h-full w-full object-cover object-center ${active ? "nc-kb-zoom-in" : ""}`}
-                                />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#211D1E] to-[#3B2E22] p-6 text-[#F3EFEA]">
-                                  <span className="font-display nc-h3">{scene.label}</span>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/80 via-[#120F10]/15 to-transparent" />
-
-                        <div className="absolute inset-x-4 bottom-3.5 z-30 sm:inset-x-5 sm:bottom-4">
-                          <p className="font-display text-sm font-medium text-white/95 drop-shadow sm:text-[15px]">
-                            {currentHero.caption}
-                          </p>
-                        </div>
-                      </div>
+                      <DynamicWorkflowVisual
+                        scene={currentHero}
+                        aspectClass="aspect-[16/10]"
+                      />
 
                       <figcaption
                         className="nc-no-scrollbar flex items-center gap-1 overflow-x-auto px-1 pt-2.5 pb-1"
                         role="tablist"
                         aria-label="Hero showcase scenes"
                       >
-                        {HERO_SCENES.map((scene, idx) => {
+                        {DYNAMIC_WORKFLOW_SCENES.map((scene, idx) => {
                           const active = idx === heroSceneIdx;
                           return (
                             <button
@@ -327,10 +427,13 @@ export function PublicLanding({
                   </div>
                 </div>
 
-                {/* Platform at a glance — live catalog counts, not vanity cards */}
-                <div className="mt-10 border-t border-[#CFC9BE] pt-7">
+                {/* Light, Plain-Language Skill & Knowledge Strip (No heavy paragraphs, no card boxes) */}
+                <div className="mt-9 border-t border-[#CFC9BE] pt-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="nc-eyebrow text-[#9A5200]">Platform at a glance</p>
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-[#9A5200]" />
+                      <p className="nc-eyebrow text-[#9A5200]">Skill &amp; Knowledge Guides</p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
@@ -344,57 +447,113 @@ export function PublicLanding({
                     </button>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:gap-x-8">
-                    {[
-                      {
-                        value: saasAll.length > 0 ? String(saasAll.length) : "—",
-                        label: "Business tools",
-                        sub: "Sell, stock, bill, and manage teams."
-                      },
-                      {
-                        value: customAll.length > 0 ? String(customAll.length) : "—",
-                        label: "Enablement services",
-                        sub: "Setup, training, and custom builds."
-                      },
-                      {
-                        value: "7",
-                        label: "Departments",
-                        sub: "Clear roles, budgets, and tasks."
-                      },
-                      {
-                        value: "BDT + USD",
-                        label: "Currencies",
-                        sub: "Local and cross-border books."
-                      }
-                    ].map((stat, idx) => (
-                      <div
-                        key={stat.label}
-                        className={`sm:border-l sm:border-[#D8D2C8] sm:pl-6 ${
-                          idx === 0 ? "sm:border-l-0 sm:pl-0" : ""
+                  <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {KNOWLEDGE_RESOURCES.map((res, idx) => (
+                      <button
+                        key={res.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveLayer(res.targetLayer);
+                          navigatePage(res.targetPage);
+                        }}
+                        className={`nc-transition group text-left lg:border-l lg:border-[#D8D2C8] lg:pl-6 ${
+                          idx === 0 ? "lg:border-l-0 lg:pl-0" : ""
                         }`}
                       >
-                        <div
-                          className={`font-mono-num font-semibold leading-none text-[#141213] ${
-                            stat.value === "BDT + USD"
-                              ? "text-xl sm:text-2xl"
-                              : "text-3xl sm:text-4xl"
-                          }`}
-                        >
-                          {stat.value}
+                        <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#141213] group-hover:text-[#9A5200]">
+                          <span>{res.topic}</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-[#9A5200] opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
                         </div>
-                        <div className="mt-1.5 text-sm font-semibold text-[#141213]">{stat.label}</div>
-                        <div className="mt-0.5 text-xs leading-snug text-[#6E6966]">{stat.sub}</div>
-                      </div>
+                        <p className="mt-1 text-xs text-[#504C4A]">{res.summary}</p>
+                      </button>
                     ))}
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* Offline showroom → online store story banner */}
+            {/* Offline to online hero companion banner & verified cross-border client ticker */}
             <OfflineOnlineBanner onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
 
-            {/* Enablement showcase — the former "Solutions" area */}
+            {/* aCommerce-style Live Registration & Service Delivery Band */}
+            <section
+              aria-label="Live regional platform registration and service totals"
+              className="border-t border-[#2E292B] bg-[#141112] py-10 text-[#F3EFEA] lg:py-12"
+            >
+              <div className="nc-container nc-gutter">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-end">
+                  <div>
+                    <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#F59626]">
+                      <Globe2 className="h-3.5 w-3.5 text-[#F59626]" />
+                      <span>Live Business Network</span>
+                    </div>
+                    <h2 className="font-display mt-2 text-xl font-semibold text-white sm:text-2xl">
+                      Businesses running and delivering every day.
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={onGoSignUp}
+                      className="nc-neu-accent-dark nc-transition nc-btn-press inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-semibold text-[#141213]"
+                    >
+                      <span>Register your business</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigatePage("contact")}
+                      className="nc-transition inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 px-4 text-xs font-medium text-[#F3EFEA] hover:border-[#F59626]/70 hover:bg-white/5"
+                    >
+                      <span>Request onboarding</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-6 grid grid-cols-2 gap-y-6 lg:grid-cols-4 lg:gap-x-8">
+                  {[
+                    {
+                      value: liveMetrics ? liveMetrics.registeredBusinesses.toLocaleString() : "—",
+                      label: "Registered Businesses",
+                      sub: "Active client accounts"
+                    },
+                    {
+                      value: liveMetrics ? liveMetrics.registeredUsers.toLocaleString() : "—",
+                      label: "Registered Users",
+                      sub: "Owners and staff"
+                    },
+                    {
+                      value: liveMetrics ? liveMetrics.servicesDelivered.toLocaleString() : "—",
+                      label: "Services Delivered",
+                      sub: "Websites and setups"
+                    },
+                    {
+                      value: liveMetrics ? liveMetrics.ordersFulfilled.toLocaleString() : "—",
+                      label: "Orders Delivered",
+                      sub: "Showroom and online"
+                    }
+                  ].map((metric, idx) => (
+                    <div
+                      key={metric.label}
+                      className={`lg:border-l lg:border-white/10 lg:pl-7 ${
+                        idx === 0 ? "lg:border-l-0 lg:pl-0" : ""
+                      }`}
+                    >
+                      <div className="font-mono-num text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                        {metric.value}
+                      </div>
+                      <div className="mt-1.5 text-sm font-semibold text-[#F59626]">
+                        {metric.label}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[#B5AEA7]">{metric.sub}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Enablement showcase */}
             <ModernSolutionsShowcase
               onTrySandbox={onTrySandbox}
               onEnlist={jumpToEnlist}
@@ -402,8 +561,8 @@ export function PublicLanding({
               onNavigateSolutions={() => navigatePage("solutions")}
             />
 
-            {/* Client systems portfolio */}
-            <ClientPortfolioSection onEnlist={jumpToEnlist} />
+            {/* Service & Website System Prototypes (featuring Rexyl Textile Limited) */}
+            <ClientPortfolioSection onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
           </div>
         )}
 
@@ -416,23 +575,35 @@ export function PublicLanding({
           />
         )}
 
-        {/* DEDICATED MANAGE / PLATFORM ROUTE (Dynamic Non-Technical Headings + Reels) */}
-        {publicPage === "platform" && (
+        {/* DEDICATED SEPARATE MANAGE PAGES (Storefront, Inventory, Connectors, Executive) */}
+        {(publicPage === "platform" ||
+          publicPage === "manage-storefront" ||
+          publicPage === "manage-inventory" ||
+          publicPage === "manage-connectors" ||
+          publicPage === "manage-executive") && (
           <FourLayerInteractiveDemos
             activeLayer={activeLayer}
-            onSelectLayer={setActiveLayer}
+            onSelectLayer={selectManageLayer}
             currency={currency}
             onTrySandbox={onTrySandbox}
             onEnlist={jumpToEnlist}
           />
         )}
 
-        {/* DEDICATED MERCHANT CLUB ROUTE */}
-        {publicPage === "club" && (
-          <MerchantClubSection
+        {/* DEDICATED ECOMMERCE IQ ROUTE */}
+        {publicPage === "ecommerce-iq" && (
+          <EcommerceIqSection
             currency={currency}
             onEnlist={jumpToEnlist}
             onGoLogin={onGoLogin}
+          />
+        )}
+
+        {/* DEDICATED ABOUT US ROUTE */}
+        {publicPage === "about" && (
+          <AboutUsSection
+            onContact={() => navigatePage("contact")}
+            onTrySandbox={onTrySandbox}
           />
         )}
 
@@ -509,28 +680,48 @@ export function PublicLanding({
             <div className="nc-container nc-gutter">
               <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
                 <div className="lg:col-span-5">
-                  <p className="nc-eyebrow text-[#9E5700]">Onboarding Desk</p>
-                  <h2 className="font-display nc-h2 mt-2 text-[#141213]">
-                    Enlist your business on NineCube Digital.
-                  </h2>
+                  <p className="nc-eyebrow text-[#9E5700]">Contact &amp; Onboarding Desk</p>
+                  <h1 className="font-display nc-h2 mt-2 text-[#141213]">
+                    Speak with our team or enlist your business.
+                  </h1>
                   <p className="nc-body mt-3 text-[#504C4A]">
-                    Share your sales channels and team workflow for a focused 45-minute rollout consultation.
+                    Share your sales channels and team goals for a focused rollout consultation tailored to your operations.
                   </p>
 
-                  <ul className="nc-text-sm mt-6 space-y-2.5 border-t border-[#DFDBD3] pt-5 text-[#2A2627]">
+                  <ul className="nc-text-sm mt-6 space-y-2.5 border-t border-[#CFC9BE] pt-5 text-[#2A2627]">
                     <li className="flex items-center gap-2.5">
                       <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>Tailored software and enablement scope</span>
+                      <span>Tailored software and website enablement scope</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>Live review of website, payment, and courier connectors</span>
+                      <span>Direct review of showroom, webshop, payment &amp; courier flow</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
                       <span>Immediate access to an isolated free trial workspace</span>
                     </li>
                   </ul>
+
+                  <div className="nc-neu-card mt-6 space-y-3 rounded-2xl p-5 text-sm text-[#2A2627]">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[#9E5700]">
+                      Direct Business Desk
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs">
+                      <Mail className="h-4 w-4 shrink-0 text-[#9E5700]" />
+                      <a href="mailto:hello@ninecube.digital" className="font-medium hover:underline">
+                        hello@ninecube.digital
+                      </a>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs">
+                      <Phone className="h-4 w-4 shrink-0 text-[#9E5700]" />
+                      <span>Sun – Thu · 9:30 AM – 6:30 PM (BST)</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 text-xs">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#9E5700]" />
+                      <span>Dhaka Operations Desk · South Asia Trade Network</span>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="lg:col-span-7">

@@ -1,66 +1,21 @@
 import React, { useState } from "react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Globe2 } from "lucide-react";
 import { SectionHeader } from "./SectionHeader";
-
-type ClientSystem = {
-  name: string;
-  sector: string;
-  system: string;
-  summary: string;
-  image: string;
-  alt: string;
-  tag: string;
-};
-
-const CLIENT_SYSTEMS: ClientSystem[] = [
-  {
-    name: "Rexyl Textile Limited",
-    sector: "Textile & export",
-    system: "Corporate website + dealer portal",
-    summary:
-      "Buyer catalog, size charts, pro-forma invoices, and sample tracking in one place for the sales team.",
-    image: "/images/sa-corp-trade.jpg",
-    alt: "Textile executives reviewing fabric samples and buyer orders together",
-    tag: "Website system"
-  },
-  {
-    name: "Dhaka Thread & Co.",
-    sector: "Demo storefront",
-    system: "Online store + stock + courier",
-    summary:
-      "A live demo of a D2C shop with bKash checkout, live stock counts, and Steadfast dispatch.",
-    image: "/images/enabler-omnichannel-studio.jpg",
-    alt: "Online store team reviewing web orders and payment activity",
-    tag: "Live demo"
-  },
-  {
-    name: "Regional wholesale distributor",
-    sector: "Wholesale & distribution",
-    system: "Dealer ordering + credit ledger",
-    summary:
-      "Repeat dealer orders, outstanding balances, and delivery tracking inside one simple portal.",
-    image: "/images/enabler-crossborder-logistics.jpg",
-    alt: "Delivery vans lined up at a regional logistics hub for wholesale dispatch",
-    tag: "Custom system"
-  },
-  {
-    name: "Multi-branch retail group",
-    sector: "Retail",
-    system: "Showroom + online store",
-    summary:
-      "One stock count across showrooms and web orders, with daily cash reconciliation for the owner.",
-    image: "/images/story-boutique.jpg",
-    alt: "Retail associate assisting a customer inside a boutique showroom",
-    tag: "Omnichannel system"
-  }
-];
+import {
+  CorporatePrototypeModal,
+  PROTOTYPE_SYSTEMS,
+  PrototypeSystem
+} from "./CorporatePrototypeModal";
 
 export function ClientPortfolioSection({
-  onEnlist
+  onEnlist,
+  onTrySandbox
 }: {
   onEnlist: (planTier?: string, note?: string) => void;
+  onTrySandbox?: () => void;
 }) {
   const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+  const [activePrototype, setActivePrototype] = useState<PrototypeSystem | null>(null);
 
   return (
     <section
@@ -69,42 +24,42 @@ export function ClientPortfolioSection({
     >
       <div className="nc-container nc-gutter">
         <SectionHeader
-          eyebrow="Client systems"
-          title="Built for real businesses, not templates."
-          lead="A few of the systems we design, build, and run for growing companies across South Asia."
+          eyebrow="Client Website Prototypes"
+          title="Real business systems we build."
+          lead="Click any prototype below to preview the website and daily workflow we deliver."
           actions={
             <button
               type="button"
               onClick={() =>
                 onEnlist(
                   "Professional",
-                  "Interested in a client system similar to the portfolio examples."
+                  "Interested in launching a corporate website and operations system similar to Rexyl Textile Limited."
                 )
               }
               className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold text-[#141213]"
             >
-              <span>Request a similar build</span>
+              <span>Request a custom system</span>
               <ArrowUpRight className="h-4 w-4" />
             </button>
           }
         />
 
         <div className="mt-9 grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {CLIENT_SYSTEMS.map((project) => (
+          {PROTOTYPE_SYSTEMS.map((project) => (
             <article
-              key={project.name}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#D8D2C8] bg-white shadow-sm transition-shadow duration-200 hover:shadow-md sm:flex-row"
+              key={project.id}
+              className="nc-neu-card nc-neu-card-hover group flex flex-col overflow-hidden rounded-2xl sm:flex-row"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1D191A] sm:aspect-auto sm:w-[42%] sm:shrink-0">
-                {!failedImgs[project.image] ? (
+                {!failedImgs[project.heroImage] ? (
                   <img
-                    src={project.image}
-                    alt={project.alt}
+                    src={project.heroImage}
+                    alt={project.name}
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     decoding="async"
                     onError={() =>
-                      setFailedImgs((prev) => ({ ...prev, [project.image]: true }))
+                      setFailedImgs((prev) => ({ ...prev, [project.heroImage]: true }))
                     }
                     className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   />
@@ -116,9 +71,12 @@ export function ClientPortfolioSection({
                   </div>
                 )}
 
-                <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-white/20 bg-black/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
-                  {project.tag}
-                </span>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#141112]/85 via-[#141112]/35 to-transparent px-3.5 py-2.5">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/95">
+                    <Globe2 className="h-3.5 w-3.5 text-[#F59626]" />
+                    <span>{project.domain}</span>
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -126,31 +84,44 @@ export function ClientPortfolioSection({
                 <h3 className="font-display mt-1 text-lg font-semibold leading-snug text-[#141213]">
                   {project.name}
                 </h3>
-                <p className="mt-1 text-sm font-semibold text-[#2A2627]">{project.system}</p>
-                <p className="mt-2 text-sm leading-relaxed text-[#504C4A]">{project.summary}</p>
+                <p className="mt-1 text-sm font-semibold text-[#2A2627]">{project.systemType}</p>
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#504C4A]">{project.summary}</p>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onEnlist(
-                      "Professional",
-                      `Interested in a system like ${project.name} — ${project.system}.`
-                    )
-                  }
-                  className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-semibold text-[#141213] transition-colors hover:text-[#9A5200]"
-                >
-                  <span>Discuss a similar system</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+                  <button
+                    type="button"
+                    onClick={() => setActivePrototype(project)}
+                    className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-[#141213]"
+                  >
+                    <span>Preview prototype</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#9A5200]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onEnlist(
+                        "Professional",
+                        `Interested in a system like ${project.name} — ${project.systemType}.`
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#504C4A] transition-colors hover:text-[#141213]"
+                  >
+                    <span>Request build</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </article>
           ))}
         </div>
-
-        <p className="mt-5 text-xs text-[#7A7571]">
-          Demo systems are labelled. Client work is shared with permission.
-        </p>
       </div>
+
+      <CorporatePrototypeModal
+        prototype={activePrototype}
+        onClose={() => setActivePrototype(null)}
+        onTrySandbox={onTrySandbox || (() => onEnlist("Professional", "Requesting live workspace trial."))}
+        onEnlist={onEnlist}
+      />
     </section>
   );
 }

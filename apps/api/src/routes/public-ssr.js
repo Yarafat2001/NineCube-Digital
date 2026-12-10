@@ -60,6 +60,41 @@ class CheckoutStockError extends Error {
 }
 
 export function registerPublicSsrRoutes(app, db, eventBus = null) {
+  // Public live registration & service delivery totals (aCommerce-style homepage telemetry)
+  app.get("/api/public/live-metrics", async () => {
+    const [
+      tenantRow,
+      userRow,
+      serviceReqRow,
+      subRow,
+      orderRow,
+      shipmentRow
+    ] = await Promise.all([
+      db.prepare("SELECT COUNT(*) AS c FROM tenants").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM users").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM service_requests").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM subscriptions").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM orders").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM shipments").get()
+    ]);
+
+    const registeredBusinesses = Number(tenantRow?.c || 0);
+    const registeredUsers = Number(userRow?.c || 0);
+    const servicesDelivered = Number(serviceReqRow?.c || 0) + Number(subRow?.c || 0);
+    const ordersFulfilled = Number(orderRow?.c || 0) + Number(shipmentRow?.c || 0);
+
+    return {
+      ok: true,
+      updatedAt: new Date().toISOString(),
+      metrics: {
+        registeredBusinesses,
+        registeredUsers,
+        servicesDelivered,
+        ordersFulfilled
+      }
+    };
+  });
+
   // Public consultative lead capture (/api/contact)
   app.post("/api/contact", async (req, reply) => {
     const parsed = contactSchema.safeParse(req.body);

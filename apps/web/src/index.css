@@ -155,8 +155,8 @@
 /* Linked trust ticker in the corporate onboarding bar */
 .nc-ticker {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
 }
 
 .nc-ticker-track {
@@ -164,19 +164,24 @@
   flex: none;
   width: max-content;
   will-change: transform;
-  animation: nc-ticker-scroll 26s linear infinite;
+  animation: nc-ticker-scroll 46s linear infinite;
+}
+
+.nc-ticker-track-slow {
+  animation-duration: 54s;
 }
 
 .nc-ticker:hover .nc-ticker-track,
 .nc-ticker:focus-visible .nc-ticker-track,
-.nc-ticker:focus-within .nc-ticker-track {
+.nc-ticker:focus-within .nc-ticker-track,
+.nc-ticker-paused .nc-ticker-track {
   animation-play-state: paused;
 }
 
 .nc-ticker-group {
   display: inline-flex;
   flex-shrink: 0;
-  align-items: center;
+  align-items: stretch;
 }
 
 @keyframes nc-ticker-scroll {
@@ -190,6 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nc-ticker {
+    overflow-x: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -236,7 +242,7 @@
 }
 
 .nc-header-row {
-  height: clamp(60px, 56px + 0.8vw, 72px);
+  height: clamp(54px, 52px + 0.35vw, 58px);
 }
 
 .nc-h1 {
@@ -410,32 +416,39 @@
 
 /* Raised corporate neumorphic card & container box */
 .nc-neu-card {
-  background: linear-gradient(155deg, #FCFBF8 0%, #F1EDE5 100%);
-  border: 1px solid rgba(32, 27, 24, 0.11);
+  background: linear-gradient(155deg, #FDFCFA 0%, #F2EFE8 100%);
+  border: 1px solid rgba(32, 27, 24, 0.13);
   box-shadow:
-    7px 9px 20px rgba(32, 27, 24, 0.11),
-    -5px -5px 14px rgba(255, 255, 255, 0.88),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    0 10px 24px -8px rgba(24, 20, 18, 0.11),
+    0 2px 6px rgba(24, 20, 18, 0.05),
+    -4px -4px 12px rgba(255, 255, 255, 0.84),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 
 .nc-neu-card-hover {
   transition:
-    transform 180ms var(--ease-nc),
-    box-shadow 180ms var(--ease-nc),
-    border-color 180ms var(--ease-nc),
-    background 180ms var(--ease-nc);
-  will-change: transform;
+    transform 220ms var(--ease-nc),
+    box-shadow 220ms var(--ease-nc),
+    border-color 220ms var(--ease-nc),
+    background 220ms var(--ease-nc);
+  will-change: transform, box-shadow;
 }
 .nc-neu-card-hover:hover {
-  transform: translateY(-3px);
-  border-color: rgba(217, 126, 15, 0.52);
+  transform: translateY(-2.5px);
+  border-color: rgba(217, 126, 15, 0.55);
   box-shadow:
-    10px 14px 28px rgba(32, 27, 24, 0.15),
-    -6px -6px 16px rgba(255, 255, 255, 0.94),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 18px 36px -10px rgba(24, 20, 18, 0.16),
+    0 4px 12px rgba(217, 126, 15, 0.09),
+    -5px -5px 14px rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.16);
 }
 .nc-neu-card-hover:active {
-  transform: translateY(-1px) scale(0.992);
+  transform: translateY(-1px) scale(0.995);
+  box-shadow:
+    0 8px 18px -6px rgba(24, 20, 18, 0.13),
+    inset 0 1px 2px rgba(24, 20, 18, 0.06);
 }
 
 /* Key Performance Indicator Cards: Subtle smooth entrance animation and hover elevation */
@@ -453,61 +466,73 @@
 .nc-kpi-card {
   animation: ncKpiEntrance 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition:
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, box-shadow;
 }
 
 .nc-kpi-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(245, 150, 38, 0.65);
+  transform: translateY(-3px);
+  border-color: rgba(217, 126, 15, 0.60);
   box-shadow:
-    0 14px 28px -6px rgba(32, 27, 24, 0.16),
-    0 4px 12px -2px rgba(32, 27, 24, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 18px 34px -10px rgba(24, 20, 18, 0.16),
+    0 4px 12px -2px rgba(217, 126, 15, 0.10),
+    -4px -4px 12px rgba(255, 255, 255, 0.90),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.16);
 }
 
 .nc-kpi-card:active {
-  transform: translateY(-1px) scale(0.992);
+  transform: translateY(-1px) scale(0.994);
 }
 
 .nc-neu-dark-card.nc-kpi-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(245, 150, 38, 0.75);
+  transform: translateY(-3px);
+  border-color: rgba(245, 150, 38, 0.65);
   box-shadow:
-    0 16px 32px -6px rgba(0, 0, 0, 0.55),
-    0 4px 12px -2px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 20px 38px -10px rgba(0, 0, 0, 0.62),
+    0 4px 14px -2px rgba(245, 150, 38, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.14);
 }
 
 /* Featured subtle amber-rimmed neumorphic card */
 .nc-neu-card-featured {
   background: linear-gradient(155deg, #FFFDF8 0%, #F6EDE0 100%);
-  border: 1px solid rgba(217, 126, 15, 0.58);
+  border: 1px solid rgba(217, 126, 15, 0.56);
   box-shadow:
-    8px 10px 24px rgba(176, 102, 14, 0.16),
-    -5px -5px 14px rgba(255, 255, 255, 0.90),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    0 12px 28px -8px rgba(176, 102, 14, 0.18),
+    0 3px 8px rgba(24, 20, 18, 0.05),
+    -4px -4px 12px rgba(255, 255, 255, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.18);
 }
 .nc-neu-card-featured.nc-neu-card-hover:hover {
   transform: translateY(-3px);
   border-color: rgba(217, 126, 15, 0.82);
   box-shadow:
-    12px 16px 30px rgba(176, 102, 14, 0.22),
-    -6px -6px 16px rgba(255, 255, 255, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 22px 42px -10px rgba(176, 102, 14, 0.24),
+    0 6px 14px rgba(24, 20, 18, 0.08),
+    -5px -5px 14px rgba(255, 255, 255, 0.94),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.24);
 }
 
 /* Dark neumorphic card inside #151213 CMP Cockpit */
 .nc-neu-dark-card {
   background: linear-gradient(155deg, #242022 0%, #191517 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    6px 8px 18px rgba(0, 0, 0, 0.48),
-    -4px -4px 12px rgba(255, 255, 255, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 10px 24px -6px rgba(0, 0, 0, 0.50),
+    -3px -3px 10px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  transition:
+    transform 220ms var(--ease-nc),
+    box-shadow 220ms var(--ease-nc),
+    border-color 220ms var(--ease-nc);
 }
 
 /* Recessed neumorphic well for segmented tabs, metric insets & tracks */
@@ -592,6 +617,30 @@
   box-shadow:
     inset 2px 2px 6px rgba(130, 68, 0, 0.30),
     inset -1px -1px 4px rgba(255, 214, 150, 0.38);
+}
+
+/* Calibrated primary amber CTA on dark obsidian surfaces (no light-mode outer white halo) */
+.nc-neu-accent-dark {
+  background: linear-gradient(155deg, #FAAB42 0%, #EC8914 100%);
+  border: 1px solid rgba(255, 200, 120, 0.38);
+  box-shadow:
+    0 8px 22px rgba(245, 150, 38, 0.20),
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.nc-neu-accent-dark:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(155deg, #FCB656 0%, #E08212 100%);
+  box-shadow:
+    0 10px 26px rgba(245, 150, 38, 0.28),
+    0 3px 8px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+.nc-neu-accent-dark:active {
+  transform: translateY(0);
+  box-shadow:
+    inset 2px 2px 6px rgba(130, 68, 0, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.40);
 }
 
 /* Aligned Corporate Neumorphic Table Frame */
@@ -1073,3 +1122,84 @@
   color: var(--nc-accent-ink);
   font-weight: 600;
 }
+
+@keyframes nc-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes nc-caret-smooth {
+  0%, 100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.12;
+    transform: scaleY(0.84);
+  }
+}
+
+.nc-caret-blink {
+  animation: nc-caret-blink 0.9s step-end infinite;
+}
+
+.nc-caret-smooth {
+  animation: nc-caret-smooth 1.05s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  will-change: opacity, transform;
+}
+
+/* Corporate-restrained ambient motion for executive banners (compositor-only, tolerates reduced-motion) */
+@keyframes nc-corp-drift-left {
+  0% {
+    transform: scale(1.01) translate3d(0.4%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(-0.9%, -0.4%, 0);
+  }
+}
+
+@keyframes nc-corp-drift-right {
+  0% {
+    transform: scale(1.015) translate3d(-0.6%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(0.7%, -0.4%, 0);
+  }
+}
+
+@keyframes nc-corp-sync-pulse {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.nc-corp-drift-left {
+  animation: nc-corp-drift-left 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nc-corp-drift-right {
+  animation: nc-corp-drift-right 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nc-corp-sync-beam {
+  animation: nc-corp-sync-pulse 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.nc-motion-paused {
+  animation-play-state: paused !important;
+}
+
