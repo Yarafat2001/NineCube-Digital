@@ -11,133 +11,133 @@ const SOLUTION_VISUAL_MAP: Record<
 > = {
   store: {
     image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian corporate e-commerce team collaborating on online store launch",
+    alt: "South Asian e-commerce team reviewing an online storefront together",
     kicker: "Online Selling · Webstore & Checkout",
     headline: "Sell online seamlessly with bKash, Nagad & cards."
   },
   website: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian business leaders reviewing corporate web presence in sunlit office",
+    image: "/images/corp-hero-commerce.jpg",
+    alt: "Business leaders reviewing a company performance dashboard during a boardroom presentation",
     kicker: "Online Selling · Brand Presence",
     headline: "Build immediate buyer trust with a fast company website."
   },
   inventory: {
     image: "/images/sa-corp-fulfillment.jpg",
-    alt: "South Asian warehouse specialist scanning parcel inventory",
+    alt: "Warehouse associate scanning boxed stock on metal shelving",
     kicker: "Stock Control · Warehouse Accuracy",
     headline: "Know real shelf counts before you oversell."
   },
   orders: {
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "South Asian fulfillment center staff preparing courier shipments",
+    image: "/images/enabler-fulfillment-hub.jpg",
+    alt: "Warehouse associate scanning parcels moving along a fulfillment conveyor",
     kicker: "Fulfillment · Courier & Dispatch",
     headline: "Send orders to Steadfast or DHL in one click."
   },
   crm: {
-    image: "/images/sa-corp-trade.jpg",
-    alt: "South Asian trade executives reviewing buyer accounts in showroom",
+    image: "/images/story-boutique.jpg",
+    alt: "Retail associate helping a customer choose a product inside a boutique",
     kicker: "Customer Retention · Buyer Directory",
     headline: "Turn one-time shoppers into repeat wholesale and retail buyers."
   },
   businesscore: {
     image: "/images/sa-corp-trade.jpg",
-    alt: "South Asian department managers aligning production and team schedules",
+    alt: "Department managers reviewing fabric samples and production plans together",
     kicker: "Operations · 7-Department Alignment",
     headline: "Give every team clear targets, budgets, and permissions."
   },
   support: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian customer care team resolving order inquiries",
+    image: "/images/enabler-omnichannel-studio.jpg",
+    alt: "Customer support team coordinating orders at desktop workstations",
     kicker: "Customer Care · Order-Linked Help Desk",
     headline: "Resolve delivery and return questions in half the time."
   },
   reports: {
     image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian managing director reviewing company performance in boardroom",
+    alt: "Managing director reviewing company performance in a boardroom",
     kicker: "Leadership · Executive Clarity",
     headline: "See daily profit and courier bank payouts in plain numbers."
   },
   strategy: {
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian leadership team planning 90-day business growth",
+    image: "/images/corp-cmp-executive.jpg",
+    alt: "Leadership team reviewing growth plans in a city boardroom at dusk",
     kicker: "Advisory · 90-Day Rollout",
     headline: "A practical quarterly plan shaped around your margins."
   },
   brand: {
-    image: "/images/sa-corp-trade.jpg",
-    alt: "South Asian brand directors inspecting fabric and packaging standards",
+    image: "/images/corp-merchant-trade.jpg",
+    alt: "Buyers and sellers reviewing textiles and leather at an export trade expo",
     kicker: "Brand & Creative · Identity",
     headline: "Look established across web, packaging, and wholesale decks."
   },
   catalogue: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian merchandising team organizing digital product catalog",
+    image: "/images/collection-shelf.jpg",
+    alt: "Leather bags displayed cleanly on a retail shelf",
     kicker: "Merchandising · Product Catalog",
     headline: "Clean product photos and item details ready to sell."
   },
   marketing: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian digital growth team reviewing campaign performance",
+    image: "/images/hero-lifestyle.jpg",
+    alt: "Customer examining a leather bag in a retail showroom",
     kicker: "Growth · Performance Campaigns",
     headline: "Reach high-intent local buyers across Meta and Google."
   },
   social: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian marketing specialists planning monthly content",
+    image: "/images/atelier.jpg",
+    alt: "Leather craft tools and materials laid out on a workbench",
     kicker: "Growth · Consistent Presence",
     headline: "Stay visible with steady, high-trust social content."
   },
   seo: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian web team optimizing organic search visibility",
+    image: "/images/corp-hero-commerce.jpg",
+    alt: "Team reviewing website traffic and search analytics on a boardroom screen",
     kicker: "Growth · Search Visibility",
     headline: "Help regional and B2B buyers find your products on Google."
   },
   marketplace: {
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "South Asian e-commerce fulfillment operations",
+    image: "/images/enabler-crossborder-logistics.jpg",
+    alt: "Delivery vans lined up outside a regional logistics gateway at sunset",
     kicker: "Channels · Multi-Marketplace",
     headline: "Expand onto regional marketplaces without duplicate data entry."
   },
   integration: {
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "South Asian operations team connecting payments and couriers",
+    image: "/images/corp-layer-connectors.jpg",
+    alt: "Contactless card terminal beside a tablet showing a live dispatch map",
     kicker: "Connectivity · Gateways & Couriers",
     headline: "Connect bKash, SSLCommerz, Stripe & Steadfast without hassle."
   },
   software: {
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian corporate team reviewing custom software workflow",
+    image: "/images/corp-layer-operations.jpg",
+    alt: "Operations specialist scanning stock with a tablet inside a warehouse",
     kicker: "Custom Engineering · Tailored Rules",
     headline: "Internal portals and automations built for how your team works."
   },
   erp: {
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian corporate executives aligning ERP operations",
+    image: "/images/enabler-omnichannel-studio.jpg",
+    alt: "Operations team reconciling connected systems at desktop workstations",
     kicker: "Connectivity · ERP & POS Bridge",
     headline: "Keep your existing POS or accounting software in sync."
   },
   training: {
     image: "/images/sa-corp-trade.jpg",
-    alt: "South Asian team leads conducting practical staff workshop",
+    alt: "Team leads reviewing product samples during a practical staff workshop",
     kicker: "Enablement · Team Workshops",
     headline: "Practical role-by-role training so staff adopt the system fast."
   },
   consulting: {
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian senior advisors reviewing operational workflows",
+    image: "/images/corp-cmp-executive.jpg",
+    alt: "Senior advisors reviewing operational performance around a boardroom table",
     kicker: "Advisory · Process Efficiency",
     headline: "Spot delivery leaks and tighten daily operating workflows."
   },
   customweb: {
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian design and engineering team reviewing flagship storefront",
+    image: "/images/hero-lifestyle.jpg",
+    alt: "Customer interacting with a product in a well-designed retail showroom",
     kicker: "Custom Engineering · Flagship Web",
     headline: "Bespoke storefronts engineered around your brand experience."
   },
   accountingpro: {
     image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian finance leadership reviewing reconciled financial books",
+    alt: "Finance leadership reviewing reconciled financial statements in a boardroom",
     kicker: "Finance · Managed Accounting",
     headline: "Organized ledgers, VAT schedules, and bank reconciliation."
   }
@@ -167,23 +167,23 @@ const INDUSTRY_SPOTLIGHTS = [
     summary:
       "Replace scattered buyer spreadsheets with organized size charts, pro-forma invoices, and sample dispatch tracking.",
     image: "/images/sa-corp-trade.jpg",
-    alt: "South Asian textile and apparel executives inspecting fabric swatches in modern showroom"
+    alt: "Apparel executives inspecting fabric swatches inside a modern showroom"
   },
   {
     sector: "Multi-Branch Retail",
     title: "Branch Stock & Cash Control",
     summary:
       "Connect showrooms and warehouses under one live inventory log with simple daily store cash reconciliation.",
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "South Asian warehouse specialist organizing cartons in modern distribution hub"
+    image: "/images/collection-shelf.jpg",
+    alt: "Leather bags arranged on a retail shelf ready for branch stock tracking"
   },
   {
     sector: "Wholesale & Distribution",
     title: "Distributor Dispatch & Payouts",
     summary:
       "Automate courier booking and keep distributor invoices, delivered parcels, and bank deposits matched cleanly.",
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian corporate executives reviewing distribution operations in boardroom"
+    image: "/images/enabler-crossborder-logistics.jpg",
+    alt: "Delivery vans queued outside a regional logistics gateway for wholesale dispatch"
   }
 ] as const;
 
@@ -334,7 +334,8 @@ export function PublicSolutionsRoute({
             {/* Left Selector List — capped to a captureable pane on desktop */}
             <div className="lg:col-span-5" role="tablist" aria-orientation="vertical">
               <div className="relative">
-                <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:pr-1.5 xl:max-h-[26rem]">
+                <div className="relative">
+                  <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:pr-1.5 xl:max-h-[26rem]">
                   {filteredItems.map((item) => {
                   const isSelected = item.id === activeItem?.id;
                   return (
@@ -384,6 +385,10 @@ export function PublicSolutionsRoute({
                     </div>
                   );
                 })}
+                  </div>
+                  {filteredItems.length > 6 ? (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-10 bg-gradient-to-t from-[#F7F5F0] via-[#F7F5F0]/75 to-transparent lg:block" />
+                  ) : null}
                 </div>
                 {filteredItems.length > 6 ? (
                   <div className="mt-2 hidden items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A837D] lg:flex">

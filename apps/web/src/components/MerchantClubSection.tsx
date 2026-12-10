@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ArrowRight, Globe2, MapPin, ShieldCheck } from "lucide-react";
 import { CurrencyCode, formatMoney } from "../lib/api";
+import { SectionHeader } from "./SectionHeader";
 
 type ZoneName = "Bangladesh" | "India" | "Sri Lanka" | "Pakistan" | "Nepal";
 type ZoneFilter = "All zones" | ZoneName;
@@ -104,30 +105,28 @@ export function MerchantClubSection({
   return (
     <section id="club" className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section">
       <div className="nc-container nc-gutter">
-        {/* Trade Zone Header */}
-        <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
-          <div className="max-w-[62ch]">
-            <div className="nc-eyebrow flex items-center gap-2 text-[#9E5700]">
-              <Globe2 className="h-3.5 w-3.5" />
-              <span>NineCube Digital · Verified Trade Network</span>
+        {/* Standard one-line editorial header (shared with home + solutions) */}
+        <SectionHeader
+          eyebrow={
+            <>
+              <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Merchant Club · Trade Network</span>
+            </>
+          }
+          title="Verified trade partners across South Asia."
+          lead="Connect directly with vetted manufacturers, suppliers, distributors, importers and exporters, and trade advisors across active regional trade zones. Direct business contacts are shared only after company verification."
+        />
+
+        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="nc-text-xs text-left">
+            <div className="text-[#504C4A]">Membership fee</div>
+            <div className="font-mono-num font-semibold text-[#141213]">
+              {formatMoney(2500, currency)}/mo{" "}
+              <span className="font-sans font-normal text-[#6E6966]">(included in Pro)</span>
             </div>
-            <h2 className="font-display nc-h2 mt-2.5 text-[#141213]">
-              Trusted business trade organized by commercial zone and hub.
-            </h2>
-            <p className="nc-body mt-2.5 text-[#504C4A]">
-              Connect directly with vetted manufacturers, suppliers, distributors, importers/exporters, and trade
-              advisors across active regional trade zones. Direct business contacts are shared only after company verification.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="nc-text-xs text-left lg:text-right">
-              <div className="text-[#504C4A]">Membership fee</div>
-              <div className="font-mono-num font-semibold text-[#141213]">
-                {formatMoney(2500, currency)}/mo{" "}
-                <span className="font-sans font-normal text-[#6E6966]">(included in Pro)</span>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() =>

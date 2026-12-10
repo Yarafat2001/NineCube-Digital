@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
+  ArrowDown,
   ArrowRight,
   Check,
   Eye,
@@ -44,8 +45,8 @@ const SHOWCASE_PROFILES: SolutionShowcaseProfile[] = [
       "Give buyers a reliable webshop with bKash, Nagad, cards, and cash on delivery connected straight to your inventory.",
     problemSolved:
       "Stops missed chat messages, manual order typing, and accidental overselling during busy sales campaigns.",
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian corporate e-commerce team reviewing online storefront in a sunlit modern office",
+    image: "/images/enabler-omnichannel-studio.jpg",
+    alt: "Online store team reviewing sales and product performance at desktop workstations",
     outcomes: [
       "Mobile-ready shop & corporate site under your brand",
       "Automatic stock lock the moment a customer checks out",
@@ -107,8 +108,8 @@ const SHOWCASE_PROFILES: SolutionShowcaseProfile[] = [
       "Keep every buyer's order history, wholesale preferences, and delivery support tickets linked together in one directory.",
     problemSolved:
       "Staff answer customer questions faster without asking buyers to repeat order numbers or search old threads.",
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "South Asian corporate customer success team coordinating buyer orders at oak conference table",
+    image: "/images/story-boutique.jpg",
+    alt: "Retail associate helping a customer choose a leather bag inside a boutique",
     outcomes: [
       "Searchable directory of retail and wholesale buyers",
       "Support tickets linked directly to invoices & parcels",
@@ -149,8 +150,8 @@ const SHOWCASE_PROFILES: SolutionShowcaseProfile[] = [
       "From brand design and staff workshops to custom B2B dealer portals and ERP bridges, our team handles the heavy lifting.",
     problemSolved:
       "Helps busy companies launch smoothly without pulling founders away from daily trade and client relationships.",
-    image: "/images/sa-corp-executive.jpg",
-    alt: "South Asian corporate directors planning system rollout in modern walnut boardroom",
+    image: "/images/corp-cmp-executive.jpg",
+    alt: "Executive team planning a system rollout around a boardroom table at dusk",
     outcomes: [
       "Practical 90-day rollout and role-based team training",
       "Store setup, payment/courier wiring & catalog launch",
@@ -287,7 +288,9 @@ export function ModernSolutionsShowcase({
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start xl:gap-10">
           {/* Left: Minimal Airy Selector List */}
           <div className="lg:col-span-5" role="tablist" aria-orientation="vertical">
-            <div className="divide-y divide-[#E4DFD6]">
+            <div className="relative">
+              <div className="relative">
+                <div className="nc-thin-scroll divide-y divide-[#E4DFD6] lg:max-h-[30rem] lg:overflow-y-auto lg:pr-1.5 xl:max-h-[26rem]">
               {filteredProfiles.map((item) => {
                 const isSelected = item.id === activeProfile?.id;
                 return (
@@ -349,6 +352,17 @@ export function ModernSolutionsShowcase({
                   </div>
                 );
               })}
+                </div>
+                {filteredProfiles.length > 4 ? (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-10 bg-gradient-to-t from-[#F7F5F0] via-[#F7F5F0]/75 to-transparent lg:block" />
+                ) : null}
+              </div>
+              {filteredProfiles.length > 4 ? (
+                <div className="mt-2 hidden items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A837D] lg:flex">
+                  <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                  <span>Scroll list</span>
+                </div>
+              ) : null}
             </div>
           </div>
 

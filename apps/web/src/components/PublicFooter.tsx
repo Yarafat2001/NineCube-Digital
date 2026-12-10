@@ -50,7 +50,7 @@ const SOCIAL_CHANNELS = [
   }
 ];
 
-const REGIONS = ["Bangladesh", "India", "Sri Lanka", "Pakistan", "Nepal"];
+const REGION_LABEL = "South Asia · Regional trade network";
 
 type FooterItem = {
   label: string;
@@ -411,7 +411,7 @@ export function PublicFooter({
             </div>
             <div className="inline-flex items-center gap-1.5">
               <Globe2 className="h-3.5 w-3.5 text-[#F59626]" aria-hidden="true" />
-              <span className="font-mono-num">{REGIONS.join(" · ")}</span>
+              <span className="font-medium">{REGION_LABEL}</span>
             </div>
           </div>
 
