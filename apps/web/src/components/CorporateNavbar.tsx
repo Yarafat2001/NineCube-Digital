@@ -167,7 +167,7 @@ export function CorporateNavbar({
 
           {/* Clean Streamlined Navbar */}
           <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-7">
-            {/* Solutions Dropdown */}
+            {/* Enablement Dropdown — clear, non-technical outcomes */}
             <div className="relative">
               <button
                 type="button"
@@ -180,7 +180,7 @@ export function CorporateNavbar({
                     : "border-transparent text-[#504C4A] hover:text-[#141213]"
                 }`}
               >
-                <span>Solutions</span>
+                <span>Enablement</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-150 ${
                     openMenu === "solutions" ? "rotate-180 text-[#9E5700]" : "text-[#6E6966]"
@@ -205,7 +205,7 @@ export function CorporateNavbar({
                   >
                     <span className="nc-text-sm font-semibold text-[#141213]">Business Software</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      8 ready-made tools for online sales, stock, and team coordination
+                      Sales, stock, billing, and team tools in one place.
                     </span>
                   </button>
 
@@ -219,9 +219,9 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <span className="nc-text-sm font-semibold text-[#141213]">Hands-On Setup Services</span>
+                    <span className="nc-text-sm font-semibold text-[#141213]">Enablement Services</span>
                     <span className="nc-text-xs mt-0.5 text-[#504C4A]">
-                      14 guided services covering launch, staff training, and custom workflows
+                      Setup, training, and custom builds by our team.
                     </span>
                   </button>
 
@@ -238,7 +238,7 @@ export function CorporateNavbar({
                       }}
                       className="nc-transition nc-text-xs flex w-full items-center justify-between rounded-xl px-3.5 py-2 font-semibold text-[#9E5700] hover:bg-[#EAE6DF]/70"
                     >
-                      <span>Tailored Industry Solutions</span>
+                      <span>Industry &amp; custom systems</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -473,7 +473,7 @@ export function CorporateNavbar({
                 }}
                 className="nc-body flex min-h-11 items-center justify-between rounded-xl px-3 text-left font-medium text-[#141213] hover:bg-[#EAE6DF]"
               >
-                <span>Solutions (Modules &amp; Services)</span>
+                <span>Enablement</span>
                 <ArrowRight className="h-4 w-4 text-[#6E6966]" />
               </button>
               <button

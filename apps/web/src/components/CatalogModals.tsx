@@ -69,7 +69,7 @@ export function ModuleServicePreviewModal({
               {copy.modals.previewWorkflowTitle}
             </span>
             <div className="flex gap-1.5">
-              {["01 · Setup", "02 · Daily Action", "03 · Outcome"].map((lbl, idx) => (
+              {["Setup", "Daily use", "Outcome"].map((lbl, idx) => (
                 <button
                   key={lbl}
                   type="button"

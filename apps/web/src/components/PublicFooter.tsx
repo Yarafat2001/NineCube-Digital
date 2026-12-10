@@ -171,7 +171,7 @@ export function PublicFooter({
           }
         },
         {
-          label: "Hands-On Services",
+          label: "Enablement Services",
           href: "#/solutions",
           onClick: (event) => {
             event.preventDefault();

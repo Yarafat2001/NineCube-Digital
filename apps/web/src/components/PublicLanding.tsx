@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, Check, Play, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import {
   BUSINESS_STAGES,
@@ -16,11 +16,13 @@ import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
 import { PublicSolutionsRoute } from "../pages/PublicSolutionsRoute";
 import { BuildOrConnectFlow } from "./BuildOrConnectFlow";
+import { ClientPortfolioSection } from "./ClientPortfolioSection";
 import { CorporateNavbar, PublicPageId } from "./CorporateNavbar";
 import { FourLayerInteractiveDemos, LayerKey } from "./FourLayerInteractiveDemos";
 import { GovernancePolicySection, PolicyBriefModal, PolicyDocKey } from "./GovernancePolicySection";
 import { InteractiveDemo } from "./InteractiveDemo";
 import { MerchantClubSection } from "./MerchantClubSection";
+import { OfflineOnlineBanner } from "./OfflineOnlineBanner";
 import { PublicFooter } from "./PublicFooter";
 import { ModernSolutionsShowcase } from "./ModernSolutionsShowcase";
 import { PlatformWalkthroughModal } from "./PlatformWalkthroughModal";
@@ -28,33 +30,29 @@ import { PlatformWalkthroughModal } from "./PlatformWalkthroughModal";
 const HERO_SCENES = [
   {
     id: "studio",
-    num: "01",
-    label: "Operations",
-    caption: "Online store, payments & daily team tasks",
+    label: "Showroom & online",
+    caption: "Same stock, same orders, one team",
     image: "/images/sa-corp-commerce.jpg",
     alt: "Corporate operations team reviewing storefront and sales performance"
   },
   {
     id: "fulfillment",
-    num: "02",
-    label: "Fulfillment",
-    caption: "Live stock protection & courier pickup",
+    label: "Stock & delivery",
+    caption: "Know what is on the shelf and on the way",
     image: "/images/sa-corp-fulfillment.jpg",
     alt: "Warehouse specialist scanning outbound parcels in fulfillment center"
   },
   {
     id: "trade",
-    num: "03",
-    label: "Trade Network",
-    caption: "Verified regional factories, wholesalers & buyers",
+    label: "Trade network",
+    caption: "Verified buyers, suppliers, and partners",
     image: "/images/sa-corp-trade.jpg",
     alt: "Apparel and trade executives inspecting fabric swatches together"
   },
   {
     id: "executive",
-    num: "04",
-    label: "Owner Profit",
-    caption: "Combined BDT & USD profit overview",
+    label: "Owner profit",
+    caption: "See what the business really earned",
     image: "/images/sa-corp-executive.jpg",
     alt: "Executive team reviewing consolidated net margin in boardroom"
   }
@@ -213,13 +211,14 @@ export function PublicLanding({
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
                   <div className="flex flex-col justify-center lg:col-span-6">
                     <p className="text-sm font-medium tracking-tight text-[#9A5200]">
-                      Built for growing regional &amp; cross-border businesses
+                      For growing regional &amp; cross-border businesses
                     </p>
                     <h1 className="font-display nc-h1 mt-3 text-[#141213]">
                       One organized system for sales, stock, teams, and profit.
                     </h1>
                     <p className="mt-4 max-w-[46ch] text-base leading-[1.6] text-[#4B4644] sm:text-[17px]">
-                      Unite your online storefront, warehouse stock, 7-department teams, and profit oversight — without messy spreadsheets.
+                      Run your showroom and online store together. One stock count, one order list,
+                      one team — and one clear view of what the business really earned.
                     </p>
 
                     <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -248,12 +247,8 @@ export function PublicLanding({
                       >
                         <Play className="h-3.5 w-3.5 fill-[#9A5200] text-[#9A5200] transition-transform duration-150 group-hover:scale-110" />
                         <span className="underline decoration-[#CFC9BE] underline-offset-4 group-hover:decoration-[#9A5200]">
-                          Watch 48-second walkthrough
+                          See a working day on NineCube
                         </span>
-                        <span className="text-xs text-[#7A7571]" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="text-xs text-[#6E6966]">Step-by-step overview</span>
                       </button>
                     </div>
                   </div>
@@ -323,7 +318,6 @@ export function PublicLanding({
                                   : "text-[#554F4C] hover:bg-[#EAE6DF]/70 hover:text-[#141213]"
                               }`}
                             >
-                              <span className="font-mono-num mr-1.5 opacity-70">{scene.num}</span>
                               <span>{scene.label}</span>
                             </button>
                           );
@@ -333,70 +327,83 @@ export function PublicLanding({
                   </div>
                 </div>
 
-                {/* 4-Column Dynamic Quick Navigation Cards */}
-                <div className="mt-10 grid grid-cols-1 gap-4 min-[460px]:grid-cols-2 lg:grid-cols-4">
-                  {(
-                    [
-                      {
-                        label: "Business Software",
-                        val: `${saasAll.length} Tools`,
-                        sub: "Online store, stock, billing & teams",
-                        onClick: () => {
-                          setCatalogTab("saas");
-                          navigatePage("solutions");
-                        }
-                      },
-                      {
-                        label: "Hands-On Services",
-                        val: `${customAll.length} Services`,
-                        sub: "Setup, branding, store & training",
-                        onClick: () => {
-                          setCatalogTab("custom");
-                          navigatePage("solutions");
-                        }
-                      },
-                      {
-                        label: "Live Operations",
-                        val: "4 Steps",
-                        sub: "Daily team work to owner profit view",
-                        onClick: () => navigatePage("platform")
-                      },
-                      {
-                        label: "Multi-Currency Billing",
-                        val: "BDT & USD",
-                        sub: "Clear local and export accounting",
-                        onClick: () => navigatePage("plans")
-                      }
-                    ] as const
-                  ).map((item, idx) => (
+                {/* Platform at a glance — live catalog counts, not vanity cards */}
+                <div className="mt-10 border-t border-[#CFC9BE] pt-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="nc-eyebrow text-[#9A5200]">Platform at a glance</p>
                     <button
-                      key={item.label}
                       type="button"
-                      style={{ animationDelay: `${idx * 90}ms` }}
-                      onClick={item.onClick}
-                      className="nc-neu-card nc-kpi-card nc-btn-press nc-card-pad-sm group flex flex-col justify-between rounded-2xl text-left"
+                      onClick={() => {
+                        setCatalogTab("saas");
+                        navigatePage("solutions");
+                      }}
+                      className="nc-transition inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#9A5200] hover:text-[#141213]"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="nc-text-xs font-medium text-[#66605C] transition-colors group-hover:text-[#9A5200]">
-                          {item.label}
-                        </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#8A837D] transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[#9A5200]" />
-                      </div>
-                      <div className="nc-kpi-value mt-2 text-[#141213]">{item.val}</div>
-                      <div className="nc-text-xs mt-1 text-[#4B4644]">{item.sub}</div>
+                      <span>Explore enablement</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
-                  ))}
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:gap-x-8">
+                    {[
+                      {
+                        value: saasAll.length > 0 ? String(saasAll.length) : "—",
+                        label: "Business tools",
+                        sub: "Sell, stock, bill, and manage teams."
+                      },
+                      {
+                        value: customAll.length > 0 ? String(customAll.length) : "—",
+                        label: "Enablement services",
+                        sub: "Setup, training, and custom builds."
+                      },
+                      {
+                        value: "7",
+                        label: "Departments",
+                        sub: "Clear roles, budgets, and tasks."
+                      },
+                      {
+                        value: "BDT + USD",
+                        label: "Currencies",
+                        sub: "Local and cross-border books."
+                      }
+                    ].map((stat, idx) => (
+                      <div
+                        key={stat.label}
+                        className={`sm:border-l sm:border-[#D8D2C8] sm:pl-6 ${
+                          idx === 0 ? "sm:border-l-0 sm:pl-0" : ""
+                        }`}
+                      >
+                        <div
+                          className={`font-mono-num font-semibold leading-none text-[#141213] ${
+                            stat.value === "BDT + USD"
+                              ? "text-xl sm:text-2xl"
+                              : "text-3xl sm:text-4xl"
+                          }`}
+                        >
+                          {stat.value}
+                        </div>
+                        <div className="mt-1.5 text-sm font-semibold text-[#141213]">{stat.label}</div>
+                        <div className="mt-0.5 text-xs leading-snug text-[#6E6966]">{stat.sub}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* Clean Website Solutions Showcase on the Home Front */}
+            {/* Offline showroom → online store story banner */}
+            <OfflineOnlineBanner onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
+
+            {/* Enablement showcase — the former "Solutions" area */}
             <ModernSolutionsShowcase
               onTrySandbox={onTrySandbox}
               onEnlist={jumpToEnlist}
               onNavigatePlans={() => navigatePage("plans")}
               onNavigateSolutions={() => navigatePage("solutions")}
             />
+
+            {/* Client systems portfolio */}
+            <ClientPortfolioSection onEnlist={jumpToEnlist} />
           </div>
         )}
 

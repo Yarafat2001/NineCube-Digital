@@ -207,22 +207,22 @@ export const SERVICE_CONFIGURATION_COPY: ServiceConfigurationCopy = {
       `Browse all ${moduleCount} business tools, ${serviceCount} setup services, and tailored business examples.`
   },
   modals: {
-    previewWorkflowTitle: "Step-by-step team preview",
+    previewWorkflowTitle: "How it works in your team",
     previewSteps: [
       {
-        title: "Step 01 · Simple Team Setup",
+        title: "Simple team setup",
         body: (name) =>
           `Turn on ${name} inside your workspace with BDT & USD currencies and staff permissions ready.`,
         accentClass: "text-[#9E5700]"
       },
       {
-        title: "Step 02 · Daily Staff Action",
+        title: "Daily staff action",
         body: () =>
           "Your team updates orders, stock, and customer tickets in real time without copying rows into spreadsheets.",
         accentClass: "text-[#9E5700]"
       },
       {
-        title: "Step 03 · Owner Overview & Verification",
+        title: "Owner overview & verification",
         body: () =>
           "Updates flow straight into the Owner Profit Overview and activity record so leaders see clear results.",
         accentClass: "text-[#1E8A5C]"

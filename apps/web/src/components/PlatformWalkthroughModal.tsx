@@ -11,7 +11,6 @@ import {
 
 interface WalkthroughLayer {
   id: "l1" | "l2" | "l3" | "l4";
-  num: string;
   label: string;
   title: string;
   caption: string;
@@ -26,49 +25,45 @@ const TOTAL_DURATION_SEC = 48;
 const WALKTHROUGH_LAYERS: WalkthroughLayer[] = [
   {
     id: "l1",
-    num: "01",
-    label: "Storefront & Teams",
-    title: "My Online Shop & 7-Team Matrix in action",
+    label: "Sales & service",
+    title: "Every order in one place",
     caption:
-      "Inspect active SKUs, open Order #NC-1022's 3-way reconciliation modal, and switch departments across Teams & Budgets.",
+      "Showroom sales, online orders, and the sales team work from one list — with stock reserved at checkout.",
     narration:
-      "Layer one connects Storefront & Teams directly inside My Online Shop and the seven-department matrix.",
+      "The day starts with one order list. Showroom sales and online orders sit together, and the sales team sees the same stock reserved the moment a customer checks out.",
     videoSrc: "/demos/layer-01-storefront-teams.mp4",
     posterSrc: "/demos/layer-01-poster.png"
   },
   {
     id: "l2",
-    num: "02",
-    label: "Inventory & Billing",
-    title: "Atomic Stock Ledger, Invoices & Audit Logs",
+    label: "Stock & billing",
+    title: "One stock count that stays true",
     caption:
-      "Adjust shelf counts atomically, trace append-only inventory deltas, generate hosted payment links, and inspect audit history.",
+      "Restocks, returns, and invoices update the same shelf count your showroom and online team see.",
     narration:
-      "Layer two covers Inventory & Billing, updating SKU stock atomically, creating invoices with hosted payment links, and saving every move to audit logs.",
+      "When stock arrives or a parcel comes back, the shelf count updates once. Invoices and payment links stay tied to the same order, so nobody works from an old number.",
     videoSrc: "/demos/layer-02-inventory-billing.mp4",
     posterSrc: "/demos/layer-02-poster.png"
   },
   {
     id: "l3",
-    num: "03",
-    label: "Channel Connectors",
-    title: "Live Sync across WooCommerce, bKash, Stripe & Steadfast",
+    label: "Connected channels",
+    title: "Your shop, payments, and courier in sync",
     caption:
-      "Trigger live Sync now batches, queue Async 202 webhook events, and flush transactional outbox deliveries cleanly.",
+      "Keep your website, payment apps, and courier connected without re-typing a single order.",
     narration:
-      "Layer three shows Channel Connectors running live batch syncs, asynchronous webhook queues, and consumer outbox deliveries.",
+      "Your existing website, payment apps, and courier stay connected. New orders arrive once, payments match automatically, and the warehouse prints the parcel without double entry.",
     videoSrc: "/demos/layer-03-channel-connectors.mp4",
     posterSrc: "/demos/layer-03-poster.png"
   },
   {
     id: "l4",
-    num: "04",
-    label: "Executive Dashboard",
-    title: "Owner's Overview & Money & Profit Ledger",
+    label: "Owner profit",
+    title: "What the business really earned",
     caption:
-      "Refresh consolidated SQL figures, inspect the 12-week trend & Needs attention alerts, issue directives, and verify net margin.",
+      "Owner-only revenue, expenses, and net margin in BDT and USD — one clear view at the end of the day.",
     narration:
-      "Layer four opens the Executive Dashboard showing consolidated BDT and USD revenue, net margin, alerts, and owner directives.",
+      "At the end of the day, the owner sees revenue, expenses, and net margin in BDT and USD. It is one clear view of what the business really earned.",
     videoSrc: "/demos/layer-04-executive-dashboard.mp4",
     posterSrc: "/demos/layer-04-poster.png"
   }
@@ -187,14 +182,17 @@ export function PlatformWalkthroughModal({
         <div className="flex items-center justify-between gap-4 border-b border-[#E5E0D6] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-medium text-[#9A5200]">
-              48-second real workspace walkthrough
+              A working day on NineCube · one organized system
             </p>
             <h2
               id="walkthrough-modal-title"
               className="font-display text-base font-semibold text-[#141213] sm:text-lg"
             >
-              {layer.num}. {layer.label} — {layer.title}
+              {layer.label} — {layer.title}
             </h2>
+            <p className="mt-0.5 text-[11px] text-[#6E6966]">
+              Sales, stock, teams, and profit in one place.
+            </p>
           </div>
 
           <button
@@ -234,7 +232,7 @@ export function PlatformWalkthroughModal({
                     key={item.id}
                     type="button"
                     onClick={() => jumpToLayer(idx)}
-                    aria-label={`Jump to Layer ${item.num}: ${item.label}`}
+                    aria-label={`Jump to ${item.label}`}
                     className="group py-0.5 text-left"
                   >
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
@@ -307,7 +305,7 @@ export function PlatformWalkthroughModal({
                     : "hover:text-[#141213]"
                 }`}
               >
-                {item.num}. {item.label}
+                {item.label}
               </button>
             ))}
           </div>

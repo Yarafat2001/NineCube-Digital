@@ -144,7 +144,7 @@ const SOLUTION_VISUAL_MAP: Record<
 };
 
 const SAAS_SOLUTION_TABS = [
-  { id: "all", label: "All Solutions" },
+  { id: "all", label: "All areas" },
   { id: "sell", label: "Selling Online" },
   { id: "stock", label: "Stock Control" },
   { id: "team", label: "Team Management" },
@@ -153,7 +153,7 @@ const SAAS_SOLUTION_TABS = [
 ] as const;
 
 const SERVICE_SOLUTION_TABS = [
-  { id: "all", label: "All Services" },
+  { id: "all", label: "All services" },
   { id: "sell", label: "Store & Channels" },
   { id: "grow", label: "Brand & Growth" },
   { id: "team", label: "Systems & Training" },
@@ -189,15 +189,15 @@ const INDUSTRY_SPOTLIGHTS = [
 
 const ROLLOUT_STEPS = [
   {
-    step: "01. Understand your workflow",
+    step: "Understand your workflow",
     detail: "We map how orders, stock, and cash currently move across your team."
   },
   {
-    step: "02. Configure & connect",
+    step: "Configure & connect",
     detail: "Set up your storefront, payment gateways, courier booking, and team permissions."
   },
   {
-    step: "03. Train & hand over",
+    step: "Train & hand over",
     detail: "Practical sessions for sales, warehouse, and finance so everyone starts confident."
   }
 ] as const;
@@ -257,14 +257,14 @@ export function PublicSolutionsRoute({
           {/* Standard one-line editorial header (shared with the home page) */}
           <SectionHeader
             as="h1"
-            eyebrow="NineCube Solutions"
-            title="Practical software for growing businesses."
-            lead="Pick a solution area to see how it simplifies daily selling, warehouse stock, team work, and owner visibility."
+            eyebrow="NineCube Enablement"
+            title="Practical software and hands-on help for growing businesses."
+            lead="Pick an area to see how it simplifies daily selling, warehouse stock, team work, and owner visibility."
             actions={
               <div
                 className="nc-neu-inset inline-flex shrink-0 rounded-xl p-1"
                 role="tablist"
-                aria-label="Solution focus"
+                aria-label="Enablement focus"
               >
                 <button
                   type="button"
@@ -306,7 +306,7 @@ export function PublicSolutionsRoute({
           <div
             className="nc-no-scrollbar -mx-4 mt-8 flex items-center gap-2 overflow-x-auto border-b border-[#DFDBD3] px-4 sm:mx-0 sm:px-0"
             role="tablist"
-            aria-label="Filter solutions by business area"
+            aria-label="Filter enablement by business area"
           >
             {tabs.map((tab) => {
               const selected = catFilter === tab.id;
@@ -505,11 +505,11 @@ export function PublicSolutionsRoute({
         </div>
       </section>
 
-      {/* Industry Solutions & Custom Builds — Clean Visual Cards, Zero Text Walls */}
+      {/* Industry & custom systems — clean visual cards, zero text walls */}
       <section id="custom-solutions" className="border-t border-[#CFC9BE] bg-[#ECE8E0] py-14 lg:py-20">
         <div className="nc-container nc-gutter">
           <SectionHeader
-            eyebrow="Industry Blueprints & Custom Builds"
+            eyebrow="Industry & Custom Systems"
             title="Built around how your sector works."
             lead="When off-the-shelf setups need custom approval flows, branch rules, or buyer portals, we configure NineCube to match."
             actions={

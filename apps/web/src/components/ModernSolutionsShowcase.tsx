@@ -162,7 +162,7 @@ const SHOWCASE_PROFILES: SolutionShowcaseProfile[] = [
 ];
 
 const CATEGORY_TABS = [
-  { id: "all", label: "All Solutions" },
+  { id: "all", label: "All areas" },
   { id: "sell", label: "Online Selling" },
   { id: "stock", label: "Stock & Delivery" },
   { id: "team", label: "Teams & Profit" },
@@ -234,9 +234,9 @@ export function ModernSolutionsShowcase({
       <div className="nc-container nc-gutter">
         {/* Standard one-line editorial header (shared with the solutions route) */}
         <SectionHeader
-          eyebrow="Solutions"
+          eyebrow="Enablement"
           title="One system for everyday business bottlenecks."
-          lead="Select a challenge below to see how our tools and specialists keep sales, stock, teams, and cash flow connected."
+          lead="Choose an area to see how our tools and specialists keep sales, stock, teams, and cash flow connected."
           actions={
             onNavigateSolutions ? (
               <button
@@ -244,7 +244,7 @@ export function ModernSolutionsShowcase({
                 onClick={onNavigateSolutions}
                 className="nc-transition nc-text-sm inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-[#9A5200] hover:text-[#141213]"
               >
-                <span>Explore full solutions guide</span>
+                <span>Explore all enablement</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             ) : null

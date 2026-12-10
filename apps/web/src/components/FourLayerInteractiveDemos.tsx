@@ -20,7 +20,7 @@ interface RecordedChapter {
 
 interface LayerDemoSpec {
   id: LayerKey;
-  layerNum: string;
+  focusLabel: string;
   name: string;
   shortDesc: string;
   heroTitle: string;
@@ -37,12 +37,12 @@ interface LayerDemoSpec {
 const LAYER_DEMOS: LayerDemoSpec[] = [
   {
     id: "l1",
-    layerNum: "Layer 01",
+    focusLabel: "Sales & service",
     name: "Storefront & Teams",
-    shortDesc: "Online shop · Orders · 7 teams",
-    heroTitle: "Run your online shop, orders, and 7 teams in one screen.",
+    shortDesc: "Showroom · Online orders · Team",
+    heroTitle: "Run your showroom, online shop, and team from one screen.",
     subtitle:
-      "See products, incoming orders, and team budgets together without switching tools.",
+      "See orders, stock, and team priorities together — without switching tools.",
     videoSrc: "/demos/layer-01-storefront-teams.mp4",
     posterSrc: "/demos/layer-01-poster.png",
     routeAddress: "Online Shop  →  Teams & Budgets",
@@ -59,7 +59,7 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
         seekSec: 0,
         detail: "Check live item counts, prices, and incoming customer orders.",
         voiceOver:
-          "Layer one shows your online shop products, stock counts, and incoming orders in one view."
+          "The working day starts with one view of products, stock counts, and incoming orders."
       },
       {
         label: "Check Order Details",
@@ -71,9 +71,9 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
       {
         label: "Open Team Budgets",
         seekSec: 7.1,
-        detail: "Track spending and tasks across all 7 business departments.",
+        detail: "Track spending and tasks across all seven business departments.",
         voiceOver:
-          "Next, Teams and Budgets tracks monthly spend and projects across seven departments."
+          "Teams and budgets keep monthly spend and projects visible across every department."
       },
       {
         label: "Review Team Goals",
@@ -86,12 +86,12 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
   },
   {
     id: "l2",
-    layerNum: "Layer 02",
+    focusLabel: "Stock & billing",
     name: "Inventory & Billing",
     shortDesc: "Stock updates · Invoices · History",
-    heroTitle: "Control stock levels, send invoices, and keep clear records.",
+    heroTitle: "Keep stock, invoices, and records straight.",
     subtitle:
-      "Update warehouse stock safely, share customer payment links, and track every change.",
+      "Restock safely, share payment links, and see every change in one place.",
     videoSrc: "/demos/layer-02-inventory-billing.mp4",
     posterSrc: "/demos/layer-02-poster.png",
     routeAddress: "Stock Ledger  →  Billing  →  Activity",
@@ -108,7 +108,7 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
         seekSec: 0,
         detail: "Click Adjust on any product to add incoming stock units.",
         voiceOver:
-          "Layer two lets warehouse staff click Adjust to add restocks or log returned units cleanly."
+          "When stock arrives, warehouse staff click Adjust to add restocks or log returned units cleanly."
       },
       {
         label: "Check Stock History",
@@ -135,12 +135,12 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
   },
   {
     id: "l3",
-    layerNum: "Layer 03",
+    focusLabel: "Connected channels",
     name: "Channel Connectors",
     shortDesc: "Websites · Payments · Couriers",
-    heroTitle: "Connect your current shop, payment apps, and courier.",
+    heroTitle: "Keep your shop, payments, and courier connected.",
     subtitle:
-      "Sync WooCommerce, Shopify, bKash, SSLCommerz, Stripe, and Steadfast without rebuilding.",
+      "Bring WooCommerce, Shopify, bKash, cards, and Steadfast together without double entry.",
     videoSrc: "/demos/layer-03-channel-connectors.mp4",
     posterSrc: "/demos/layer-03-poster.png",
     routeAddress: "Connectors Hub",
@@ -157,7 +157,7 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
         seekSec: 0,
         detail: "Monitor active storefronts, payment gateways, and Steadfast courier.",
         voiceOver:
-          "Layer three brings your existing storefront, mobile wallets, card gateways, and courier together."
+          "Your existing storefront, mobile wallets, card gateways, and courier stay connected."
       },
       {
         label: "Sync Live Orders",
@@ -184,12 +184,12 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
   },
   {
     id: "l4",
-    layerNum: "Layer 04",
+    focusLabel: "Owner profit",
     name: "Executive Dashboard",
     shortDesc: "Owner profit · Alerts · Directives",
-    heroTitle: "See total revenue, net profit, and team alerts at a glance.",
+    heroTitle: "See what the business really earned.",
     subtitle:
-      "Compare BDT and USD earnings, catch low stock early, and assign tasks to team leads.",
+      "Review revenue, expenses, and net margin in BDT and USD — with early alerts for the team.",
     videoSrc: "/demos/layer-04-executive-dashboard.mp4",
     posterSrc: "/demos/layer-04-poster.png",
     routeAddress: "Executive Cockpit  →  Money & Profit",
@@ -207,7 +207,7 @@ const LAYER_DEMOS: LayerDemoSpec[] = [
         seekSec: 0,
         detail: "Check total sales, net margin, and order-to-bank match rate.",
         voiceOver:
-          "Layer four gives business owners a private view of total sales, net margin, and cash matching."
+          "The owner view gives a private summary of total sales, net margin, and cash matching."
       },
       {
         label: "Refresh Live Totals",
@@ -341,7 +341,7 @@ export function FourLayerInteractiveDemos({
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
             <p className="nc-eyebrow nc-platform-eyebrow text-[#9E5700]">
-              Manage · {layer.layerNum} · {layer.name}
+              Manage · {layer.focusLabel}
             </p>
             <h1 className="font-display nc-h2 nc-platform-title mt-2 text-balance text-[#141213] lg:max-w-[46rem]">
               {layer.heroTitle}
@@ -362,7 +362,7 @@ export function FourLayerInteractiveDemos({
             </button>
             <button
               type="button"
-              onClick={() => onEnlist("Professional", `Interested in ${layer.layerNum} — ${layer.name} on NineCube Digital.`)}
+              onClick={() => onEnlist("Professional", `Interested in ${layer.name} on NineCube Digital.`)}
               className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] lg:min-h-9 lg:px-4 lg:text-[12.5px]"
             >
               <span>Enlist your business</span>
@@ -371,11 +371,11 @@ export function FourLayerInteractiveDemos({
           </div>
         </div>
 
-        {/* Exact 4 Manage Pillars — Preserved Verbatim */}
+        {/* Manage areas — clear names, no ordinal labels */}
         <div
           className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 min-[640px]:gap-3 lg:mt-4 lg:grid-cols-4 lg:gap-2.5"
           role="tablist"
-          aria-label="Four-layer platform architecture"
+          aria-label="Manage workspace areas"
         >
           {LAYER_DEMOS.map((item, idx) => {
             const selected = item.id === activeLayer;
@@ -387,7 +387,7 @@ export function FourLayerInteractiveDemos({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => onSelectLayer(item.id)}
-                title={`${item.layerNum} — ${item.name}: ${item.shortDesc}`}
+                title={`${item.focusLabel} — ${item.name}`}
                 className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[68px] flex-col justify-between overflow-hidden rounded-2xl text-left sm:min-h-[78px] lg:min-h-0 lg:rounded-xl ${
                   selected
                     ? item.isDark
@@ -402,7 +402,7 @@ export function FourLayerInteractiveDemos({
                       selected ? (item.isDark ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
                     }`}
                   >
-                    {item.layerNum}
+                    {item.focusLabel}
                   </span>
                   <span className="nc-text-sm mt-0.5 line-clamp-1 font-semibold leading-snug lg:mt-0 lg:truncate">
                     {item.name}
