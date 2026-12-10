@@ -3,9 +3,10 @@ import {
   ArrowRight,
   ChevronDown,
   Globe2,
-  Layers,
   Menu,
+  Package,
   ShieldCheck,
+  Store,
   X
 } from "lucide-react";
 import { CubeMark } from "./CubeMark";
@@ -281,7 +282,7 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
+                    <Store className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
                       <div className="nc-text-sm font-semibold text-[#141213]">
                         Storefront &amp; Teams
@@ -302,7 +303,7 @@ export function CorporateNavbar({
                     }}
                     className="nc-transition flex w-full items-start gap-3 rounded-xl px-3.5 py-2.5 text-left hover:bg-[#EAE6DF]/70"
                   >
-                    <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
+                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-[#9E5700]" />
                     <div>
                       <div className="nc-text-sm font-semibold text-[#141213]">
                         Inventory &amp; Billing
