@@ -139,12 +139,6 @@ export function ClientPortfolioSection({
         </div>
       </div>
 
-      <CorporatePrototypeModal
-        prototype={activePrototype}
-        onClose={() => setActivePrototype(null)}
-        onTrySandbox={onTrySandbox || (() => onEnlist("Professional", "Requesting live workspace trial."))}
-        onEnlist={onEnlist}
-      />
     </section>
   );
 }
