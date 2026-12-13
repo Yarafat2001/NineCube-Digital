@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Building2,
@@ -6,141 +6,152 @@ import {
   Globe2,
   Layers,
   Package,
-  ShieldCheck,
   ShoppingBag,
   X
 } from "lucide-react";
 
+export type PrototypeSystemId =
+  | "textile-export"
+  | "dhakathread"
+  | "wholesale"
+  | "multibranch";
+
 export interface PrototypeSystem {
-  id: string;
+  id: PrototypeSystemId;
   name: string;
-  domain: string;
   sector: string;
   systemType: string;
   summary: string;
   heroHeadline: string;
   heroSub: string;
   heroImage: string;
+  heroImageAlt: string;
   highlights: string[];
-  catalogSample: { sku: string; name: string; spec: string; moq: string }[];
+  catalogSample: {
+    sku: string;
+    name: string;
+    spec: string;
+    unitLabel: string;
+    unit: string;
+  }[];
   portalWorkflow: { stage: string; owner: string; outcome: string }[];
 }
 
 export const PROTOTYPE_SYSTEMS: PrototypeSystem[] = [
   {
-    id: "rexyl",
-    name: "Rexyl Textile Limited",
-    domain: "rexyltextile.com",
-    sector: "Textile & Export Manufacturing",
-    systemType: "Corporate Website + Export Buyer Portal",
+    id: "textile-export",
+    name: "Bangladesh Textile Export",
+    sector: "Textile and garment export",
+    systemType: "Buyer catalogue and export workflow",
     summary:
-      "Company website with live fabric catalog, sample dispatch tracking, and export invoices.",
-    heroHeadline: "Woven & Knit Fabrics Engineered for Global Apparel Brands.",
+      "A sample textile site for fabric enquiries, pro-forma orders and shipment milestones.",
+    heroHeadline: "Fabric specifications and sample requests for export buyers.",
     heroSub:
-      "ISO-aligned textile production from Dhaka to Europe and North America — with direct buyer specification sheets, sample requests, and export order tracking.",
+      "A Bangladesh textile exporter can present fabrics, collect sample requests and keep each buyer's order milestones together.",
     heroImage: "/images/sa-corp-trade.jpg",
+    heroImageAlt: "Bangladeshi textile professionals reviewing fabric samples",
     highlights: [
-      "Corporate brand site & sustainability credentials",
-      "Digital fabric swatch catalog with GSM & composition specs",
-      "Pro-forma invoice generation in BDT & USD",
-      "Live sample dispatch & bulk shipment milestone tracking"
+      "Fabric catalogue with GSM, composition and MOQ",
+      "Sample requests with buyer details",
+      "Pro-forma invoices in BDT or USD",
+      "Shipment milestones for export teams"
     ],
     catalogSample: [
-      { sku: "RXL-TWL-280", name: "Organic Cotton Twill", spec: "280 GSM · 100% Combed Cotton", moq: "500 yds" },
-      { sku: "RXL-FLC-340", name: "Brushed Heavy Fleece", spec: "340 GSM · 80/20 Cotton-Poly", moq: "800 kg" },
-      { sku: "RXL-JRS-190", name: "Single Jersey Stretch", spec: "190 GSM · 95% Cotton 5% Elastane", moq: "600 kg" }
+      { sku: "TXT-TWL-280", name: "Organic cotton twill", spec: "280 GSM · 100% combed cotton", unitLabel: "Minimum order", unit: "500 yds" },
+      { sku: "TXT-FLC-340", name: "Brushed heavy fleece", spec: "340 GSM · 80/20 cotton-poly", unitLabel: "Minimum order", unit: "800 kg" },
+      { sku: "TXT-JRS-190", name: "Single jersey stretch", spec: "190 GSM · 95/5 cotton-elastane", unitLabel: "Minimum order", unit: "600 kg" }
     ],
     portalWorkflow: [
-      { stage: "Buyer Sample Request", owner: "Export Merchandising", outcome: "Courier airway bill & spec card auto-logged" },
-      { stage: "Pro-Forma & LC Approval", owner: "Commercial & Finance", outcome: "USD invoice link matched with bank realization" },
-      { stage: "Container & Mill Dispatch", owner: "Warehouse & Logistics", outcome: "Live carton packing list & port status" }
+      { stage: "Buyer sample request", owner: "Export team", outcome: "Buyer, swatch and requested quantity logged for follow-up" },
+      { stage: "Quote and pro-forma", owner: "Commercial team", outcome: "Quote and agreed currency attached to the buyer's order" },
+      { stage: "Dispatch update", owner: "Warehouse team", outcome: "Packing list and shipment status shared with the buyer" }
     ]
   },
   {
     id: "dhakathread",
-    name: "Dhaka Thread & Co.",
-    domain: "shop.dhakathread.com",
-    sector: "Lifestyle & Omnichannel Retail",
-    systemType: "Showroom + Online Storefront System",
+    name: "Dhaka Showroom & Webstore",
+    sector: "Showroom retail in Bangladesh",
+    systemType: "Storefront, payments and delivery example",
     summary:
-      "Showroom and online shop sharing one stock count, bKash & card checkout, and courier booking.",
-    heroHeadline: "Crafted Leather & Heritage Textiles — Direct from Our Showroom.",
+      "A sample Dhaka retail flow for shared stock, local checkout and courier handoff.",
+    heroHeadline: "One product catalogue for showroom and online orders.",
     heroSub:
-      "Shop online or visit our Dhaka flagship. Every web purchase reserves showroom stock immediately and schedules express courier delivery.",
+      "A Dhaka retailer can keep shelf stock, online checkout and courier handoff in one order flow.",
     heroImage: "/images/sa-corp-commerce.jpg",
+    heroImageAlt: "Bangladeshi retail team reviewing an online storefront",
     highlights: [
-      "Unified showroom counter & online storefront inventory",
-      "Instant bKash, Nagad, card & cash-on-delivery checkout",
-      "Automated Steadfast & DHL parcel booking",
-      "Daily owner profit & settlement matching"
+      "Showroom and web orders share stock",
+      "bKash, Nagad or SSLCommerz checkout options",
+      "Pathao or Steadfast delivery booking",
+      "Daily sales and settlement review"
     ],
     catalogSample: [
-      { sku: "DT-101", name: "Leather Tote Bag", spec: "Full-grain vegetable-tanned leather", moq: "1 unit" },
-      { sku: "DT-103", name: "Crossbody Messenger", spec: "Brass clasp · water-resistant lining", moq: "1 unit" },
-      { sku: "DT-104", name: "Jamdani Heritage Shawl", spec: "Handloom cotton-silk blend", moq: "1 unit" }
+      { sku: "DT-101", name: "Leather tote bag", spec: "Full-grain vegetable-tanned leather", unitLabel: "Order unit", unit: "1 item" },
+      { sku: "DT-103", name: "Crossbody messenger", spec: "Brass clasp · water-resistant lining", unitLabel: "Order unit", unit: "1 item" },
+      { sku: "DT-104", name: "Jamdani heritage shawl", spec: "Handloom cotton-silk blend", unitLabel: "Order unit", unit: "1 item" }
     ],
     portalWorkflow: [
-      { stage: "Showroom or Web Checkout", owner: "Sales Team", outcome: "Shelf count reserved across all channels" },
-      { stage: "Payment Confirmation", owner: "Gateway Sync", outcome: "bKash / Stripe payout verified automatically" },
-      { stage: "Courier Handover", owner: "Fulfillment Desk", outcome: "Tracking sent to buyer without manual typing" }
+      { stage: "Showroom or web checkout", owner: "Sales team", outcome: "The order reserves shared stock across channels" },
+      { stage: "Payment confirmation", owner: "Accounts team", outcome: "bKash or Nagad settlement is matched to the order" },
+      { stage: "Courier handoff", owner: "Fulfillment desk", outcome: "Pathao or Steadfast booking is recorded with the order" }
     ]
   },
   {
     id: "wholesale",
-    name: "Apex Regional Distribution",
-    domain: "trade.apexdist.bd",
-    sector: "Wholesale & Supply Chain",
-    systemType: "Dealer Ordering & Credit Portal",
+    name: "Bangladesh Wholesale Distribution",
+    sector: "Wholesale and regional distribution",
+    systemType: "Dealer orders and dispatch example",
     summary:
-      "Dealer ordering portal with wholesale rates, quick repeat orders, credit balances, and delivery tracking.",
-    heroHeadline: "Self-Service Dealer Ordering & Regional Dispatch.",
+      "A sample dealer portal for repeat orders, dispatch tracking and cash reconciliation.",
+    heroHeadline: "Dealer restocks and regional dispatch in one workflow.",
     heroSub:
-      "Empower regional dealers to place restock orders, download VAT invoices, and track route deliveries without phone bottlenecks.",
-    heroImage: "/images/enabler-crossborder-logistics.jpg",
+      "Dealers can repeat orders while warehouse and finance teams track stock, VAT invoices and delivery status.",
+    heroImage: "/images/sa-corp-fulfillment.jpg",
+    heroImageAlt: "Bangladeshi warehouse team preparing wholesale orders for dispatch",
     highlights: [
-      "Tiered wholesale dealer pricing & approved credit limits",
-      "One-click repeat bulk order templates",
-      "Automated regional route & courier tracking",
-      "Reconciled receivable statements for finance teams"
+      "Wholesale pricing and credit checks",
+      "Repeat bulk orders",
+      "Regional delivery tracking",
+      "Receivables and margin review"
     ],
     catalogSample: [
-      { sku: "APX-CS-40", name: "Master Carton · Everyday Staples", spec: "40 units/carton · Barcode labelled", moq: "10 cartons" },
-      { sku: "APX-CS-24", name: "Retail Counter Display Pack", spec: "24 assorted units · POS ready", moq: "5 packs" },
-      { sku: "APX-BULK-01", name: "Regional Warehouse Pallet", spec: "Mixed SKU replenishment lot", moq: "1 pallet" }
+      { sku: "BWD-CS-40", name: "Everyday staples carton", spec: "40 units per carton · barcode labelled", unitLabel: "Minimum order", unit: "10 cartons" },
+      { sku: "BWD-CS-24", name: "Retail counter display pack", spec: "24 assorted units · POS ready", unitLabel: "Minimum order", unit: "5 packs" },
+      { sku: "BWD-BULK-01", name: "Regional warehouse pallet", spec: "Mixed SKU replenishment lot", unitLabel: "Minimum order", unit: "1 pallet" }
     ],
     portalWorkflow: [
-      { stage: "Dealer Portal Reorder", owner: "Regional Buyer", outcome: "Checked against approved credit & warehouse stock" },
-      { stage: "Hub Allocation", owner: "Warehouse Lead", outcome: "Route slip & VAT invoice generated together" },
-      { stage: "Bank Deposit Match", owner: "Accounts Team", outcome: "Dealer balance updated immediately on receipt" }
+      { stage: "Dealer reorder", owner: "Regional buyer", outcome: "Cart checked against credit terms and available stock" },
+      { stage: "Hub allocation", owner: "Warehouse team", outcome: "Pick list, VAT invoice and delivery route prepared" },
+      { stage: "Delivery and payment", owner: "Finance team", outcome: "Delivery status and deposit notes kept with the dealer account" }
     ]
   },
   {
     id: "multibranch",
-    name: "Heritage Multi-Branch Retail",
-    domain: "heritagegroup.com.bd",
-    sector: "Multi-Branch Retail",
-    systemType: "Corporate Site + Multi-Store Operations",
+    name: "Multi-branch Retail Operations",
+    sector: "Multi-branch retail in Bangladesh",
+    systemType: "Branch stock and customer follow-up example",
     summary:
-      "Connect city showrooms, warehouses, and your online store under one brand site and owner view.",
-    heroHeadline: "Every Branch Connected. Every Taka Accounted For.",
+      "A sample branch dashboard for stock transfers, customer follow-ups and daily totals.",
+    heroHeadline: "A clearer view of branch stock, customer follow-ups and sales.",
     heroSub:
-      "Give store managers local stock control while head office sees real-time branch transfers, store cash totals, and consolidated profit.",
-    heroImage: "/images/story-boutique.jpg",
+      "Give managers a shared view of branch stock and customer activity, while head office reviews transfers and daily totals.",
+    heroImage: "/images/sa-corp-executive.jpg",
+    heroImageAlt: "Bangladeshi retail managers reviewing branch operations",
     highlights: [
-      "Corporate website with store locator & live branch stock",
-      "Inter-branch stock transfer requests & approvals",
-      "Daily counter closing cash & card reconciliation",
-      "Owner-only branch profitability comparison"
+      "Customer profiles and follow-up reminders",
+      "Inter-branch stock transfer approvals",
+      "Daily cash and gateway reconciliation",
+      "Branch sales and margin review"
     ],
     catalogSample: [
-      { sku: "HMG-BR-DHK", name: "Banani Flagship Showroom", spec: "Showroom + Click & Collect Hub", moq: "Live Sync" },
-      { sku: "HMG-BR-CTG", name: "Chattogram Regional Store", spec: "Showroom + Port Dispatch Desk", moq: "Live Sync" },
-      { sku: "HMG-BR-WEB", name: "National Online Flagship", spec: "24/7 BDT & USD Webstore", moq: "Live Sync" }
+      { sku: "DHK-01", name: "Dhaka showroom", spec: "Showroom + click-and-collect", unitLabel: "Example record", unit: "Location" },
+      { sku: "CTG-01", name: "Chattogram store", spec: "Retail + regional dispatch", unitLabel: "Example record", unit: "Location" },
+      { sku: "WEB-01", name: "Online store", spec: "BDT and USD checkout", unitLabel: "Example record", unit: "Channel" }
     ],
     portalWorkflow: [
-      { stage: "Branch Stock Transfer", owner: "Store Manager", outcome: "Central warehouse approves & logs transit" },
-      { stage: "Showroom & Web Sales", owner: "Branch Staff", outcome: "Separate drawer & gateway totals tracked" },
-      { stage: "Executive Margin View", owner: "Managing Director", outcome: "Consolidated net profit by branch" }
+      { stage: "Customer enquiry", owner: "Showroom team", outcome: "Contact, branch and next follow-up date stored together" },
+      { stage: "Stock transfer", owner: "Store managers", outcome: "Request, approval and receiving count visible to each branch" },
+      { stage: "Daily close", owner: "Head office", outcome: "Review branch orders and cash or gateway totals together" }
     ]
   }
 ];
@@ -148,18 +159,26 @@ export const PROTOTYPE_SYSTEMS: PrototypeSystem[] = [
 export function CorporatePrototypeModal({
   prototype,
   onClose,
-  onTrySandbox,
   onEnlist
 }: {
   prototype: PrototypeSystem | null;
   onClose: () => void;
-  onTrySandbox: () => void;
   onEnlist: (planTier?: string, note?: string) => void;
 }) {
   const [protoTab, setProtoTab] = useState<"website" | "catalog" | "portal">("website");
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setProtoTab("website");
+  }, [prototype?.id]);
+
+  useEffect(() => {
+    if (!prototype) return;
+    const previousFocus = document.activeElement;
+    closeButtonRef.current?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
   }, [prototype?.id]);
 
   useEffect(() => {
@@ -189,7 +208,7 @@ export function CorporatePrototypeModal({
         <div className="flex items-center justify-between gap-4 border-b border-[#E5E0D6] bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#9A5200]">
-              Live Corporate Website &amp; System Prototype · {prototype.sector}
+              Illustrative Bangladesh example · not a live site · {prototype.sector}
             </p>
             <h2
               id="prototype-modal-title"
@@ -201,7 +220,8 @@ export function CorporatePrototypeModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close prototype preview"
+            ref={closeButtonRef}
+            aria-label="Close example preview"
             className="nc-neu-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#141213]"
           >
             <X className="h-4 w-4" />
@@ -218,17 +238,16 @@ export function CorporatePrototypeModal({
                 <span className="h-2.5 w-2.5 rounded-full bg-[#D0C9BE]" />
                 <span className="h-2.5 w-2.5 rounded-full bg-[#D0C9BE]" />
                 <span className="ml-2 inline-flex items-center gap-1.5 rounded-md border border-[#D5D0C6] bg-white px-3 py-1 text-xs font-medium text-[#504C4A]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#197A50]" />
-                  <span>https://{prototype.domain}</span>
+                  <span>Concept preview · sample data</span>
                 </span>
               </div>
 
               {/* Interactive Prototype Navigation Switcher */}
               <div className="flex items-center gap-1 rounded-lg bg-[#E4DFD6] p-1" role="tablist">
                 {[
-                  { id: "website", label: "Corporate Home", icon: Globe2 },
-                  { id: "catalog", label: "Product & Specs", icon: ShoppingBag },
-                  { id: "portal", label: "Operations & Portal", icon: Layers }
+                  { id: "website", label: "Website", icon: Globe2 },
+                  { id: "catalog", label: "Catalogue", icon: ShoppingBag },
+                  { id: "portal", label: "Workflow", icon: Layers }
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const active = protoTab === tab.id;
@@ -263,17 +282,27 @@ export function CorporatePrototypeModal({
               </div>
               <div className="hidden items-center gap-5 text-xs text-[#CFC8C0] sm:flex">
                 <button type="button" onClick={() => setProtoTab("website")} className="hover:text-white">
-                  About Company
+                  About
                 </button>
                 <button type="button" onClick={() => setProtoTab("catalog")} className="hover:text-white">
-                  Catalog &amp; Specs
+                  Sample catalogue
                 </button>
                 <button type="button" onClick={() => setProtoTab("portal")} className="hover:text-white">
-                  Buyer Portal
+                  Workflow
                 </button>
-                <span className="rounded-md bg-[#F59626] px-2.5 py-1 font-semibold text-[#141112]">
-                  Request Quote
-                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEnlist(
+                      "Enterprise",
+                      `Requesting a corporate website and operations system like ${prototype.name} (${prototype.systemType}).`
+                    );
+                  }}
+                  className="rounded-md bg-[#F59626] px-2.5 py-1 font-semibold text-[#141112]"
+                >
+                  Ask about this
+                </button>
               </div>
             </div>
 
@@ -306,7 +335,7 @@ export function CorporatePrototypeModal({
                       onClick={() => setProtoTab("catalog")}
                       className="nc-neu-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#141213]"
                     >
-                      <span>Browse Live Catalog</span>
+                      <span>View sample catalogue</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                     <button
@@ -314,7 +343,7 @@ export function CorporatePrototypeModal({
                       onClick={() => setProtoTab("portal")}
                       className="nc-neu-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-medium text-[#141213]"
                     >
-                      <span>View Operations Sync</span>
+                      <span>View order workflow</span>
                     </button>
                   </div>
                 </div>
@@ -322,37 +351,37 @@ export function CorporatePrototypeModal({
                 <div className="relative min-h-[240px] bg-[#1C1819] lg:col-span-5">
                   <img
                     src={prototype.heroImage}
-                    alt={prototype.name}
+                    alt={prototype.heroImageAlt}
                     className="h-full w-full object-cover object-center"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#141112]/80 via-transparent to-transparent" />
                   <div className="absolute inset-x-5 bottom-4 text-white">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F59626]">
-                      Powered by NineCube Enablement
+                      Example build
                     </p>
                     <p className="mt-0.5 text-xs text-white/90">
-                      Connected website, inventory &amp; billing
+                      Illustrative screens and sample data
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Tab 2: Live Catalog & Specs */}
+            {/* Tab 2: Sample catalog */}
             {protoTab === "catalog" && (
               <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE7DF] pb-4">
                   <div>
                     <h3 className="font-display text-lg font-semibold text-[#141213]">
-                      Structured Product &amp; Specification Catalog
+                      Sample product catalogue
                     </h3>
                     <p className="mt-0.5 text-xs text-[#504C4A]">
-                      Every item connects straight to inventory counts, pricing, and buyer invoicing.
+                      Example items only; stock, payments and invoicing are not connected.
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E3F3EA] px-2.5 py-1 text-xs font-semibold text-[#197A50]">
                     <Package className="h-3.5 w-3.5" />
-                    <span>Live Stock Connected</span>
+                    <span>Sample data</span>
                   </span>
                 </div>
 
@@ -372,13 +401,15 @@ export function CorporatePrototypeModal({
                         <p className="mt-1 text-xs text-[#504C4A]">{item.spec}</p>
                       </div>
                       <div className="mt-4 flex items-center justify-between border-t border-[#E5E0D6] pt-3 text-xs">
-                        <span className="text-[#6E6966]">Order unit: <strong className="text-[#141213]">{item.moq}</strong></span>
+                        <span className="text-[#6E6966]">
+                          {item.unitLabel}: <strong className="text-[#141213]">{item.unit}</strong>
+                        </span>
                         <button
                           type="button"
                           onClick={() => setProtoTab("portal")}
                           className="font-semibold text-[#9A5200] hover:underline"
                         >
-                          Add to quote →
+                          View order flow
                         </button>
                       </div>
                     </div>
@@ -387,16 +418,16 @@ export function CorporatePrototypeModal({
               </div>
             )}
 
-            {/* Tab 3: Back-Office Portal & Workflow */}
+            {/* Tab 3: Example workflow */}
             {protoTab === "portal" && (
               <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE7DF] pb-4">
                   <div>
                     <h3 className="font-display text-lg font-semibold text-[#141213]">
-                      How {prototype.name} Connects Website Orders to Daily Operations
+                      Example workflow for {prototype.name}
                     </h3>
                     <p className="mt-0.5 text-xs text-[#504C4A]">
-                      No disconnected spreadsheets — every web enquiry, invoice, and dispatch is tracked in one system.
+                      Example responsibilities and handoffs; no live orders or integrations are connected.
                     </p>
                   </div>
                   <Building2 className="h-5 w-5 text-[#9A5200]" />
@@ -426,19 +457,9 @@ export function CorporatePrototypeModal({
         {/* Modal Footer CTAs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E0D6] bg-white px-5 py-4 sm:px-6">
           <p className="text-xs text-[#504C4A]">
-            Ready to launch a system like <strong className="text-[#141213]">{prototype.name}</strong> for your company?
+            These screens are illustrative; project integrations depend on your business requirements.
           </p>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onTrySandbox();
-              }}
-              className="nc-neu-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-medium text-[#141213]"
-            >
-              <span>Explore Live Workspace</span>
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -450,7 +471,7 @@ export function CorporatePrototypeModal({
               }}
               className="nc-neu-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#141213]"
             >
-              <span>Request Similar System</span>
+              <span>Discuss a similar workflow</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

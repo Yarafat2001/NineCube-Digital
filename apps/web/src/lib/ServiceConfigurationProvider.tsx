@@ -171,7 +171,7 @@ export const SERVICE_CONFIGURATION_COPY: ServiceConfigurationCopy = {
   plans: {
     eyebrow: "Plans & Enrollment",
     title: "Simple plans in BDT and USD.",
-    subtitle: "Explore a free trial workspace or subscribe with monthly or yearly billing.",
+    subtitle: "Compare store limits, item capacity and staff seats.",
     monthlyLabel: "Monthly",
     yearlyLabel: "Yearly (Save 20%)",
     recommendedBadge: "Recommended",

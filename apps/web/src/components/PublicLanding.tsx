@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ArrowRight,
   BarChart3,
   Boxes,
   Briefcase,
@@ -31,6 +32,12 @@ import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
 import { CorporateNavbar, PublicPageId } from "./CorporateNavbar";
 import { ClientPortfolioSection } from "./ClientPortfolioSection";
+import {
+  CorporatePrototypeModal,
+  PROTOTYPE_SYSTEMS,
+  PrototypeSystem,
+  PrototypeSystemId
+} from "./CorporatePrototypeModal";
 import { HowItWorksVisualiser } from "./HowItWorksVisualiser";
 import { OfflineOnlineBanner } from "./OfflineOnlineBanner";
 import { ProcessStages } from "./ProcessStages";
@@ -131,6 +138,7 @@ const HERO_ORBIT_SCENES: {
   motionClass: string;
   image: string;
   alt: string;
+  prototypeId: PrototypeSystemId;
   nodes: { label: string; icon: HeroNodeIcon }[];
 }[] = [
   {
@@ -144,6 +152,7 @@ const HERO_ORBIT_SCENES: {
     motionClass: "nc-kb-zoom-in",
     image: "/images/sa-corp-commerce.jpg",
     alt: "Bangladeshi digital business team reviewing an online storefront in Dhaka",
+    prototypeId: "dhakathread",
     nodes: [
       { label: "Showroom Counter", icon: "store" },
       { label: "Shared Stock", icon: "stock" },
@@ -161,6 +170,7 @@ const HERO_ORBIT_SCENES: {
     motionClass: "nc-kb-pan-left",
     image: "/images/sa-corp-trade.jpg",
     alt: "Bangladeshi textile and retail leaders inspecting samples in a showroom",
+    prototypeId: "textile-export",
     nodes: [
       { label: "Factory & Mill", icon: "briefcase" },
       { label: "Wholesale Hubs", icon: "stock" },
@@ -173,11 +183,12 @@ const HERO_ORBIT_SCENES: {
     kicker: "CONNECTED WORKSPACE",
     headline: "Orders, stock &",
     highlight: "daily clarity.",
-    stateNote: "Live showroom & online inventory in one ledger",
+    stateNote: "Shared showroom and online inventory in one ledger",
     outcome: "Tracked dispatch",
     motionClass: "nc-kb-pan-right",
     image: "/images/sa-corp-fulfillment.jpg",
     alt: "Bangladeshi warehouse manager scanning parcels on metal shelves",
+    prototypeId: "wholesale",
     nodes: [
       { label: "Order Confirmed", icon: "check" },
       { label: "Shelf Reserved", icon: "package" },
@@ -214,33 +225,41 @@ const ENABLEMENT_SERVICES = [
   {
     num: "DIGITAL INFRASTRUCTURE",
     title: "Business websites & e-commerce",
-    desc: "Business websites, online stores and digital experiences designed around your customers, products and operating needs.",
+    desc: "Launch a mobile storefront with a clear product catalogue, checkout and custom domain.",
     tag: "Storefronts",
-    deliverables: ["Custom storefront UI", "Mobile-first checkout", "Catalogue & domain setup"],
+    deliverables: ["Mobile storefront", "Product catalogue", "Domain setup"],
+    previewSteps: ["Product catalogue", "BDT checkout", "Order confirmation"],
+    prototypeId: "dhakathread" as const,
     icon: Store
   },
   {
     num: "COMMERCE IMPLEMENTATION",
     title: "Commerce setup & integration",
-    desc: "Store configuration, catalogue structure, payment and courier connections, and essential commerce workflows.",
+    desc: "Connect bKash, Nagad or SSLCommerz with Pathao or Steadfast booking and order updates.",
     tag: "Payments & Courier",
-    deliverables: ["bKash, Nagad & SSLCommerz", "Steadfast & Pathao sync", "Order status automation"],
+    deliverables: ["bKash / Nagad / SSLCommerz", "Pathao / Steadfast", "Order updates"],
+    previewSteps: ["Payment received", "Stock reserved", "Courier booked"],
+    prototypeId: "dhakathread" as const,
     icon: Truck
   },
   {
     num: "BUSINESS TECHNOLOGY",
     title: "Platforms, CRM & automation",
-    desc: "Custom web platforms, customer management systems, workflow automation and AI-assisted customer support.",
+    desc: "Keep customer records, follow-ups and AI-assisted inquiry routing in one workflow.",
     tag: "Automation",
-    deliverables: ["Customer & lead records", "Workflow automation", "AI-assisted inquiry desk"],
+    deliverables: ["Customer records", "Follow-up reminders", "Inquiry routing"],
+    previewSteps: ["Enquiry logged", "Owner assigned", "Follow-up tracked"],
+    prototypeId: "multibranch" as const,
     icon: Code2
   },
   {
     num: "GROWTH & OPTIMIZATION",
     title: "Performance & improvement",
-    desc: "SEO foundations, analytics, conversion improvements and practical recommendations for ongoing development.",
-    tag: "Search & Growth",
-    deliverables: ["Technical SEO setup", "Conversion tracking", "Monthly clarity reviews"],
+    desc: "Review orders, dispatch and cash matching, then prioritise the next operational improvement.",
+    tag: "Performance",
+    deliverables: ["Order & stock review", "Cash-to-bank checks", "Monthly action plan"],
+    previewSteps: ["Orders & dispatch", "Cash matched", "Next fix prioritised"],
+    prototypeId: "wholesale" as const,
     icon: TrendingUp
   }
 ];
@@ -423,6 +442,7 @@ export function PublicLanding({
   const [heroHovered, setHeroHovered] = useState(false);
   const [heroFlowStep, setHeroFlowStep] = useState(0);
   const [enablementActiveIdx, setEnablementActiveIdx] = useState(0);
+  const [activePrototype, setActivePrototype] = useState<PrototypeSystem | null>(null);
   const [hoveredModuleTitle, setHoveredModuleTitle] = useState<string | null>(null);
   const [homeWorkspaceTab, setHomeWorkspaceTab] = useState("Dashboard");
   const [platformWorkspaceTab, setPlatformWorkspaceTab] = useState("Overview");
@@ -488,15 +508,6 @@ export function PublicLanding({
     return () => window.clearInterval(t);
   }, [publicPage, heroNodeIdx, isHeroMotionPaused]);
 
-  // Gentle rotation on Enablement heading capability gesture indicator
-  useEffect(() => {
-    if (publicPage !== "enablement") return;
-    const t = window.setInterval(() => {
-      setEnablementActiveIdx((prev) => (prev + 1) % ENABLEMENT_SERVICES.length);
-    }, 4500);
-    return () => window.clearInterval(t);
-  }, [publicPage]);
-
   function go(page: PublicPageId) {
     setPublicPage(page);
     window.location.hash = page === "home" ? "#home" : `#${page}`;
@@ -512,6 +523,14 @@ export function PublicLanding({
     setSubmitted(false);
     setLeadErrors({});
     go("contact");
+  }
+
+  function openPrototype(id: PrototypeSystemId) {
+    const example = PROTOTYPE_SYSTEMS.find((item) => item.id === id);
+    if (!example) {
+      throw new Error(`Unknown system example: ${id}`);
+    }
+    setActivePrototype(example);
   }
 
   async function submitLead(e: React.FormEvent) {
@@ -629,7 +648,7 @@ export function PublicLanding({
                 </div>
               </div>
 
-              {/* Hero Visual Card — unified video-style ecosystem & live workflow showcase */}
+              {/* Hero visual card — ecosystem showcase with an illustrative workflow */}
               <div
                 onMouseEnter={() => setHeroHovered(true)}
                 onMouseLeave={() => setHeroHovered(false)}
@@ -660,7 +679,7 @@ export function PublicLanding({
                   <div className="absolute inset-20 rounded-full border border-[#f59e0b]/30" />
                 </div>
 
-                {/* Top meta + video playback & live preview controls */}
+                {/* Top meta, playback and example preview controls */}
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium tracking-[0.08em] text-[#c7c5bb]">
                   <span>NINECUBE / BUSINESS ECOSYSTEM</span>
                   <div className="flex items-center gap-2">
@@ -685,11 +704,13 @@ export function PublicLanding({
                     </button>
                     <button
                       type="button"
-                      onClick={onTrySandbox}
+                      onClick={() => openPrototype(activeHeroScene.prototypeId)}
+                      aria-haspopup="dialog"
+                      aria-label={`Preview ${activeHeroScene.label.toLowerCase()} example`}
                       className="nc-transition inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/20 bg-[#141213]/70 px-2.5 text-[11px] font-medium tracking-normal text-white hover:border-[#F59626]/70 hover:bg-[#141213]"
                     >
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F59626]" aria-hidden="true" />
-                      <span>See it live</span>
+                      <span>Preview example</span>
                     </button>
                   </div>
                 </div>
@@ -760,10 +781,10 @@ export function PublicLanding({
                   </div>
                 </div>
 
-                {/* Bottom: Live 3-node workflow bar + footer meta */}
+                {/* Bottom: Example 3-node workflow bar + footer meta */}
                 <div className="relative z-10 space-y-3">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[#c7c5bb]">Live operating flow</span>
+                    <span className="text-[#c7c5bb]">Example operating flow</span>
                     <span className="font-mono-num rounded-md border border-white/15 bg-[#141213]/80 px-2 py-0.5 text-[11px] font-medium text-[#f6b23d]">
                       {activeHeroScene.outcome}
                     </span>
@@ -1131,8 +1152,8 @@ export function PublicLanding({
                   {/* Featured Bangladesh Article with Visible Animated Corporate Photography */}
                   <article className="relative flex min-h-[320px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#22231f] p-8 text-white shadow-[0_20px_50px_-24px_rgba(20,17,18,0.4)]">
                     <img
-                      src="/images/enabler-omnichannel-studio.jpg"
-                      alt="Commerce team reviewing performance dashboards in a modern office"
+                      src="/images/bd-insights-playbook.jpg"
+                      alt="Bangladeshi commerce team reviewing a digital operations plan"
                       referrerPolicy="no-referrer"
                       className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
                       loading="lazy"
@@ -1215,8 +1236,8 @@ export function PublicLanding({
             {/* Enablement Heading with Relevant Bangladesh Enterprise Background & Corporate Motion/Gesture */}
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/corp-hero-commerce.jpg"
-                alt="Business team reviewing an online commerce dashboard in a modern office"
+                src="/images/bd-insights-playbook.jpg"
+                alt="Bangladeshi business team reviewing a digital commerce plan"
                 referrerPolicy="no-referrer"
                 className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
               />
@@ -1264,7 +1285,13 @@ export function PublicLanding({
                           key={srv.num}
                           type="button"
                           onMouseEnter={() => setEnablementActiveIdx(idx)}
-                          onClick={() => setEnablementActiveIdx(idx)}
+                          onFocus={() => setEnablementActiveIdx(idx)}
+                          onClick={() => {
+                            setEnablementActiveIdx(idx);
+                            openPrototype(srv.prototypeId);
+                          }}
+                          aria-haspopup="dialog"
+                          aria-label={`Preview ${srv.title} example`}
                           className={`nc-transition flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
                             active
                               ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
@@ -1277,11 +1304,17 @@ export function PublicLanding({
                             </div>
                             <div className="truncate text-[13px] font-semibold">{srv.title}</div>
                           </div>
-                          <span className="text-xs text-[#f6b23d]">→</span>
+                          <ArrowRight className="h-3.5 w-3.5 text-[#f6b23d]" aria-hidden="true" />
                         </button>
                       );
                     })}
                   </div>
+                  <p
+                    className="mt-3 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-3 text-xs leading-relaxed text-[#e1ded4]"
+                  >
+                    <span className="font-semibold text-[#f6b23d]">Example flow: </span>
+                    {ENABLEMENT_SERVICES[enablementActiveIdx].previewSteps.join(" → ")}
+                  </p>
                 </div>
               </div>
             </section>
@@ -1313,6 +1346,7 @@ export function PublicLanding({
                       <article
                         key={srv.num}
                         onMouseEnter={() => setEnablementActiveIdx(idx)}
+                        onFocus={() => setEnablementActiveIdx(idx)}
                         className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] flex-col justify-between rounded-2xl p-7 lg:p-8 ${
                           active ? "nc-neu-card-featured" : ""
                         }`}
@@ -1334,6 +1368,16 @@ export function PublicLanding({
                           <p className="nc-text-sm max-w-[52ch] leading-relaxed text-[#504C4A]">
                             {srv.desc}
                           </p>
+                          {active && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#e7e2d7] bg-[#f8f6f2] px-3 py-2.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9A5200]">
+                                Example flow
+                              </span>
+                              <span className="text-xs leading-relaxed text-[#504C4A]">
+                                {srv.previewSteps.join(" → ")}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e2d7] pt-4">
@@ -1347,13 +1391,25 @@ export function PublicLanding({
                               </span>
                             ))}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => jumpToEnlist(undefined, `Interested in: ${srv.title}`)}
-                            className="nc-transition shrink-0 text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
-                          >
-                            Discuss scope →
-                          </button>
+                          <div className="flex shrink-0 flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openPrototype(srv.prototypeId)}
+                              onFocus={() => setEnablementActiveIdx(idx)}
+                              aria-haspopup="dialog"
+                              className="nc-transition text-xs font-semibold text-[#9E5700] hover:text-[#141213]"
+                            >
+                              Preview example
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => jumpToEnlist(undefined, `Interested in: ${srv.title}`)}
+                              onFocus={() => setEnablementActiveIdx(idx)}
+                              className="nc-transition text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
+                            >
+                              Discuss scope
+                            </button>
+                          </div>
                         </div>
                       </article>
                     );
@@ -1363,7 +1419,10 @@ export function PublicLanding({
             </section>
 
             {/* Client & solution portfolio below the enablement services */}
-            <ClientPortfolioSection onEnlist={jumpToEnlist} />
+            <ClientPortfolioSection
+              onEnlist={jumpToEnlist}
+              onPreviewPrototype={openPrototype}
+            />
 
             {/* How we approach a project */}
             <section className="py-[65px] lg:py-[92px]">
@@ -1386,8 +1445,8 @@ export function PublicLanding({
           <div>
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/corp-merchant-trade.jpg"
-                alt="Textile and leather export teams meeting in a trade showroom"
+                src="/images/sa-corp-trade.jpg"
+                alt="Bangladeshi textile professionals reviewing fabric samples"
                 referrerPolicy="no-referrer"
                 className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
               />
@@ -1648,8 +1707,8 @@ export function PublicLanding({
           <div>
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/enabler-fulfillment-hub.jpg"
-                alt="Warehouse worker scanning parcels along a fulfillment line"
+                src="/images/sa-corp-fulfillment.jpg"
+                alt="Bangladeshi warehouse worker scanning orders before dispatch"
                 referrerPolicy="no-referrer"
                 className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
               />
@@ -1773,8 +1832,8 @@ export function PublicLanding({
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_0.8fr]">
                   <article className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#22231f] p-8 text-white shadow-[0_20px_50px_-24px_rgba(20,17,18,0.4)]">
                     <img
-                      src="/images/corp-cmp-executive.jpg"
-                      alt="Executive team reviewing performance around a boardroom table"
+                      src="/images/sa-corp-executive.jpg"
+                      alt="Bangladeshi business leaders reviewing performance together"
                       referrerPolicy="no-referrer"
                       className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
                       loading="lazy"
@@ -1937,8 +1996,8 @@ export function PublicLanding({
           <div>
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/corp-layer-connectors.jpg"
-                alt="Payment terminal and dispatch dashboard illustrating connected business tools"
+                src="/images/sa-corp-commerce.jpg"
+                alt="Bangladeshi commerce team planning a connected customer experience"
                 referrerPolicy="no-referrer"
                 className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
               />
@@ -2088,6 +2147,11 @@ export function PublicLanding({
         onGoLogin={onGoLogin}
         onGoSignUp={onGoSignUp}
         onTrySandbox={onTrySandbox}
+      />
+      <CorporatePrototypeModal
+        prototype={activePrototype}
+        onClose={() => setActivePrototype(null)}
+        onEnlist={jumpToEnlist}
       />
     </div>
   );
