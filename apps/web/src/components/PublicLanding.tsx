@@ -223,49 +223,49 @@ function renderHeroNodeIcon(icon: HeroNodeIcon, active: boolean) {
 
 const ENABLEMENT_SERVICES = [
   {
-    num: "DIGITAL INFRASTRUCTURE",
-    title: "Business websites & e-commerce",
-    desc: "Launch a mobile storefront with a clear product catalogue, checkout and custom domain.",
-    tag: "Storefronts",
+    num: "WEBSITES & ONLINE STORES",
+    title: "Websites & online stores",
+    desc: "Give customers a clear, mobile-friendly place to browse products and place orders.",
+    tag: "Sell online",
     deliverables: ["Mobile storefront", "Product catalogue", "Domain setup"],
     previewSteps: ["Product catalogue", "BDT checkout", "Order confirmation"],
-    previewText: "Catalogue → BDT checkout → order",
+    previewText: "Customers browse products, pay in BDT, and place orders online.",
     previewImage: "/images/sa-corp-commerce.jpg",
     prototypeId: "dhakathread" as const,
     icon: Store
   },
   {
-    num: "COMMERCE IMPLEMENTATION",
-    title: "Commerce setup & integration",
-    desc: "Connect bKash, Nagad or SSLCommerz with Pathao or Steadfast booking and order updates.",
-    tag: "Payments & Courier",
+    num: "PAYMENTS & DELIVERY",
+    title: "Payments & delivery",
+    desc: "Accept bKash, Nagad or SSLCommerz payments and arrange delivery through local couriers.",
+    tag: "Accept payments",
     deliverables: ["bKash / Nagad / SSLCommerz", "Pathao / Steadfast", "Order updates"],
     previewSteps: ["Payment received", "Stock reserved", "Courier booked"],
-    previewText: "Payment → stock reserve → courier",
+    previewText: "Accept bKash or Nagad payments, then arrange local courier delivery.",
     previewImage: "/images/sa-corp-fulfillment.jpg",
     prototypeId: "dhakathread" as const,
     icon: Truck
   },
   {
-    num: "BUSINESS TECHNOLOGY",
-    title: "Platforms, CRM & automation",
-    desc: "Keep customer records, follow-ups and AI-assisted inquiry routing in one workflow.",
-    tag: "Automation",
-    deliverables: ["Customer records", "Follow-up reminders", "Inquiry routing"],
+    num: "CUSTOMER FOLLOW-UP",
+    title: "Customer enquiries & follow-up",
+    desc: "Keep customer details, enquiries and follow-ups organised in one place.",
+    tag: "Stay on top of enquiries",
+    deliverables: ["Customer records", "Follow-up reminders", "Enquiry routing"],
     previewSteps: ["Enquiry logged", "Owner assigned", "Follow-up tracked"],
-    previewText: "Enquiry → owner → follow-up",
+    previewText: "Track new enquiries and see who should follow up next.",
     previewImage: "/images/sa-corp-executive.jpg",
     prototypeId: "multibranch" as const,
     icon: Code2
   },
   {
-    num: "GROWTH & OPTIMIZATION",
-    title: "Performance & improvement",
-    desc: "Review orders, dispatch and cash matching, then prioritise the next operational improvement.",
-    tag: "Performance",
+    num: "SALES & OPERATIONS",
+    title: "Sales & operations review",
+    desc: "Review orders, deliveries and payments to spot what needs attention next.",
+    tag: "Improve day-to-day work",
     deliverables: ["Order & stock review", "Cash-to-bank checks", "Monthly action plan"],
     previewSteps: ["Orders & dispatch", "Cash matched", "Next fix prioritised"],
-    previewText: "Orders → cash match → next fix",
+    previewText: "Review orders, deliveries and payments to find what needs attention.",
     previewImage: "/images/sa-corp-trade.jpg",
     prototypeId: "wholesale" as const,
     icon: TrendingUp
@@ -1277,13 +1277,15 @@ export function PublicLanding({
                   </div>
                 </div>
 
-                {/* Interactive Corporate Motion & Capability Gesture Panel */}
                 <div className="rounded-2xl border border-white/15 bg-[#22231f]/80 p-5 backdrop-blur-md shadow-xl">
-                  <div className="flex items-center justify-between border-b border-white/15 pb-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f6b23d]">
-                    <span>Bangladesh Enterprise Scope</span>
-                    <span className="font-mono-num text-[#b8b8ad]">
-                      {ENABLEMENT_SERVICES.length} services
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/15 pb-3">
+                    <h2 className="font-display text-[15px] font-semibold text-white">
+                      Explore our services
+                    </h2>
+                    <p className="text-[11px] leading-relaxed text-[#b8b8ad]">
+                      <span className="hidden sm:inline">Hover to preview. Click to view an example.</span>
+                      <span className="sm:hidden">Tap to view an example.</span>
+                    </p>
                   </div>
                   <div className="mt-3 grid gap-2">
                     {ENABLEMENT_SERVICES.map((srv, idx) => {
@@ -1299,9 +1301,7 @@ export function PublicLanding({
                             type="button"
                             onClick={() => openPrototype(srv.prototypeId)}
                             aria-haspopup="dialog"
-                            aria-describedby={`enablement-preview-${idx}`}
-                            aria-label={`Preview ${srv.title} example`}
-                            className={`nc-transition flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
+                            className={`nc-transition flex min-h-[58px] w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6b23d] ${
                               active
                                 ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
                                 : "border-white/10 bg-white/[0.03] text-[#c7c5bb] hover:border-white/25 hover:bg-white/[0.06]"
@@ -1315,25 +1315,29 @@ export function PublicLanding({
                             </div>
                             <ArrowRight className="h-3.5 w-3.5 text-[#f6b23d]" aria-hidden="true" />
                           </button>
-                          <div
-                            id={`enablement-preview-${idx}`}
-                            role="tooltip"
-                            className={`invisible absolute ${
-                              idx < 2 ? "top-full mt-1" : "bottom-full mb-1"
-                            } right-2 z-30 flex w-[250px] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-white/15 bg-[#171815] p-2.5 text-left opacity-0 shadow-xl transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100`}
-                          >
-                            <img
-                              src={srv.previewImage}
-                              alt=""
-                              className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                            />
-                            <span className="text-xs font-medium leading-relaxed text-[#f1eee6]">
-                              {srv.previewText}
-                            </span>
-                          </div>
                         </div>
                       );
                     })}
+                  </div>
+                  <div
+                    id="enablement-preview"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className="mt-3 flex min-h-[82px] items-center gap-3 rounded-xl border border-white/10 bg-[#171815]/80 p-3"
+                  >
+                    <img
+                      src={ENABLEMENT_SERVICES[enablementActiveIdx].previewImage}
+                      alt=""
+                      className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-display text-[13px] font-semibold leading-snug text-white">
+                        {ENABLEMENT_SERVICES[enablementActiveIdx].title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#d5d4cb]">
+                        {ENABLEMENT_SERVICES[enablementActiveIdx].previewText}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
