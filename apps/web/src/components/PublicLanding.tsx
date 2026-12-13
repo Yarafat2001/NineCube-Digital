@@ -229,6 +229,8 @@ const ENABLEMENT_SERVICES = [
     tag: "Storefronts",
     deliverables: ["Mobile storefront", "Product catalogue", "Domain setup"],
     previewSteps: ["Product catalogue", "BDT checkout", "Order confirmation"],
+    previewText: "Catalogue → BDT checkout → order",
+    previewImage: "/images/sa-corp-commerce.jpg",
     prototypeId: "dhakathread" as const,
     icon: Store
   },
@@ -239,6 +241,8 @@ const ENABLEMENT_SERVICES = [
     tag: "Payments & Courier",
     deliverables: ["bKash / Nagad / SSLCommerz", "Pathao / Steadfast", "Order updates"],
     previewSteps: ["Payment received", "Stock reserved", "Courier booked"],
+    previewText: "Payment → stock reserve → courier",
+    previewImage: "/images/sa-corp-fulfillment.jpg",
     prototypeId: "dhakathread" as const,
     icon: Truck
   },
@@ -249,6 +253,8 @@ const ENABLEMENT_SERVICES = [
     tag: "Automation",
     deliverables: ["Customer records", "Follow-up reminders", "Inquiry routing"],
     previewSteps: ["Enquiry logged", "Owner assigned", "Follow-up tracked"],
+    previewText: "Enquiry → owner → follow-up",
+    previewImage: "/images/sa-corp-executive.jpg",
     prototypeId: "multibranch" as const,
     icon: Code2
   },
@@ -259,6 +265,8 @@ const ENABLEMENT_SERVICES = [
     tag: "Performance",
     deliverables: ["Order & stock review", "Cash-to-bank checks", "Monthly action plan"],
     previewSteps: ["Orders & dispatch", "Cash matched", "Next fix prioritised"],
+    previewText: "Orders → cash match → next fix",
+    previewImage: "/images/sa-corp-trade.jpg",
     prototypeId: "wholesale" as const,
     icon: TrendingUp
   }
@@ -1281,40 +1289,52 @@ export function PublicLanding({
                     {ENABLEMENT_SERVICES.map((srv, idx) => {
                       const active = idx === enablementActiveIdx;
                       return (
-                        <button
+                        <div
                           key={srv.num}
-                          type="button"
+                          className="group relative"
                           onMouseEnter={() => setEnablementActiveIdx(idx)}
                           onFocus={() => setEnablementActiveIdx(idx)}
-                          onClick={() => {
-                            setEnablementActiveIdx(idx);
-                            openPrototype(srv.prototypeId);
-                          }}
-                          aria-haspopup="dialog"
-                          aria-label={`Preview ${srv.title} example`}
-                          className={`nc-transition flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
-                            active
-                              ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
-                              : "border-white/10 bg-white/[0.03] text-[#c7c5bb] hover:border-white/25 hover:bg-white/[0.06]"
-                          }`}
                         >
-                          <div className="min-w-0 pr-3">
-                            <div className="text-[10px] tracking-[0.12em] text-[#f6b23d]">
-                              {srv.tag}
+                          <button
+                            type="button"
+                            onClick={() => openPrototype(srv.prototypeId)}
+                            aria-haspopup="dialog"
+                            aria-describedby={`enablement-preview-${idx}`}
+                            aria-label={`Preview ${srv.title} example`}
+                            className={`nc-transition flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
+                              active
+                                ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
+                                : "border-white/10 bg-white/[0.03] text-[#c7c5bb] hover:border-white/25 hover:bg-white/[0.06]"
+                            }`}
+                          >
+                            <div className="min-w-0 pr-3">
+                              <div className="text-[10px] tracking-[0.12em] text-[#f6b23d]">
+                                {srv.tag}
+                              </div>
+                              <div className="truncate text-[13px] font-semibold">{srv.title}</div>
                             </div>
-                            <div className="truncate text-[13px] font-semibold">{srv.title}</div>
+                            <ArrowRight className="h-3.5 w-3.5 text-[#f6b23d]" aria-hidden="true" />
+                          </button>
+                          <div
+                            id={`enablement-preview-${idx}`}
+                            role="tooltip"
+                            className={`invisible absolute ${
+                              idx < 2 ? "top-full mt-1" : "bottom-full mb-1"
+                            } right-2 z-30 flex w-[250px] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-white/15 bg-[#171815] p-2.5 text-left opacity-0 shadow-xl transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100`}
+                          >
+                            <img
+                              src={srv.previewImage}
+                              alt=""
+                              className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                            />
+                            <span className="text-xs font-medium leading-relaxed text-[#f1eee6]">
+                              {srv.previewText}
+                            </span>
                           </div>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#f6b23d]" aria-hidden="true" />
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
-                  <p
-                    className="mt-3 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-3 text-xs leading-relaxed text-[#e1ded4]"
-                  >
-                    <span className="font-semibold text-[#f6b23d]">Example flow: </span>
-                    {ENABLEMENT_SERVICES[enablementActiveIdx].previewSteps.join(" → ")}
-                  </p>
                 </div>
               </div>
             </section>
