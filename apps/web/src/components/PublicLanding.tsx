@@ -920,7 +920,7 @@ export function PublicLanding({
               </div>
             </section>
 
-            {/* Offline showroom → online store story banner */}
+            {/* Offline to online hero companion banner & verified cross-border client ticker */}
             <OfflineOnlineBanner onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
 
             {/* 3. Dark Section — The Business Reality */}

@@ -84,7 +84,8 @@ function BrandEmblem({ id }: { id: string }) {
 }
 
 export function ClientPortfolioSection({
-  onEnlist
+  onEnlist,
+  onTrySandbox
 }: {
   onEnlist: (planTier?: string, note?: string) => void;
   onTrySandbox?: () => void;
@@ -137,6 +138,13 @@ export function ClientPortfolioSection({
           ))}
         </div>
       </div>
+
+      <CorporatePrototypeModal
+        prototype={activePrototype}
+        onClose={() => setActivePrototype(null)}
+        onTrySandbox={onTrySandbox || (() => onEnlist("Professional", "Requesting live workspace trial."))}
+        onEnlist={onEnlist}
+      />
     </section>
   );
 }

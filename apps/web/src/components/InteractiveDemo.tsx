@@ -102,6 +102,12 @@ const HOW_IT_WORKS_STEPS: MotionVideoStep[] = [
   }
 ];
 
+const END_TO_END_USPS = [
+  "One flow from product catalog to customer checkout and courier delivery",
+  "Human-friendly daily screens — built for business teams, not engineers",
+  "Clear BDT & USD profit visibility without month-end spreadsheets"
+];
+
 export function InteractiveDemo({
   currency: _currency,
   onTrySandbox: _onTrySandbox
