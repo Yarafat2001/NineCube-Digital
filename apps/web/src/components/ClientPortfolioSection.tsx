@@ -1,155 +1,141 @@
-import React, { useState } from "react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import React from "react";
+import { ArrowUpRight } from "lucide-react";
 import { SectionHeader } from "./SectionHeader";
 
-type ClientSystem = {
+interface PortfolioWebsite {
+  id: string;
   name: string;
-  sector: string;
-  system: string;
-  summary: string;
-  image: string;
-  alt: string;
-  tag: string;
-};
+  href: string;
+}
 
-const CLIENT_SYSTEMS: ClientSystem[] = [
+const DELIVERED_PORTFOLIO: PortfolioWebsite[] = [
   {
+    id: "rexyl",
     name: "Rexyl Textile Limited",
-    sector: "Textile & export",
-    system: "Corporate website + dealer portal",
-    summary:
-      "Buyer catalog, size charts, pro-forma invoices, and sample tracking in one place for the sales team.",
-    image: "/images/sa-corp-trade.jpg",
-    alt: "Textile executives reviewing fabric samples and buyer orders together",
-    tag: "Website system"
+    href: "https://www.google.com/search?q=Rexyl+Textile+Limited"
   },
   {
-    name: "Dhaka Thread & Co.",
-    sector: "Demo storefront",
-    system: "Online store + stock + courier",
-    summary:
-      "A live demo of a D2C shop with bKash checkout, live stock counts, and Steadfast dispatch.",
-    image: "/images/enabler-omnichannel-studio.jpg",
-    alt: "Online store team reviewing web orders and payment activity",
-    tag: "Live demo"
+    id: "rexyl-portal",
+    name: "Rexyl Export Buyer Portal",
+    href: "https://www.google.com/search?q=Rexyl+Textile+Export+Buyer+Portal"
   },
   {
-    name: "Regional wholesale distributor",
-    sector: "Wholesale & distribution",
-    system: "Dealer ordering + credit ledger",
-    summary:
-      "Repeat dealer orders, outstanding balances, and delivery tracking inside one simple portal.",
-    image: "/images/enabler-crossborder-logistics.jpg",
-    alt: "Delivery vans lined up at a regional logistics hub for wholesale dispatch",
-    tag: "Custom system"
+    id: "showroom-store",
+    name: "Showroom & Webstore Suite",
+    href: "https://www.google.com/search?q=Omnichannel+Showroom+Webstore+Platform"
   },
   {
-    name: "Multi-branch retail group",
-    sector: "Retail",
-    system: "Showroom + online store",
-    summary:
-      "One stock count across showrooms and web orders, with daily cash reconciliation for the owner.",
-    image: "/images/story-boutique.jpg",
-    alt: "Retail associate assisting a customer inside a boutique showroom",
-    tag: "Omnichannel system"
+    id: "wholesale-portal",
+    name: "Wholesale Dealer Ordering Site",
+    href: "https://www.google.com/search?q=B2B+Wholesale+Dealer+Ordering+Portal"
   }
 ];
+
+function BrandEmblem({ id }: { id: string }) {
+  switch (id) {
+    case "rexyl":
+      return (
+        <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#181516" />
+          <path
+            d="M14 15h11.5c4.2 0 7 2.5 7 6.3 0 2.9-1.6 5-4.3 5.8L33 34h-5l-4.2-6.2H18.5V34H14V15Zm4.5 9.2h6.5c2 0 3.2-.9 3.2-2.6 0-1.7-1.2-2.6-3.2-2.6h-6.5v5.2Z"
+            fill="#F59626"
+          />
+        </svg>
+      );
+    case "rexyl-portal":
+      return (
+        <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#1E2D40" />
+          <path d="M13 17h22v4H13v-4Zm0 8h15v4H13v-4Z" fill="#F3EFEA" />
+          <circle cx="33" cy="31" r="4" fill="#F59626" />
+        </svg>
+      );
+    case "showroom-store":
+      return (
+        <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#1F3A32" />
+          <path
+            d="M16 20h16l-1.5 14h-13L16 20Z"
+            fill="none"
+            stroke="#F3EFEA"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M20 20v-2.5a4 4 0 0 1 8 0V20"
+            fill="none"
+            stroke="#F59626"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 48 48" className="h-11 w-11 shrink-0" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#2A211B" />
+          <rect x="13" y="15" width="9" height="8" rx="2" fill="#F59626" />
+          <rect x="26" y="15" width="9" height="8" rx="2" fill="#F3EFEA" />
+          <rect x="13" y="26" width="22" height="7" rx="2" fill="#F3EFEA" fillOpacity="0.88" />
+        </svg>
+      );
+  }
+}
 
 export function ClientPortfolioSection({
   onEnlist
 }: {
   onEnlist: (planTier?: string, note?: string) => void;
+  onTrySandbox?: () => void;
 }) {
-  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
-
   return (
     <section
       id="client-systems"
-      className="border-t border-[#D5D0C6] bg-[#F4F1EA] py-14 lg:py-20"
+      className="border-t border-[#D5D0C6] bg-[#F4F1EA] py-12 lg:py-16"
     >
       <div className="nc-container nc-gutter">
         <SectionHeader
-          eyebrow="Client systems"
-          title="Built for real businesses, not templates."
-          lead="A few of the systems we design, build, and run for growing companies across South Asia."
+          eyebrow="Client & Solution Portfolio"
+          title="Website systems we build for real businesses."
           actions={
             <button
               type="button"
               onClick={() =>
                 onEnlist(
                   "Professional",
-                  "Interested in a client system similar to the portfolio examples."
+                  "Interested in building a corporate & online commerce website system."
                 )
               }
               className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold text-[#141213]"
             >
-              <span>Request a similar build</span>
+              <span>Request a custom site</span>
               <ArrowUpRight className="h-4 w-4" />
             </button>
           }
         />
 
-        <div className="mt-9 grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {CLIENT_SYSTEMS.map((project) => (
-            <article
-              key={project.name}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#D8D2C8] bg-white shadow-sm transition-shadow duration-200 hover:shadow-md sm:flex-row"
+        {/* Pure Corporate Logo + Direct Website Hyperlink Grid (Zero popups, zero extended text) */}
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {DELIVERED_PORTFOLIO.map((site) => (
+            <a
+              key={site.id}
+              href={site.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nc-neu-card nc-neu-card-hover group flex items-center gap-3.5 rounded-2xl p-4 sm:p-5"
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1D191A] sm:aspect-auto sm:w-[42%] sm:shrink-0">
-                {!failedImgs[project.image] ? (
-                  <img
-                    src={project.image}
-                    alt={project.alt}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    onError={() =>
-                      setFailedImgs((prev) => ({ ...prev, [project.image]: true }))
-                    }
-                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#211D1E] to-[#3B2E22] p-5 text-center">
-                    <span className="font-display text-sm font-semibold text-[#F3EFEA]">
-                      {project.sector}
-                    </span>
-                  </div>
-                )}
+              <BrandEmblem id={site.id} />
 
-                <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-white/20 bg-black/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
-                  {project.tag}
+              <span className="font-display inline-flex min-w-0 flex-1 items-center justify-between gap-2 text-sm font-semibold text-[#141213] group-hover:text-[#9A5200] sm:text-[15px]">
+                <span className="line-clamp-2 min-w-0 underline decoration-[#D8CBB8] underline-offset-4 group-hover:decoration-[#9A5200]">
+                  {site.name}
                 </span>
-              </div>
-
-              <div className="flex flex-1 flex-col p-5 sm:p-6">
-                <p className="text-xs font-medium text-[#9A5200]">{project.sector}</p>
-                <h3 className="font-display mt-1 text-lg font-semibold leading-snug text-[#141213]">
-                  {project.name}
-                </h3>
-                <p className="mt-1 text-sm font-semibold text-[#2A2627]">{project.system}</p>
-                <p className="mt-2 text-sm leading-relaxed text-[#504C4A]">{project.summary}</p>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onEnlist(
-                      "Professional",
-                      `Interested in a system like ${project.name} — ${project.system}.`
-                    )
-                  }
-                  className="mt-auto inline-flex items-center gap-1.5 pt-5 text-xs font-semibold text-[#141213] transition-colors hover:text-[#9A5200]"
-                >
-                  <span>Discuss a similar system</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </article>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-[#9A5200]" />
+              </span>
+            </a>
           ))}
         </div>
-
-        <p className="mt-5 text-xs text-[#7A7571]">
-          Demo systems are labelled. Client work is shared with permission.
-        </p>
       </div>
     </section>
   );

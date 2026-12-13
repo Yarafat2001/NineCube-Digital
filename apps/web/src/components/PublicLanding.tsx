@@ -1,61 +1,407 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
+import {
+  BarChart3,
+  Boxes,
+  Briefcase,
+  CheckCircle2,
+  Code2,
+  CreditCard,
+  Globe2,
+  Layers,
+  PackageCheck,
+  Pause,
+  Play,
+  Plug,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  TrendingUp,
+  Truck,
+  Users
+} from "lucide-react";
 import { api, ApiError } from "../lib/api";
 import {
-  BUSINESS_STAGES,
-  BUSINESS_TYPES,
-  BusinessStage,
-  BusinessType,
   FieldErrors,
-  PlanTier,
   fieldErrorsFromApi,
   saveEnlistDraft,
   validateEnlist
 } from "../lib/businessProfile";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
-import { PublicSolutionsRoute } from "../pages/PublicSolutionsRoute";
-import { BuildOrConnectFlow } from "./BuildOrConnectFlow";
-import { ClientPortfolioSection } from "./ClientPortfolioSection";
 import { CorporateNavbar, PublicPageId } from "./CorporateNavbar";
-import { FourLayerInteractiveDemos, LayerKey } from "./FourLayerInteractiveDemos";
-import { GovernancePolicySection, PolicyBriefModal, PolicyDocKey } from "./GovernancePolicySection";
-import { InteractiveDemo } from "./InteractiveDemo";
-import { MerchantClubSection } from "./MerchantClubSection";
+import { ClientPortfolioSection } from "./ClientPortfolioSection";
+import { HowItWorksVisualiser } from "./HowItWorksVisualiser";
 import { OfflineOnlineBanner } from "./OfflineOnlineBanner";
+import { ProcessStages } from "./ProcessStages";
 import { PublicFooter } from "./PublicFooter";
-import { ModernSolutionsShowcase } from "./ModernSolutionsShowcase";
-import { PlatformWalkthroughModal } from "./PlatformWalkthroughModal";
 
-const HERO_SCENES = [
+const VALID_PAGES: PublicPageId[] = [
+  "home",
+  "enablement",
+  "platform",
+  "plans",
+  "how",
+  "insights",
+  "about",
+  "contact"
+];
+
+const DESIGNED_FOR_INDUSTRIES = [
+  "Retail Showrooms",
+  "Textile & Garment Export",
+  "Wholesale Suppliers",
+  "Multibrand Distribution",
+  "Boutiques & Creators",
+  "Regional Warehouses"
+];
+
+/**
+ * "Designed for" line with smooth typewriter effect and amber cursor bar.
+ */
+function DesignedForLine() {
+  const [wordIdx, setWordIdx] = useState(0);
+  const [charCount, setCharCount] = useState(DESIGNED_FOR_INDUSTRIES[0].length);
+  const [deleting, setDeleting] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const target = DESIGNED_FOR_INDUSTRIES[wordIdx];
+
+    if (!deleting && charCount === target.length) {
+      const hold = window.setTimeout(() => setDeleting(true), 1900);
+      return () => window.clearTimeout(hold);
+    }
+
+    if (deleting && charCount === 0) {
+      const next = window.setTimeout(() => {
+        setDeleting(false);
+        setWordIdx((prev) => (prev + 1) % DESIGNED_FOR_INDUSTRIES.length);
+      }, 220);
+      return () => window.clearTimeout(next);
+    }
+
+    const speed = deleting ? 36 : 58;
+    const timer = window.setTimeout(() => {
+      setCharCount((prev) => prev + (deleting ? -1 : 1));
+    }, speed);
+    return () => window.clearTimeout(timer);
+  }, [charCount, deleting, wordIdx, reducedMotion]);
+
+  const activeWord = reducedMotion
+    ? DESIGNED_FOR_INDUSTRIES[0]
+    : DESIGNED_FOR_INDUSTRIES[wordIdx].slice(0, charCount);
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2.5 text-sm text-[#4B4644]">
+      <span className="font-medium">Designed for</span>
+      <span className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#e2b66c] bg-[#f4e4c8] px-3 py-1 font-semibold text-[#141213] shadow-[0_1px_0_rgba(245,158,11,0.35)]">
+        <span className="whitespace-nowrap">{activeWord}</span>
+        {!reducedMotion && (
+          <span
+            aria-hidden="true"
+            className="inline-block h-4 w-[2px] rounded-full bg-[#d98a18]"
+          />
+        )}
+      </span>
+      <span className="sr-only">{DESIGNED_FOR_INDUSTRIES.join(", ")}</span>
+    </div>
+  );
+}
+
+type HeroNodeIcon = "store" | "stock" | "globe" | "package" | "truck" | "briefcase" | "profit" | "check";
+
+const HERO_ORBIT_SCENES: {
+  id: string;
+  label: string;
+  kicker: string;
+  headline: string;
+  highlight: string;
+  stateNote: string;
+  outcome: string;
+  motionClass: string;
+  image: string;
+  alt: string;
+  nodes: { label: string; icon: HeroNodeIcon }[];
+}[] = [
   {
-    id: "studio",
-    label: "Showroom & online",
-    caption: "Same stock, same orders, one team",
+    id: "enablement",
+    label: "ENABLEMENT",
+    kicker: "DIGITAL INFRASTRUCTURE",
+    headline: "Website & store",
+    highlight: "foundations.",
+    stateNote: "Storefronts, payments & courier setup ready",
+    outcome: "1 shared stock",
+    motionClass: "nc-kb-zoom-in",
     image: "/images/sa-corp-commerce.jpg",
-    alt: "Corporate operations team reviewing storefront and sales performance"
+    alt: "Bangladeshi digital business team reviewing an online storefront in Dhaka",
+    nodes: [
+      { label: "Showroom Counter", icon: "store" },
+      { label: "Shared Stock", icon: "stock" },
+      { label: "Online Store", icon: "globe" }
+    ]
   },
   {
-    id: "fulfillment",
-    label: "Stock & delivery",
-    caption: "Know what is on the shelf and on the way",
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "Warehouse specialist scanning outbound parcels in fulfillment center"
-  },
-  {
-    id: "trade",
-    label: "Trade network",
-    caption: "Verified buyers, suppliers, and partners",
+    id: "ecosystem",
+    label: "ECOSYSTEM",
+    kicker: "BANGLADESH COMMERCE",
+    headline: "Payments, courier &",
+    highlight: "wider reach.",
+    stateNote: "Connected across Steadfast, Pathao & local gateways",
+    outcome: "Regional & export",
+    motionClass: "nc-kb-pan-left",
     image: "/images/sa-corp-trade.jpg",
-    alt: "Apparel and trade executives inspecting fabric swatches together"
+    alt: "Bangladeshi textile and retail leaders inspecting samples in a showroom",
+    nodes: [
+      { label: "Factory & Mill", icon: "briefcase" },
+      { label: "Wholesale Hubs", icon: "stock" },
+      { label: "Export Buyers", icon: "globe" }
+    ]
   },
   {
-    id: "executive",
-    label: "Owner profit",
-    caption: "See what the business really earned",
-    image: "/images/sa-corp-executive.jpg",
-    alt: "Executive team reviewing consolidated net margin in boardroom"
+    id: "management",
+    label: "MANAGEMENT",
+    kicker: "CONNECTED WORKSPACE",
+    headline: "Orders, stock &",
+    highlight: "daily clarity.",
+    stateNote: "Live showroom & online inventory in one ledger",
+    outcome: "Tracked dispatch",
+    motionClass: "nc-kb-pan-right",
+    image: "/images/sa-corp-fulfillment.jpg",
+    alt: "Bangladeshi warehouse manager scanning parcels on metal shelves",
+    nodes: [
+      { label: "Order Confirmed", icon: "check" },
+      { label: "Shelf Reserved", icon: "package" },
+      { label: "Courier Out", icon: "truck" }
+    ]
   }
+];
+
+function renderHeroNodeIcon(icon: HeroNodeIcon, active: boolean) {
+  const cls = `h-3.5 w-3.5 transition-colors duration-200 ${
+    active ? "text-[#141213]" : "text-[#F59626]"
+  }`;
+  switch (icon) {
+    case "store":
+      return <Store className={cls} strokeWidth={1.75} />;
+    case "stock":
+      return <Layers className={cls} strokeWidth={1.75} />;
+    case "globe":
+      return <Globe2 className={cls} strokeWidth={1.75} />;
+    case "package":
+      return <PackageCheck className={cls} strokeWidth={1.75} />;
+    case "truck":
+      return <Truck className={cls} strokeWidth={1.75} />;
+    case "briefcase":
+      return <Briefcase className={cls} strokeWidth={1.75} />;
+    case "profit":
+      return <TrendingUp className={cls} strokeWidth={1.75} />;
+    default:
+      return <CheckCircle2 className={cls} strokeWidth={1.75} />;
+  }
+}
+
+const ENABLEMENT_SERVICES = [
+  {
+    num: "DIGITAL INFRASTRUCTURE",
+    title: "Business websites & e-commerce",
+    desc: "Business websites, online stores and digital experiences designed around your customers, products and operating needs.",
+    tag: "Storefronts",
+    deliverables: ["Custom storefront UI", "Mobile-first checkout", "Catalogue & domain setup"],
+    icon: Store
+  },
+  {
+    num: "COMMERCE IMPLEMENTATION",
+    title: "Commerce setup & integration",
+    desc: "Store configuration, catalogue structure, payment and courier connections, and essential commerce workflows.",
+    tag: "Payments & Courier",
+    deliverables: ["bKash, Nagad & SSLCommerz", "Steadfast & Pathao sync", "Order status automation"],
+    icon: Truck
+  },
+  {
+    num: "BUSINESS TECHNOLOGY",
+    title: "Platforms, CRM & automation",
+    desc: "Custom web platforms, customer management systems, workflow automation and AI-assisted customer support.",
+    tag: "Automation",
+    deliverables: ["Customer & lead records", "Workflow automation", "AI-assisted inquiry desk"],
+    icon: Code2
+  },
+  {
+    num: "GROWTH & OPTIMIZATION",
+    title: "Performance & improvement",
+    desc: "SEO foundations, analytics, conversion improvements and practical recommendations for ongoing development.",
+    tag: "Search & Growth",
+    deliverables: ["Technical SEO setup", "Conversion tracking", "Monthly clarity reviews"],
+    icon: TrendingUp
+  }
+];
+
+const PLATFORM_SIDEBAR_VIEWS: Record<
+  string,
+  { heading: string; bars: number[]; metrics: [string, string, string] }
+> = {
+  Overview: {
+    heading: "Business overview",
+    bars: [32, 48, 41, 70, 58, 86, 74, 96],
+    metrics: ["ORDERS", "PRODUCTS", "REVENUE"]
+  },
+  Dashboard: {
+    heading: "Business overview",
+    bars: [32, 48, 41, 70, 58, 86, 74, 96],
+    metrics: ["ORDERS", "PRODUCTS", "REVENUE"]
+  },
+  Products: {
+    heading: "Catalogue & SKU view",
+    bars: [54, 62, 78, 68, 82, 91, 84, 72],
+    metrics: ["ACTIVE SKUS", "CATEGORIES", "READY"]
+  },
+  Orders: {
+    heading: "Order flow",
+    bars: [40, 56, 65, 74, 88, 79, 92, 95],
+    metrics: ["INCOMING", "PACKED", "DISPATCHED"]
+  },
+  Inventory: {
+    heading: "Stock availability",
+    bars: [85, 72, 64, 58, 80, 90, 76, 68],
+    metrics: ["ON SHELF", "RESERVED", "REORDER"]
+  },
+  Customers: {
+    heading: "Customer activity",
+    bars: [36, 44, 52, 64, 71, 78, 85, 92],
+    metrics: ["RETAIL", "WHOLESALE", "REPEAT"]
+  },
+  Courier: {
+    heading: "Delivery & dispatch",
+    bars: [48, 60, 72, 66, 84, 88, 79, 94],
+    metrics: ["BOOKED", "IN TRANSIT", "DELIVERED"]
+  },
+  Payments: {
+    heading: "Payment workflows",
+    bars: [42, 55, 68, 75, 81, 89, 86, 97],
+    metrics: ["ONLINE PAY", "COD MATCHED", "SETTLED"]
+  },
+  Reports: {
+    heading: "Performance view",
+    bars: [38, 52, 60, 73, 69, 84, 91, 98],
+    metrics: ["SALES", "COSTS", "NET CLEAR"]
+  }
+};
+
+const PLATFORM_MODULES = [
+  {
+    title: "Online Store",
+    desc: "Storefront and content",
+    icon: Store,
+    category: "Channel",
+    summary: "Run a branded web storefront synced directly with your showroom catalogue and stock.",
+    features: ["Mobile-ready product pages", "Live stock availability", "Banner & collection manager"]
+  },
+  {
+    title: "Products",
+    desc: "Catalogue and product data",
+    icon: ShoppingBag,
+    category: "Catalogue",
+    summary: "Centralize SKUs, variants, pricing tiers, and media in one structured product master.",
+    features: ["Size, color & variant matrix", "BDT & USD pricing rules", "Bulk import & updates"]
+  },
+  {
+    title: "Orders",
+    desc: "Order processing and status",
+    icon: PackageCheck,
+    category: "Operations",
+    summary: "Track every showroom, social, and web order from confirmation through delivery.",
+    features: ["Unified order queue", "Instant stock reservation", "Invoice & packing slips"]
+  },
+  {
+    title: "Inventory",
+    desc: "Stock and availability",
+    icon: Boxes,
+    category: "Stock",
+    summary: "Prevent overselling with one shared inventory count across physical shelves and online.",
+    features: ["Multi-location stock levels", "Low-stock alerts", "Return & restock logs"]
+  },
+  {
+    title: "Customers",
+    desc: "Customer records",
+    icon: Users,
+    category: "CRM",
+    summary: "Keep buyer profiles, purchase history, and repeat order notes in one searchable view.",
+    features: ["Full order & return history", "Retail & wholesale segments", "Delivery address book"]
+  },
+  {
+    title: "Courier",
+    desc: "Delivery integrations",
+    icon: Truck,
+    category: "Logistics",
+    summary: "Book parcels and track dispatch status with local Bangladesh couriers without re-typing.",
+    features: ["Steadfast, Pathao & RedX sync", "One-click consignment ID", "Live transit & return status"]
+  },
+  {
+    title: "Payments",
+    desc: "Payment workflows",
+    icon: CreditCard,
+    category: "Payments",
+    summary: "Accept online gateways and match Cash-on-Delivery collections cleanly against orders.",
+    features: ["bKash, Nagad & SSLCommerz", "COD collection matching", "Shareable payment links"]
+  },
+  {
+    title: "Finance",
+    desc: "Accounting and financial view",
+    icon: Layers,
+    category: "Ledger",
+    summary: "See daily revenue, courier fees, operating expenses, and net margin in one ledger.",
+    features: ["Courier payout reconciliation", "Expense & COGS tracking", "BDT & USD summary"]
+  },
+  {
+    title: "Reports",
+    desc: "Sales and performance insight",
+    icon: BarChart3,
+    category: "Analytics",
+    summary: "Turn daily transactions into clear owner-ready reports on products, channels, and margin.",
+    features: ["Channel-by-channel sales", "Top & slow-moving SKUs", "Exportable daily summaries"]
+  },
+  {
+    title: "Staff & Roles",
+    desc: "Team access and permissions",
+    icon: ShieldCheck,
+    category: "Governance",
+    summary: "Control who can edit prices, approve refunds, pack parcels, or view financial totals.",
+    features: ["Role-based permissions", "Branch & desk assignment", "Activity audit trail"]
+  },
+  {
+    title: "Integrations",
+    desc: "Connected business services",
+    icon: Plug,
+    category: "Ecosystem",
+    summary: "Connect messaging, analytics, accounting, and external commerce tools into one hub.",
+    features: ["Webhook & API connectors", "Pixel & analytics sync", "Third-party ERP bridge"]
+  },
+  {
+    title: "Administration",
+    desc: "Workspace configuration",
+    icon: Settings,
+    category: "System",
+    summary: "Configure business details, tax rules, currency formats, and notification preferences.",
+    features: ["Store & branch settings", "Tax & invoice templates", "Domain & security controls"]
+  }
+];
+
+const INTEREST_OPTIONS = [
+  "Website & e-commerce",
+  "Business platform",
+  "Automation & CRM",
+  "Growth & optimization",
+  "Partnership",
+  "Not sure yet"
 ];
 
 export function PublicLanding({
@@ -69,96 +415,126 @@ export function PublicLanding({
   onTrySandbox: () => void;
   onToast: (msg: string) => void;
 }) {
-  const [publicPage, setPublicPage] = useState<PublicPageId>("home");
-  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
-  const [activeLayer, setActiveLayer] = useState<LayerKey>("l1");
-  const [policyDoc, setPolicyDoc] = useState<PolicyDocKey>(null);
-  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
-  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+  const { setCatalogTab } = useServiceConfiguration();
 
-  // Dynamic shared service catalog & currency/tab state from SWR-backed ServiceConfigurationProvider
-  const {
-    saasModules: saasAll,
-    scopedServices: customAll,
-    currency,
-    setCurrency,
-    setCatalogTab
-  } = useServiceConfiguration();
+  const [publicPage, setPublicPage] = useState<PublicPageId>("home");
+  const [heroNodeIdx, setHeroNodeIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroHovered, setHeroHovered] = useState(false);
+  const [heroFlowStep, setHeroFlowStep] = useState(0);
+  const [enablementActiveIdx, setEnablementActiveIdx] = useState(0);
+  const [hoveredModuleTitle, setHoveredModuleTitle] = useState<string | null>(null);
+  const [homeWorkspaceTab, setHomeWorkspaceTab] = useState("Dashboard");
+  const [platformWorkspaceTab, setPlatformWorkspaceTab] = useState("Overview");
 
   const [lead, setLead] = useState({
     name: "",
+    businessName: "",
     email: "",
     phone: "",
-    businessName: "",
     businessType: "Retail / E-commerce",
     stage: "Already selling",
     planTier: "Professional",
+    interestArea: "",
     notes: ""
   });
   const [leadErrors, setLeadErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  // Sync URL hash to prototype page ids
   useEffect(() => {
-    const handleHash = () => {
-      const hash = window.location.hash.replace("#/", "").replace("#", "");
-      if (hash === "" || hash === "top") {
+    const syncFromHash = () => {
+      const raw = window.location.hash.replace(/^#\/?/, "").trim();
+      if (!raw || raw === "top") {
         setPublicPage("home");
         return;
       }
-      if (
-        ["home", "solutions", "platform", "club", "plans", "how-it-works", "governance", "contact"].includes(
-          hash
-        )
-      ) {
-        setPublicPage(hash as PublicPageId);
+      if (raw === "how-it-works") {
+        setPublicPage("how");
+        return;
+      }
+      if (raw === "solutions") {
+        setPublicPage("enablement");
+        return;
+      }
+      if (VALID_PAGES.includes(raw as PublicPageId)) {
+        setPublicPage(raw as PublicPageId);
       }
     };
-    handleHash();
-    window.addEventListener("hashchange", handleHash);
-    return () => window.removeEventListener("hashchange", handleHash);
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
-  function navigatePage(page: PublicPageId) {
+  const isHeroMotionPaused = heroPaused || heroHovered;
+
+  // Gentle automated rotation of Bangladesh visual perspective in Hero
+  useEffect(() => {
+    if (publicPage !== "home" || isHeroMotionPaused) return;
+    const t = window.setInterval(() => {
+      setHeroNodeIdx((prev) => (prev + 1) % HERO_ORBIT_SCENES.length);
+    }, 5600);
+    return () => window.clearInterval(t);
+  }, [publicPage, isHeroMotionPaused]);
+
+  // Step through the 3-node operational flow inside the Hero visualiser
+  useEffect(() => {
+    setHeroFlowStep(0);
+    if (publicPage !== "home" || isHeroMotionPaused) return;
+    const t = window.setInterval(() => {
+      setHeroFlowStep((prev) => (prev + 1) % 3);
+    }, 1850);
+    return () => window.clearInterval(t);
+  }, [publicPage, heroNodeIdx, isHeroMotionPaused]);
+
+  // Gentle rotation on Enablement heading capability gesture indicator
+  useEffect(() => {
+    if (publicPage !== "enablement") return;
+    const t = window.setInterval(() => {
+      setEnablementActiveIdx((prev) => (prev + 1) % ENABLEMENT_SERVICES.length);
+    }, 4500);
+    return () => window.clearInterval(t);
+  }, [publicPage]);
+
+  function go(page: PublicPageId) {
     setPublicPage(page);
-    window.location.hash = page === "home" ? "#/" : `#/${page}`;
+    window.location.hash = page === "home" ? "#home" : `#${page}`;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeroSceneIdx((i) => (i + 1) % HERO_SCENES.length);
-    }, 6500);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const currentHero = HERO_SCENES[heroSceneIdx];
-
-  function markFailed(src: string) {
-    setFailedImgs((prev) => ({ ...prev, [src]: true }));
-  }
-
-  function jumpToEnlist(planTier?: string, notePrefix?: string, prefillEmail?: string) {
+  function jumpToEnlist(planTier?: string, notePrefix?: string) {
     setLead((prev) => ({
       ...prev,
       ...(planTier ? { planTier } : {}),
-      ...(notePrefix ? { notes: notePrefix } : {}),
-      ...(prefillEmail ? { email: prefillEmail } : {})
+      ...(notePrefix ? { notes: notePrefix } : {})
     }));
-    if (prefillEmail) {
-      onToast("Email prefilled in the business enlistment form.");
-    }
-    setLeadErrors({});
     setSubmitted(false);
-    navigatePage("contact");
+    setLeadErrors({});
+    go("contact");
   }
 
   async function submitLead(e: React.FormEvent) {
     e.preventDefault();
-    const validation = validateEnlist(lead);
+    const payload = {
+      name: lead.name.trim(),
+      email: lead.email.trim(),
+      phone: lead.phone.trim() || "+880 1700 000000",
+      businessName: lead.businessName.trim() || "Prospective Business",
+      businessType: lead.interestArea || lead.businessType,
+      stage: lead.stage,
+      planTier: lead.planTier,
+      notes: lead.notes.trim() || lead.interestArea || "Prototype contact inquiry"
+    };
+
+    const validation = validateEnlist({
+      ...payload,
+      businessName: payload.businessName
+    });
+
     if (Object.keys(validation).length > 0) {
       setLeadErrors(validation);
-      onToast("Please correct the highlighted fields before enlisting.");
+      onToast("Please provide your name, email address, and inquiry notes.");
       return;
     }
 
@@ -167,226 +543,379 @@ export function PublicLanding({
     try {
       await api("/api/contact", {
         method: "POST",
-        body: JSON.stringify(lead)
+        body: JSON.stringify(payload)
       });
       saveEnlistDraft({
-        fullName: lead.name,
-        businessName: lead.businessName,
-        email: lead.email,
-        phone: lead.phone,
-        businessType: lead.businessType as BusinessType,
-        stage: lead.stage as BusinessStage,
-        planTier: lead.planTier as PlanTier
+        fullName: payload.name,
+        businessName: payload.businessName,
+        email: payload.email,
+        phone: payload.phone,
+        businessType: "Retail / E-commerce",
+        stage: "Already selling",
+        planTier: "Professional"
       });
       setSubmitted(true);
-      onToast("Business enlistment request received. Our onboarding team will follow up shortly.");
+      onToast("Inquiry received. Our team in Dhaka will follow up shortly.");
     } catch (err: any) {
       if (err instanceof ApiError) {
         setLeadErrors(fieldErrorsFromApi(err));
       }
-      onToast(err.message || "Could not submit your request.");
+      onToast(err?.message || "Could not send inquiry.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const activeHeroScene = HERO_ORBIT_SCENES[heroNodeIdx];
+  const homeUi = PLATFORM_SIDEBAR_VIEWS[homeWorkspaceTab] || PLATFORM_SIDEBAR_VIEWS.Dashboard;
+  const platUi =
+    PLATFORM_SIDEBAR_VIEWS[platformWorkspaceTab] || PLATFORM_SIDEBAR_VIEWS.Overview;
+
   return (
-    <div className="nc-landing flex min-h-screen flex-col bg-[#E7E3DC] text-[#141213]">
+    <div className="flex min-h-screen flex-col bg-[#f4f1e9] text-[#22231f]">
       <CorporateNavbar
         currentPublicPage={publicPage}
-        onNavigatePublicPage={navigatePage}
+        onNavigatePublicPage={go}
         onSelectSolutionTab={setCatalogTab}
-        onSelectPlatformLayer={setActiveLayer}
         onGoLogin={onGoLogin}
         onGoSignUp={onGoSignUp}
         onBookWalkthrough={jumpToEnlist}
       />
 
       <main className="flex-1">
-        {/* HOME ROUTE: Concise executive overview with quick-jump summary cards */}
+        {/* ================= HOME PAGE ================= */}
         {publicPage === "home" && (
           <div>
-            <section className="nc-section py-10 lg:py-16">
-              <div className="nc-container nc-gutter">
-                <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
-                  <div className="flex flex-col justify-center lg:col-span-6">
-                    <p className="text-sm font-medium tracking-tight text-[#9A5200]">
-                      Built for growing regional & cross-border businesses
-                    </p>
-                    <h1 className="font-display nc-h1 mt-3 text-[#141213]">
-                      One organized system for sales, stock, teams, and profit.
-                    </h1>
-                    <p className="mt-4 max-w-[46ch] text-base leading-[1.6] text-[#4B4644] sm:text-[17px]">
-                      Run your showroom and online store together. One stock count, one order list,
-                      one team — and one clear view of what the business really earned.
-                    </p>
+            {/* 1. Hero Section with Integrated Video-Style Ecosystem Visualiser */}
+            <section className="mx-auto grid min-h-[calc(100svh-76px)] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-12 lg:py-12 xl:px-16">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
+                  Built for growing regional &amp; cross-border businesses
+                </div>
 
-                    <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                      <button
-                        type="button"
-                        onClick={() => navigatePage("contact")}
-                        className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 text-sm font-semibold text-[#141213]"
-                      >
-                        <span>Enlist your business</span>
-                        <ArrowRight className="h-4 w-4" strokeWidth={1.85} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onTrySandbox}
-                        className="nc-neu-btn nc-transition nc-btn-press inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-6 text-sm font-medium text-[#141213]"
-                      >
-                        Start free trial
-                      </button>
-                    </div>
+                <h1 className="font-display my-5 text-[clamp(44px,5.2vw,72px)] font-semibold leading-[1.03] tracking-[-0.03em] text-[#141213]">
+                  Build. Manage.
+                  <br />
+                  <em className="not-italic text-[#a66b09]">Grow.</em> With clarity.
+                </h1>
 
-                    <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={() => setWalkthroughOpen(true)}
-                        className="nc-transition group inline-flex items-center gap-2 whitespace-nowrap py-1 text-sm font-medium text-[#504C4A] hover:text-[#141213]"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-[#9A5200] text-[#9A5200] transition-transform duration-150 group-hover:scale-110" />
-                        <span className="underline decoration-[#CFC9BE] underline-offset-4 group-hover:decoration-[#9A5200]">
-                          See a working day on NineCube
-                        </span>
-                      </button>
-                    </div>
-                  </div>
+                <p className="max-w-[560px] text-[17px] leading-[1.65] text-[#4B4644]">
+                  We connect digital infrastructure, commerce management and business operations to help businesses move forward with confidence.
+                </p>
 
-                  {/* Clean South Asian Corporate Visual Showcase */}
-                  <div className="lg:col-span-6">
-                    <figure className="nc-neu-card overflow-hidden rounded-2xl p-2 sm:p-2.5">
-                      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1C1819]">
-                        {HERO_SCENES.map((scene, idx) => {
-                          const active = idx === heroSceneIdx;
-                          return (
-                            <div
-                              key={scene.id}
-                              aria-hidden={!active}
-                              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                                active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
-                              }`}
-                            >
-                              {!failedImgs[scene.image] ? (
-                                <img
-                                  src={scene.image}
-                                  alt={scene.alt}
-                                  width={1408}
-                                  height={768}
-                                  referrerPolicy="no-referrer"
-                                  fetchPriority={idx === 0 ? "high" : "auto"}
-                                  loading={idx === 0 ? "eager" : "lazy"}
-                                  decoding="async"
-                                  onError={() => markFailed(scene.image)}
-                                  className={`h-full w-full object-cover object-center ${active ? "nc-kb-zoom-in" : ""}`}
-                                />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#211D1E] to-[#3B2E22] p-6 text-[#F3EFEA]">
-                                  <span className="font-display nc-h3">{scene.label}</span>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                <DesignedForLine />
 
-                        <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#120F10]/80 via-[#120F10]/15 to-transparent" />
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => go("enablement")}
+                    className="nc-neu-accent nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                  >
+                    <span>Explore enablement</span>
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => go("platform")}
+                    className="nc-neu-btn nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                  >
+                    Explore the platform
+                  </button>
+                </div>
 
-                        <div className="absolute inset-x-4 bottom-3.5 z-30 sm:inset-x-5 sm:bottom-4">
-                          <p className="font-display text-sm font-medium text-white/95 drop-shadow sm:text-[15px]">
-                            {currentHero.caption}
-                          </p>
-                        </div>
-                      </div>
+                <div className="mt-8 flex items-center gap-2.5 text-xs font-medium text-[#66605C]">
+                  <span className="h-2 w-2 rounded-full bg-[#f59e0b]" aria-hidden="true" />
+                  <span>Turning Complexity into Clarity</span>
+                </div>
+              </div>
 
-                      <figcaption
-                        className="nc-no-scrollbar flex items-center gap-1 overflow-x-auto px-1 pt-2.5 pb-1"
-                        role="tablist"
-                        aria-label="Hero showcase scenes"
-                      >
-                        {HERO_SCENES.map((scene, idx) => {
-                          const active = idx === heroSceneIdx;
-                          return (
-                            <button
-                              key={scene.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={active}
-                              onClick={() => setHeroSceneIdx(idx)}
-                              className={`nc-transition flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-medium ${
-                                active
-                                  ? "bg-[#141213] font-semibold text-[#F8F5F0] shadow-sm"
-                                  : "text-[#554F4C] hover:bg-[#EAE6DF]/70 hover:text-[#141213]"
-                              }`}
-                            >
-                              <span>{scene.label}</span>
-                            </button>
-                          );
-                        })}
-                      </figcaption>
-                    </figure>
+              {/* Hero Visual Card — unified video-style ecosystem & live workflow showcase */}
+              <div
+                onMouseEnter={() => setHeroHovered(true)}
+                onMouseLeave={() => setHeroHovered(false)}
+                className="relative flex min-h-[480px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#242520] p-6 text-white shadow-[0_24px_60px_-24px_rgba(20,17,18,0.45)] sm:p-8 lg:min-h-[calc(100svh-140px)] lg:max-h-[680px]"
+              >
+                {/* Authentic Bangladesh business backdrop with Ken Burns video motion */}
+                <img
+                  key={activeHeroScene.image}
+                  src={activeHeroScene.image}
+                  alt={activeHeroScene.alt}
+                  referrerPolicy="no-referrer"
+                  className={`${activeHeroScene.motionClass} nc-stage-fade pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45 ${
+                    isHeroMotionPaused ? "nc-motion-paused" : ""
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#161714]/95 via-[#22231F]/80 to-[#1A1B18]/70"
+                />
+
+                {/* Orbital geometry positioned cleanly on the right */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-12 -right-12 h-[340px] w-[340px] rounded-full border border-[#66665b]/55 sm:bottom-14 sm:-right-8 sm:h-[400px] sm:w-[400px]"
+                >
+                  <div className="nc-proto-orbit absolute inset-0 rounded-full border border-[#66665b]/45" />
+                  <div className="nc-proto-orbit-rev absolute inset-10 rounded-full border border-dashed border-[#66665b]/50" />
+                  <div className="absolute inset-20 rounded-full border border-[#f59e0b]/30" />
+                </div>
+
+                {/* Top meta + video playback & live preview controls */}
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium tracking-[0.08em] text-[#c7c5bb]">
+                  <span>NINECUBE / BUSINESS ECOSYSTEM</span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      key={activeHeroScene.id}
+                      className="nc-fade-swap inline-flex items-center gap-1.5 font-mono-num text-[#f6b23d]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" aria-hidden="true" />
+                      {activeHeroScene.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHeroPaused((p) => !p)}
+                      aria-label={heroPaused ? "Play showcase motion" : "Pause showcase motion"}
+                      className="nc-transition inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-[#141213]/70 text-white hover:border-white/40 hover:bg-[#141213]"
+                    >
+                      {heroPaused ? (
+                        <Play className="h-3 w-3" strokeWidth={1.75} />
+                      ) : (
+                        <Pause className="h-3 w-3" strokeWidth={1.75} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onTrySandbox}
+                      className="nc-transition inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/20 bg-[#141213]/70 px-2.5 text-[11px] font-medium tracking-normal text-white hover:border-[#F59626]/70 hover:bg-[#141213]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F59626]" aria-hidden="true" />
+                      <span>See it live</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Platform at a glance — live catalog counts, not vanity cards */}
-                <div className="mt-10 border-t border-[#CFC9BE] pt-7">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="nc-eyebrow text-[#9A5200]">Platform at a glance</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatalogTab("saas");
-                        navigatePage("solutions");
-                      }}
-                      className="nc-transition inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#9A5200] hover:text-[#141213]"
+                {/* Middle: Left headline & current state + Right orbital nodes */}
+                <div className="relative z-10 my-auto grid grid-cols-1 items-center gap-6 py-6 sm:grid-cols-[1fr_auto]">
+                  <div className="max-w-[330px]">
+                    <div
+                      key={`${activeHeroScene.id}-kicker`}
+                      className="nc-fade-swap text-[11px] font-semibold tracking-[0.1em] text-[#f6b23d]"
                     >
-                      <span>Explore enablement</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                      {activeHeroScene.kicker}
+                    </div>
+                    <p className="font-display mt-2.5 text-[30px] font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-[36px]">
+                      One connected
+                      <br />
+                      way to <span className="text-[#f6b23d]">move business</span>
+                      <br />
+                      forward.
+                    </p>
+                    <div
+                      key={activeHeroScene.id}
+                      className="nc-fade-swap mt-3 text-[13px] font-medium text-white/95"
+                    >
+                      {activeHeroScene.headline}{" "}
+                      <span className="text-[#f6b23d]">{activeHeroScene.highlight}</span>
+                    </div>
+                    <p
+                      key={`${activeHeroScene.id}-state`}
+                      className="nc-fade-swap mt-1.5 text-xs leading-relaxed text-[#c7c5bb]"
+                    >
+                      {activeHeroScene.stateNote}
+                    </p>
                   </div>
 
-                  <div className="mt-5 grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:gap-x-8">
-                    {[
-                      {
-                        value: saasAll.length > 0 ? String(saasAll.length) : "—",
-                        label: "Business tools",
-                        sub: "Sell, stock, bill, and manage teams."
-                      },
-                      {
-                        value: customAll.length > 0 ? String(customAll.length) : "—",
-                        label: "Enablement services",
-                        sub: "Setup, training, and custom builds."
-                      },
-                      {
-                        value: "7",
-                        label: "Departments",
-                        sub: "Clear roles, budgets, and tasks."
-                      },
-                      {
-                        value: "BDT + USD",
-                        label: "Currencies",
-                        sub: "Local and cross-border books."
-                      }
-                    ].map((stat, idx) => (
-                      <div
-                        key={stat.label}
-                        className={`sm:border-l sm:border-[#D8D2C8] sm:pl-6 ${
-                          idx === 0 ? "sm:border-l-0 sm:pl-0" : ""
-                        }`}
-                      >
-                        <div
-                          className={`font-mono-num font-semibold leading-none text-[#141213] ${
-                            stat.value === "BDT + USD"
-                              ? "text-xl sm:text-2xl"
-                              : "text-3xl sm:text-4xl"
+                  {/* Interactive ecosystem nodes — aligned cleanly in right orbit column */}
+                  <div className="flex flex-wrap gap-2 sm:flex-col sm:items-end sm:gap-3">
+                    {HERO_ORBIT_SCENES.map((scene, idx) => {
+                      const active = heroNodeIdx === idx;
+                      const offset =
+                        scene.id === "ecosystem"
+                          ? "sm:mr-10"
+                          : scene.id === "enablement"
+                            ? "sm:mr-0"
+                            : "sm:mr-14";
+                      return (
+                        <button
+                          key={scene.id}
+                          type="button"
+                          onClick={() => setHeroNodeIdx(idx)}
+                          aria-pressed={active}
+                          className={`nc-btn-press inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[11px] font-semibold tracking-[0.04em] shadow-[0_6px_18px_rgba(0,0,0,0.24)] transition-colors duration-200 ${offset} ${
+                            active
+                              ? "bg-[#f5b33f] text-[#141213]"
+                              : "bg-[#f4f1e9] text-[#141213] hover:bg-white"
                           }`}
                         >
-                          {stat.value}
-                        </div>
-                        <div className="mt-1.5 text-sm font-semibold text-[#141213]">{stat.label}</div>
-                        <div className="mt-0.5 text-xs leading-snug text-[#6E6966]">{stat.sub}</div>
-                      </div>
-                    ))}
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              active ? "bg-[#141213]" : "bg-[#b97d17]"
+                            }`}
+                          />
+                          {scene.label}
+                        </button>
+                      );
+                    })}
                   </div>
+                </div>
+
+                {/* Bottom: Live 3-node workflow bar + footer meta */}
+                <div className="relative z-10 space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#c7c5bb]">Live operating flow</span>
+                    <span className="font-mono-num rounded-md border border-white/15 bg-[#141213]/80 px-2 py-0.5 text-[11px] font-medium text-[#f6b23d]">
+                      {activeHeroScene.outcome}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-white/12 bg-[#141112]/82 px-3 py-2 backdrop-blur-md">
+                    <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                      {activeHeroScene.nodes.map((node, idx) => {
+                        const isActive = idx === heroFlowStep;
+                        return (
+                          <React.Fragment key={node.label}>
+                            <div
+                              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 transition-colors duration-200 sm:px-2.5 ${
+                                isActive
+                                  ? "border-[#F59626]/65 bg-white/[0.09]"
+                                  : "border-white/10 bg-white/[0.03]"
+                              }`}
+                            >
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors duration-200 ${
+                                  isActive ? "bg-[#F59626]" : "bg-white/10"
+                                }`}
+                              >
+                                {renderHeroNodeIcon(node.icon, isActive)}
+                              </span>
+                              <span className="truncate text-[11px] font-medium text-[#F3EFEA] sm:text-xs">
+                                {node.label}
+                              </span>
+                            </div>
+
+                            {idx < activeHeroScene.nodes.length - 1 && (
+                              <div
+                                aria-hidden="true"
+                                className="relative h-[2px] min-w-[10px] flex-1 overflow-hidden rounded-full bg-white/15"
+                              >
+                                <div
+                                  className={`nc-corp-sync-beam absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#F59626] to-transparent ${
+                                    isHeroMotionPaused ? "nc-motion-paused" : ""
+                                  }`}
+                                />
+                              </div>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2.5 text-[11px] tracking-[0.06em] text-[#b9b8ae]">
+                    <span>TECHNOLOGY · COMMERCE · OPERATIONS</span>
+                    <span className="font-semibold text-[#f6b23d]">BANGLADESH</span>
+                  </div>
+                </div>
+
+                {/* Bottom scene dwell progress bar */}
+                <span
+                  key={`hero-prog-${heroNodeIdx}`}
+                  aria-hidden="true"
+                  className={`nc-reel-progress ${isHeroMotionPaused ? "nc-reel-progress-paused" : ""}`}
+                  style={{ animationDuration: "5600ms" }}
+                />
+              </div>
+            </section>
+
+            {/* 2. White Section — Connected Pillars */}
+            <section className="bg-[#fffefa] py-16 lg:py-24">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="mb-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-8">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
+                      What we bring together
+                    </div>
+                    <h2 className="font-display mt-3 max-w-[680px] text-[clamp(32px,3.6vw,48px)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213]">
+                      More than a digital service.
+                      <br />
+                      A connected business approach.
+                    </h2>
+                  </div>
+                  <p className="max-w-[400px] text-[15px] leading-[1.7] text-[#4B4644]">
+                    Businesses rarely need technology in isolation. They need the right infrastructure, practical management and connections that work together.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                  <article className="nc-neu-card nc-neu-card-hover flex h-full min-h-[260px] flex-col rounded-2xl p-7 lg:min-h-[280px] lg:p-8">
+                    <div className="nc-eyebrow text-[#9E5700]">BUILD</div>
+                    <div className="nc-neu-inset mb-4 mt-6 grid h-11 w-11 place-items-center rounded-xl text-[#141213]">
+                      <svg className="h-5 w-5 text-[#9E5700]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                    </div>
+                    <h3 className="font-display mb-2 text-[22px] font-semibold tracking-[-0.015em] text-[#141213]">
+                      Enablement
+                    </h3>
+                    <p className="nc-text-sm max-w-[44ch] leading-relaxed text-[#504C4A]">
+                      Design and implement the digital foundations your business needs to launch, operate and grow.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => go("enablement")}
+                      className="nc-transition mt-auto flex items-center gap-1.5 pt-6 text-left text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
+                    >
+                      <span>Explore enablement</span>
+                      <span className="text-[#9E5700]">→</span>
+                    </button>
+                  </article>
+
+                  <article className="nc-neu-card nc-neu-card-hover flex h-full min-h-[260px] flex-col rounded-2xl p-7 lg:min-h-[280px] lg:p-8">
+                    <div className="nc-eyebrow text-[#9E5700]">MANAGE</div>
+                    <div className="nc-neu-inset mb-4 mt-6 grid h-11 w-11 place-items-center rounded-xl text-[#141213]">
+                      <svg className="h-5 w-5 text-[#9E5700]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                      </svg>
+                    </div>
+                    <h3 className="font-display mb-2 text-[22px] font-semibold tracking-[-0.015em] text-[#141213]">
+                      Management
+                    </h3>
+                    <p className="nc-text-sm max-w-[44ch] leading-relaxed text-[#504C4A]">
+                      Bring sales, orders, inventory, customers and performance into a more connected view.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => go("platform")}
+                      className="nc-transition mt-auto flex items-center gap-1.5 pt-6 text-left text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
+                    >
+                      <span>Explore the platform</span>
+                      <span className="text-[#9E5700]">→</span>
+                    </button>
+                  </article>
+
+                  <article className="nc-neu-card nc-neu-card-hover flex h-full min-h-[260px] flex-col rounded-2xl p-7 lg:min-h-[280px] lg:p-8">
+                    <div className="nc-eyebrow text-[#9E5700]">CONNECT</div>
+                    <div className="nc-neu-inset mb-4 mt-6 grid h-11 w-11 place-items-center rounded-xl text-[#141213]">
+                      <svg className="h-5 w-5 text-[#9E5700]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                      </svg>
+                    </div>
+                    <h3 className="font-display mb-2 text-[22px] font-semibold tracking-[-0.015em] text-[#141213]">
+                      Ecosystem
+                    </h3>
+                    <p className="nc-text-sm max-w-[44ch] leading-relaxed text-[#504C4A]">
+                      Build stronger connections across suppliers, service partners, logistics and commerce.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => go("about")}
+                      className="nc-transition mt-auto flex items-center gap-1.5 pt-6 text-left text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
+                    >
+                      <span>Our approach</span>
+                      <span className="text-[#9E5700]">→</span>
+                    </button>
+                  </article>
                 </div>
               </div>
             </section>
@@ -394,54 +923,718 @@ export function PublicLanding({
             {/* Offline showroom → online store story banner */}
             <OfflineOnlineBanner onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
 
-            {/* Enablement showcase — the former "Solutions" area */}
-            <ModernSolutionsShowcase
-              onTrySandbox={onTrySandbox}
-              onEnlist={jumpToEnlist}
-              onNavigatePlans={() => navigatePage("plans")}
-              onNavigateSolutions={() => navigatePage("solutions")}
-            />
+            {/* 3. Dark Section — The Business Reality */}
+            <section className="bg-[#242520] py-16 text-white lg:py-24">
+              <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-10 px-4 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:px-12">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#e5ad48]">
+                    The business reality
+                  </div>
+                  <h2 className="font-display mt-3 max-w-[650px] text-[clamp(32px,3.6vw,48px)] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
+                    Growth gets harder when everything works separately.
+                  </h2>
+                  <p className="mt-4 max-w-[420px] text-[15px] leading-[1.7] text-[#b8b8ad]">
+                    Disconnected tools and processes create friction. We help bring the moving parts into a clearer operating picture.
+                  </p>
+                </div>
 
-            {/* Client systems portfolio */}
-            <ClientPortfolioSection onEnlist={jumpToEnlist} />
+                <div className="grid gap-3">
+                  {[
+                    {
+                      id: "channels",
+                      title: "Sales happen across disconnected channels.",
+                      desc: "Customer conversations, orders and transactions are difficult to reconcile."
+                    },
+                    {
+                      id: "operations",
+                      title: "Operations depend on manual coordination.",
+                      desc: "Inventory, fulfilment and team activities become harder to manage."
+                    },
+                    {
+                      id: "decisions",
+                      title: "Decisions lack a connected view.",
+                      desc: "Business owners need timely visibility into performance and priorities."
+                    }
+                  ].map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-start gap-4 border-b border-[#484941] py-4"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#f3b13e]"
+                      />
+                      <div>
+                        <strong className="block text-[15px] font-semibold text-white">
+                          {item.title}
+                        </strong>
+                        <small className="mt-1 block text-xs leading-relaxed text-[#b8b8ad]">
+                          {item.desc}
+                        </small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Paper Section — A Practical Journey */}
+            <section className="py-16 lg:py-24">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="mb-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-8">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
+                      A practical journey
+                    </div>
+                    <h2 className="font-display mt-3 max-w-[780px] text-[clamp(32px,3.6vw,48px)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213]">
+                      From understanding the challenge
+                      <br />
+                      to improving the outcome.
+                    </h2>
+                  </div>
+                  <p className="max-w-[400px] text-[15px] leading-[1.7] text-[#4B4644]">
+                    Every engagement starts with the business context. Technology follows the requirement—not the other way around.
+                  </p>
+                </div>
+
+                <ProcessStages />
+              </div>
+            </section>
+
+            {/* 5. Dark Section — Connected Commerce Management + Platform Preview */}
+            <section className="bg-[#242520] py-16 text-white lg:py-24">
+              <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-10 px-4 sm:px-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-14 lg:px-12">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#e5ad48]">
+                    Connected commerce management
+                  </div>
+                  <h2 className="font-display mb-5 mt-3 text-[clamp(32px,3.6vw,48px)] font-semibold leading-[1.08] tracking-[-0.025em] text-white">
+                    See the business beyond the transaction.
+                  </h2>
+                  <p className="text-[15px] leading-[1.7] text-[#b8b8ad]">
+                    A connected workspace for the everyday moving parts of digital commerce—from products and orders to inventory, customers and performance.
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => go("platform")}
+                      className="nc-neu-accent-dark nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                    >
+                      <span>Explore platform</span>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => go("plans")}
+                      className="nc-transition nc-btn-press inline-flex items-center rounded-xl border border-white/25 px-5 py-3.5 text-[13px] font-semibold text-white hover:border-[#f59e0b] hover:bg-white/5"
+                    >
+                      View plans
+                    </button>
+                  </div>
+                </div>
+
+                {/* Prototype .platform-ui Card */}
+                <div className="nc-neu-card rounded-2xl p-4 text-[#141213] shadow-[0_24px_60px_rgba(0,0,0,0.32)]">
+                  <div className="flex justify-between px-2 pb-4 pt-1 text-[11px] font-semibold tracking-[0.04em]">
+                    <span>NINECUBE / MERCHANT WORKSPACE</span>
+                    <span className="inline-flex items-center gap-1.5 text-[#141213]">
+                      <span className="h-2 w-2 rounded-full bg-[#141213]" />
+                      Workspace
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-[90px_1fr] gap-3 sm:grid-cols-[120px_1fr]">
+                    <aside className="nc-neu-inset grid content-start gap-1 rounded-xl p-1.5 text-[11px] text-[#504C4A]">
+                      <b className="px-2 py-1 text-[10px] tracking-[0.06em] text-[#141213]">
+                        OVERVIEW
+                      </b>
+                      {["Dashboard", "Products", "Orders", "Inventory", "Customers", "Reports"].map(
+                        (tab) => (
+                          <button
+                            key={tab}
+                            type="button"
+                            onClick={() => setHomeWorkspaceTab(tab)}
+                            className={`nc-transition rounded-lg px-2.5 py-1.5 text-left font-medium ${
+                              homeWorkspaceTab === tab
+                                ? "nc-neu-card font-semibold text-[#141213] shadow-sm"
+                                : "text-[#504C4A] hover:text-[#141213]"
+                            }`}
+                          >
+                            {tab}
+                          </button>
+                        )
+                      )}
+                    </aside>
+
+                    <div className="p-2">
+                      <h4 className="font-display mb-3 text-base font-semibold tracking-[-0.015em] text-[#141213]">
+                        {homeUi.heading}
+                      </h4>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {homeUi.metrics.map((m, idx) => (
+                          <div
+                            key={m}
+                            className={`nc-neu-card rounded-xl px-3 py-3 ${
+                              idx === 2 ? "hidden sm:block" : ""
+                            }`}
+                          >
+                            <small className="nc-text-xs block text-[#66605C]">{m}</small>
+                            <strong className="font-mono-num mt-1 block text-[17px] text-[#141213]">—</strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="nc-neu-inset mt-3 flex h-[108px] items-end gap-2 rounded-xl p-3">
+                        {homeUi.bars.map((pct, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              height: `${pct}%`,
+                              transitionDelay: `${idx * 40}ms`
+                            }}
+                            className={`nc-proto-bar min-h-[15%] flex-1 rounded-t-[3px] ${
+                              idx % 2 === 1 ? "bg-[#aeb89f]" : "bg-[#e4a63a]"
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="mt-2 text-[10px] text-[#66605C]">
+                        Illustrative interface preview · sample layout, not live business data
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 6. White Section — Insights */}
+            <section className="bg-[#fffefa] py-16 lg:py-24">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="mb-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-8">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
+                      Ideas for better business
+                    </div>
+                    <h2 className="font-display mt-3 max-w-[680px] text-[clamp(32px,3.6vw,48px)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213]">
+                      Useful perspectives.
+                      <br />
+                      Practical intelligence.
+                    </h2>
+                  </div>
+                  <p className="max-w-[400px] text-[15px] leading-[1.7] text-[#4B4644]">
+                    Explore thinking on digital commerce, business technology and the changing operating landscape.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+                  {/* Featured Bangladesh Article with Visible Animated Corporate Photography */}
+                  <article className="relative flex min-h-[320px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#22231f] p-8 text-white shadow-[0_20px_50px_-24px_rgba(20,17,18,0.4)]">
+                    <img
+                      src="/images/enabler-omnichannel-studio.jpg"
+                      alt="Commerce team reviewing performance dashboards in a modern office"
+                      referrerPolicy="no-referrer"
+                      className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
+                      loading="lazy"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#161714]/94 via-[#1B1C18]/72 to-[#1B1C18]/20"
+                    />
+                    <div className="relative z-10 text-xs font-semibold tracking-[0.08em] text-[#f6b23d]">
+                      E-commerce IQ / Bangladesh edition
+                    </div>
+                    <h3 className="font-display relative z-10 my-4 max-w-[480px] text-[28px] font-semibold leading-[1.12] tracking-[-0.02em] text-white sm:text-[32px]">
+                      The digital business playbook: building a more connected operation.
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => go("insights")}
+                      className="nc-neu-accent-dark nc-transition nc-btn-press relative z-10 inline-flex w-max items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[#141213]"
+                    >
+                      Explore insights ↗
+                    </button>
+                  </article>
+
+                  <div className="grid gap-4">
+                    <article
+                      onClick={() => go("insights")}
+                      className="nc-neu-card nc-neu-card-hover cursor-pointer rounded-2xl p-6"
+                    >
+                      <div className="nc-eyebrow text-[#9E5700]">
+                        Digital commerce
+                      </div>
+                      <h4 className="font-display my-2 text-[17px] font-semibold tracking-[-0.015em] text-[#141213]">
+                        What a connected commerce operation needs to manage.
+                      </h4>
+                      <p className="nc-text-sm m-0 text-[#504C4A]">
+                        A practical look at the systems behind daily commerce.
+                      </p>
+                    </article>
+
+                    <article
+                      onClick={() => go("insights")}
+                      className="nc-neu-card nc-neu-card-hover cursor-pointer rounded-2xl p-6"
+                    >
+                      <div className="nc-eyebrow text-[#9E5700]">
+                        Business technology
+                      </div>
+                      <h4 className="font-display my-2 text-[17px] font-semibold tracking-[-0.015em] text-[#141213]">
+                        Choosing technology around the way your business works.
+                      </h4>
+                      <p className="nc-text-sm m-0 text-[#504C4A]">
+                        Start with the operating challenge, then select the tools.
+                      </p>
+                    </article>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 7. Orange CTA Band */}
+            <section className="mx-auto w-full max-w-[1440px] px-4 py-14 sm:px-8 lg:px-12">
+              <div className="nc-neu-card-featured flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#af5e04]/35 bg-[#F59626] p-8 shadow-sm sm:flex-row sm:items-center sm:p-12">
+                <h2 className="font-display m-0 max-w-[580px] text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213] sm:text-[40px]">
+                  Let&apos;s make your next stage of business clearer.
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => go("contact")}
+                  className="nc-transition nc-btn-press inline-flex items-center whitespace-nowrap rounded-xl bg-[#141213] px-6 py-4 text-[13px] font-semibold text-[#F8F5F0] hover:bg-[#272224]"
+                >
+                  Start a conversation ↗
+                </button>
+              </div>
+            </section>
           </div>
         )}
 
-        {/* DEDICATED SOLUTIONS ROUTE */}
-        {publicPage === "solutions" && (
-          <PublicSolutionsRoute
-            onNavigatePlans={() => navigatePage("plans")}
-            onTrySandbox={onTrySandbox}
-            onEnlist={jumpToEnlist}
-          />
+        {/* ================= ENABLEMENT PAGE ================= */}
+        {publicPage === "enablement" && (
+          <div>
+            {/* Enablement Heading with Relevant Bangladesh Enterprise Background & Corporate Motion/Gesture */}
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/corp-hero-commerce.jpg"
+                alt="Business team reviewing an online commerce dashboard in a modern office"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#22231f]/95 via-[#22231f]/86 to-[#22231f]/70"
+              />
+
+              <div className="relative z-10 mx-auto grid w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16 grid-cols-1 items-center gap-10 py-[68px] lg:grid-cols-[1.15fr_0.85fr] lg:py-[86px]">
+                <div className="max-w-[740px]">
+                  <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#f59e0b]">
+                    Enablement
+                  </div>
+                  <h1 className="font-display my-[18px] text-[clamp(43px,6vw,68px)] font-[630] leading-[1] tracking-[-0.07em] text-white">
+                    Build the digital foundations your business needs.
+                  </h1>
+                  <p className="max-w-[650px] text-base leading-[1.8] text-[#d5d4cb]">
+                    From your first business website to connected commerce operations, NineCube helps plan, implement and improve the technology that supports your business.
+                  </p>
+                  <div className="mt-[30px] flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => go("contact")}
+                      className="nc-neu-accent nc-transition nc-btn-press inline-flex items-center gap-3 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                    >
+                      <span>Discuss a project</span>
+                      <span>↗</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Interactive Corporate Motion & Capability Gesture Panel */}
+                <div className="rounded-2xl border border-white/15 bg-[#22231f]/80 p-5 backdrop-blur-md shadow-xl">
+                  <div className="flex items-center justify-between border-b border-white/15 pb-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f6b23d]">
+                    <span>Bangladesh Enterprise Scope</span>
+                    <span className="font-mono-num text-[#b8b8ad]">
+                      {ENABLEMENT_SERVICES.length} services
+                    </span>
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    {ENABLEMENT_SERVICES.map((srv, idx) => {
+                      const active = idx === enablementActiveIdx;
+                      return (
+                        <button
+                          key={srv.num}
+                          type="button"
+                          onMouseEnter={() => setEnablementActiveIdx(idx)}
+                          onClick={() => setEnablementActiveIdx(idx)}
+                          className={`nc-transition flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
+                            active
+                              ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
+                              : "border-white/10 bg-white/[0.03] text-[#c7c5bb] hover:border-white/25 hover:bg-white/[0.06]"
+                          }`}
+                        >
+                          <div className="min-w-0 pr-3">
+                            <div className="text-[10px] tracking-[0.12em] text-[#f6b23d]">
+                              {srv.tag}
+                            </div>
+                            <div className="truncate text-[13px] font-semibold">{srv.title}</div>
+                          </div>
+                          <span className="text-xs text-[#f6b23d]">→</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* What we deliver */}
+            <section className="bg-[#fffefa] py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="mb-[42px] flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-[30px]">
+                  <div>
+                    <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                      What we deliver
+                    </div>
+                    <h2 className="mt-3 max-w-[650px] text-[clamp(34px,4vw,52px)] font-[620] leading-[1.04] tracking-[-0.065em] text-[#22231f]">
+                      Practical capabilities.
+                      <br />
+                      Connected outcomes.
+                    </h2>
+                  </div>
+                  <p className="max-w-[390px] text-[14px] leading-[1.8] text-[#686a63]">
+                    Engagements can be focused projects or part of a wider digital operating plan.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                  {ENABLEMENT_SERVICES.map((srv, idx) => {
+                    const SrvIcon = srv.icon;
+                    const active = idx === enablementActiveIdx;
+                    return (
+                      <article
+                        key={srv.num}
+                        onMouseEnter={() => setEnablementActiveIdx(idx)}
+                        className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] flex-col justify-between rounded-2xl p-7 lg:p-8 ${
+                          active ? "nc-neu-card-featured" : ""
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-3">
+                            <small className="nc-eyebrow text-[#9E5700]">{srv.num}</small>
+                            <span
+                              className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-200 ${
+                                active ? "bg-[#f59e0b] text-[#141213]" : "bg-[#f0ece3] text-[#9A5200]"
+                              }`}
+                            >
+                              <SrvIcon className="h-4 w-4" strokeWidth={1.75} />
+                            </span>
+                          </div>
+                          <h3 className="mt-4 mb-2 text-[22px] font-semibold tracking-[-0.02em] text-[#141213]">
+                            {srv.title}
+                          </h3>
+                          <p className="nc-text-sm max-w-[52ch] leading-relaxed text-[#504C4A]">
+                            {srv.desc}
+                          </p>
+                        </div>
+
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e2d7] pt-4">
+                          <div className="flex flex-wrap gap-1.5">
+                            {srv.deliverables.map((item) => (
+                              <span
+                                key={item}
+                                className="rounded-md border border-[#dedbd2] bg-[#f8f6f2] px-2.5 py-1 text-[11px] font-medium text-[#4B4644]"
+                              >
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => jumpToEnlist(undefined, `Interested in: ${srv.title}`)}
+                            className="nc-transition shrink-0 text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
+                          >
+                            Discuss scope →
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* Client & solution portfolio below the enablement services */}
+            <ClientPortfolioSection onEnlist={jumpToEnlist} />
+
+            {/* How we approach a project */}
+            <section className="py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                  How we approach a project
+                </div>
+                <h2 className="mt-3 max-w-[650px] text-[34px] font-[620] leading-[1.04] tracking-[-0.06em] text-[#22231f] sm:text-[42px]">
+                  Understand first. Design around the business. Implement with purpose.
+                </h2>
+
+                <ProcessStages />
+              </div>
+            </section>
+          </div>
         )}
 
-        {/* DEDICATED MANAGE / PLATFORM ROUTE (Dynamic Non-Technical Headings + Reels) */}
+        {/* ================= PLATFORM PAGE ================= */}
         {publicPage === "platform" && (
-          <FourLayerInteractiveDemos
-            activeLayer={activeLayer}
-            onSelectLayer={setActiveLayer}
-            currency={currency}
-            onTrySandbox={onTrySandbox}
-            onEnlist={jumpToEnlist}
-          />
+          <div>
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/corp-merchant-trade.jpg"
+                alt="Textile and leather export teams meeting in a trade showroom"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+              />
+              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[820px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                    Platform
+                  </div>
+                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                    A clearer view of your commerce operation.
+                  </h1>
+                  <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">
+                    A connected business workspace designed to bring essential commerce activities into one place. Explore the proposed module structure below.
+                  </p>
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => go("contact")}
+                      className="nc-neu-accent-dark nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                    >
+                      <span>Request a platform discussion</span>
+                      <span aria-hidden="true">↗</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => go("plans")}
+                      className="nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl border border-white/25 px-5 py-3.5 text-[13px] font-semibold text-white hover:border-[#f59e0b] hover:bg-white/5"
+                    >
+                      View plans →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Dark Merchant Workspace Preview */}
+            <section className="bg-[#242520] py-[65px] text-white lg:py-[92px]">
+              <div className="mx-auto grid w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16 grid-cols-1 items-center gap-9 lg:grid-cols-[0.8fr_1.2fr] lg:gap-[50px]">
+                <div>
+                  <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#e5ad48]">
+                    Merchant workspace
+                  </div>
+                  <h2 className="mb-5 mt-3 text-[clamp(34px,4vw,52px)] font-[620] leading-[1.04] tracking-[-0.065em] text-white">
+                    From products to performance.
+                  </h2>
+                  <p className="text-[14px] leading-[1.8] text-[#b8b8ad]">
+                    Organize everyday commerce workflows with a shared view of products, orders, stock, customers and business activity.
+                  </p>
+                  <p className="mt-4 text-[11px] text-[#e5ad48]">
+                    Prototype presentation — module availability and implementation status must be confirmed before public launch.
+                  </p>
+                </div>
+
+                <div className="nc-neu-card rounded-2xl p-4 text-[#141213] shadow-[0_25px_60px_rgba(0,0,0,0.35)]">
+                  <div className="flex justify-between px-2 pb-[15px] pt-1 text-[11px] font-bold">
+                    <span>NINECUBE / MERCHANT WORKSPACE</span>
+                    <span className="inline-flex items-center gap-1.5 text-[#141213]">
+                      <span className="h-2 w-2 rounded-full bg-[#141213]" />
+                      Workspace
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-[85px_1fr] gap-3 sm:grid-cols-[115px_1fr]">
+                    <aside className="nc-neu-inset grid content-start gap-1 rounded-xl p-1.5 text-[10px] text-[#504C4A]">
+                      <b className="px-2 py-1 text-[#141213]">WORKSPACE</b>
+                      {[
+                        "Overview",
+                        "Products",
+                        "Orders",
+                        "Inventory",
+                        "Customers",
+                        "Courier",
+                        "Payments",
+                        "Reports"
+                      ].map((tab) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          onClick={() => setPlatformWorkspaceTab(tab)}
+                          className={`nc-transition rounded-lg px-2.5 py-1.5 text-left font-semibold ${
+                            platformWorkspaceTab === tab
+                              ? "nc-neu-card text-[#141213] shadow-sm"
+                              : "text-[#504C4A] hover:text-[#141213]"
+                          }`}
+                        >
+                          {tab}
+                        </button>
+                      ))}
+                    </aside>
+
+                    <div className="p-2">
+                      <h4 className="font-display mb-3 text-base font-semibold tracking-[-0.04em] text-[#141213]">
+                        {platUi.heading}
+                      </h4>
+                      <div className="grid grid-cols-2 gap-[7px] sm:grid-cols-3">
+                        {platUi.metrics.map((m, idx) => (
+                          <div
+                            key={m}
+                            className={`nc-neu-card rounded-xl px-3 py-3 ${
+                              idx === 2 ? "hidden sm:block" : ""
+                            }`}
+                          >
+                            <small className="nc-text-xs block text-[#77786f]">{m}</small>
+                            <strong className="font-mono-num mt-1 block text-[17px] text-[#141213]">—</strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="nc-neu-inset mt-2.5 flex h-[105px] items-end gap-[9px] rounded-xl p-3">
+                        {platUi.bars.map((pct, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              height: `${pct}%`,
+                              transitionDelay: `${idx * 40}ms`
+                            }}
+                            className={`nc-proto-bar min-h-[15%] flex-1 rounded-t-[3px] ${
+                              idx % 2 === 1 ? "bg-[#aeb89f]" : "bg-[#e4a63a]"
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="mt-2 text-[8.5px] text-[#777777]">
+                        Illustrative UI — no live data connected
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Module Architecture 12 Grid */}
+            <section className="bg-[#fffefa] py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="mb-[42px] flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-[30px]">
+                  <div>
+                    <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                      Module architecture
+                    </div>
+                    <h2 className="mt-3 max-w-[650px] text-[clamp(34px,4vw,52px)] font-[620] leading-[1.04] tracking-[-0.065em] text-[#22231f]">
+                      Core business activities,
+                      <br />
+                      organized in one workspace.
+                    </h2>
+                  </div>
+                  <p className="max-w-[390px] text-[14px] leading-[1.8] text-[#686a63]">
+                    The following is a proposed presentation of the Merchant Panel modules, not a claim that every module is currently live.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {PLATFORM_MODULES.map((m, idx) => {
+                    const ModIcon = m.icon;
+                    const isOpen = hoveredModuleTitle === m.title;
+                    const alignRight = idx % 4 >= 2 ? "lg:right-0 lg:left-auto" : "lg:left-0";
+                    return (
+                      <div
+                        key={m.title}
+                        className="relative"
+                        onMouseEnter={() => setHoveredModuleTitle(m.title)}
+                        onMouseLeave={() => setHoveredModuleTitle(null)}
+                      >
+                        <div
+                          tabIndex={0}
+                          onFocus={() => setHoveredModuleTitle(m.title)}
+                          onBlur={() => setHoveredModuleTitle(null)}
+                          onClick={() =>
+                            setHoveredModuleTitle((prev) => (prev === m.title ? null : m.title))
+                          }
+                          className={`nc-neu-card nc-neu-card-hover flex h-full cursor-pointer items-start gap-3.5 rounded-xl p-5 outline-none ${
+                            isOpen ? "nc-neu-card-featured" : ""
+                          }`}
+                        >
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-200 ${
+                              isOpen ? "bg-[#f59e0b] text-[#141213]" : "bg-[#f0ece3] text-[#9A5200]"
+                            }`}
+                          >
+                            <ModIcon className="h-4 w-4" strokeWidth={1.75} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <b className="block truncate text-sm font-semibold text-[#141213]">
+                                {m.title}
+                              </b>
+                              <span className="font-mono-num text-[10px] font-medium text-[#9A5200]">
+                                {m.category}
+                              </span>
+                            </div>
+                            <p className="nc-text-xs mt-1 text-[#504C4A]">{m.desc}</p>
+                          </div>
+                        </div>
+
+                        {/* Hover / Focus At-a-Glance Module Popup */}
+                        {isOpen && (
+                          <div
+                            role="tooltip"
+                            className={`nc-fade-swap absolute top-[calc(100%+8px)] z-30 w-full min-w-[260px] rounded-xl border border-[#3B3934] bg-[#242520] p-4 text-white shadow-[0_18px_40px_rgba(20,17,18,0.28)] sm:w-[310px] ${alignRight}`}
+                          >
+                            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                              <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
+                                <ModIcon className="h-3.5 w-3.5 text-[#f59e0b]" strokeWidth={1.75} />
+                                {m.title}
+                              </span>
+                              <span className="font-mono-num rounded-md bg-[#f59e0b]/15 px-2 py-0.5 text-[10px] font-medium text-[#f6b23d]">
+                                {m.category}
+                              </span>
+                            </div>
+                            <p className="mt-2.5 text-xs leading-relaxed text-[#d5d1c8]">
+                              {m.summary}
+                            </p>
+                            <ul className="mt-3 space-y-1.5 border-t border-white/10 pt-2.5">
+                              {m.features.map((feat) => (
+                                <li
+                                  key={feat}
+                                  className="flex items-start gap-2 text-[11.5px] text-[#f3efea]"
+                                >
+                                  <CheckCircle2
+                                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]"
+                                    strokeWidth={1.75}
+                                  />
+                                  <span>{feat}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          </div>
         )}
 
-        {/* DEDICATED MERCHANT CLUB ROUTE */}
-        {publicPage === "club" && (
-          <MerchantClubSection
-            currency={currency}
-            onEnlist={jumpToEnlist}
-            onGoLogin={onGoLogin}
-          />
-        )}
-
-        {/* DEDICATED PLANS ROUTE */}
+        {/* ================= PLANS PAGE (Positioned directly after Platform) ================= */}
         {publicPage === "plans" && (
           <PublicPlansRoute
             onNavigateSolutions={(tab) => {
               if (tab) setCatalogTab(tab);
-              navigatePage("solutions");
+              go("enablement");
             }}
             onTrySandbox={onTrySandbox}
             onGoSignUp={onGoSignUp}
@@ -450,308 +1643,451 @@ export function PublicLanding({
           />
         )}
 
-        {/* DEDICATED HOW IT WORKS ROUTE (Concise 1-Line Subtitle Above Reels, Zero Extra Cards Below) */}
-        {publicPage === "how-it-works" && (
+        {/* ================= HOW IT WORKS PAGE ================= */}
+        {publicPage === "how" && (
           <div>
-            <BuildOrConnectFlow onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
-            <section className="nc-section nc-platform-section border-t border-[#CFC9BE] bg-[#E7E3DC]">
-              <div className="nc-container nc-gutter nc-platform-frame mx-auto">
-                {/* Same compact authoring block as the Manage page so the
-                    heading, cards, and screen share one fitted frame. */}
-                <div className="mx-auto flex w-full flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-                  <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
-                    <p className="nc-eyebrow nc-platform-eyebrow text-[#9E5700]">End-to-End Business Flow</p>
-                    <h2 className="font-display nc-h2 nc-platform-title mt-2 text-balance text-[#141213] lg:max-w-[46rem]">
-                      How It Works
-                    </h2>
-                    <p className="nc-body nc-platform-subtitle mt-2 max-w-[56ch] text-[#4B4644] lg:max-w-[80ch]">
-                      Follow a product from catalog to checkout, courier delivery, and owner profit.
-                    </p>
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/enabler-fulfillment-hub.jpg"
+                alt="Warehouse worker scanning parcels along a fulfillment line"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+              />
+              <div className="relative z-10 mx-auto grid w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[780px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                    How it works
                   </div>
+                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                    A business-first approach to digital progress.
+                  </h1>
+                  <p className="max-w-[640px] text-base leading-[1.7] text-[#d5d4cb]">
+                    We start by understanding how your business works today, then shape a practical path to where it needs to go.
+                  </p>
+                </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={onTrySandbox}
-                      className="nc-neu-btn nc-transition nc-btn-press nc-text-xs inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213] lg:min-h-9 lg:px-3.5"
-                    >
-                      <ShieldCheck className="h-4 w-4 text-[#1E8A5C]" />
-                      <span>Start free trial</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        jumpToEnlist("Professional", "Interested in the end-to-end business flow on NineCube Digital.")
-                      }
-                      className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] lg:min-h-9 lg:px-4 lg:text-[12.5px]"
-                    >
-                      <span>Enlist your business</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
+                {/* Quick 4-Stage Summary Strip */}
+                <div className="rounded-2xl border border-white/15 bg-[#1B1C18]/80 p-5 backdrop-blur-md">
+                  <div className="flex items-center justify-between border-b border-white/12 pb-3 font-mono-num text-[11px] font-medium tracking-[0.06em] text-[#f6b23d]">
+                    <span>4-STAGE DELIVERY MODEL</span>
+                    <span className="text-[#c7c5bb]">01 → 04</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    {[
+                      { num: "01", label: "Assess", note: "Model & gaps" },
+                      { num: "02", label: "Architect", note: "System blueprint" },
+                      { num: "03", label: "Implement", note: "Build & connect" },
+                      { num: "04", label: "Optimize", note: "Review & refine" }
+                    ].map((s) => (
+                      <div
+                        key={s.num}
+                        className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5"
+                      >
+                        <div className="font-mono-num text-[10px] text-[#f6b23d]">STAGE {s.num}</div>
+                        <div className="font-display mt-0.5 text-sm font-semibold text-white">
+                          {s.label}
+                        </div>
+                        <div className="text-[11px] text-[#b8b8ad]">{s.note}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <InteractiveDemo currency={currency} onTrySandbox={onTrySandbox} />
+              </div>
+            </section>
+
+            <section className="bg-[#fffefa] py-16 lg:py-24">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="max-w-[740px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
+                    The delivery path
+                  </div>
+                  <h2 className="font-display mt-3 text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213]">
+                    Four stages, one accountable team.
+                  </h2>
+                </div>
+                <HowItWorksVisualiser />
+              </div>
+            </section>
+
+            <section className="py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="max-w-[760px]">
+                  <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                    A flexible engagement
+                  </div>
+                  <h2 className="mt-3 text-[34px] font-semibold leading-[1.04] tracking-[-0.06em] text-[#22231f] sm:text-[42px]">
+                    Start with one clear business priority.
+                  </h2>
+                  <p className="mt-4 max-w-[650px] text-[14px] leading-[1.8] text-[#686a63]">
+                    Not every business needs a complete transformation at once. A focused website project, a commerce implementation or an operational improvement can be the right first step. The scope should match the business need and available resources.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => go("contact")}
+                    className="nc-transition nc-btn-press mt-6 inline-flex items-center gap-3 rounded-xl bg-[#141213] px-5 py-3.5 text-[13px] font-semibold text-[#F8F5F0] hover:bg-[#272224]"
+                  >
+                    <span>Discuss your requirements</span>
+                    <span>↗</span>
+                  </button>
+                </div>
               </div>
             </section>
           </div>
         )}
 
-        {/* DEDICATED GOVERNANCE ROUTE */}
-        {publicPage === "governance" && (
+        {/* ================= INSIGHTS PAGE ================= */}
+        {publicPage === "insights" && (
           <div>
-            <GovernancePolicySection onOpenPolicy={(doc) => setPolicyDoc(doc)} />
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/bd-insights-playbook.jpg"
+                alt="Bangladeshi commerce team discussing business operations in an office"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+              />
+              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[840px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                    Insights
+                  </div>
+                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                    Ideas and intelligence for a changing business landscape.
+                  </h1>
+                  <p className="max-w-[660px] text-base leading-[1.7] text-[#d5d4cb]">
+                    Perspectives on digital commerce, business technology and the systems that help companies operate with greater clarity.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-[#fffefa] py-14 lg:py-20">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+                  <article className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#22231f] p-8 text-white shadow-[0_20px_50px_-24px_rgba(20,17,18,0.4)]">
+                    <img
+                      src="/images/corp-cmp-executive.jpg"
+                      alt="Executive team reviewing performance around a boardroom table"
+                      referrerPolicy="no-referrer"
+                      className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
+                      loading="lazy"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#161714]/94 via-[#1B1C18]/72 to-[#1B1C18]/20"
+                    />
+                    <div className="relative z-10 text-xs font-semibold tracking-[0.08em] text-[#f6b23d]">
+                      Featured / E-commerce IQ
+                    </div>
+                    <div className="relative z-10 my-6">
+                      <h3 className="font-display mb-3 max-w-[480px] text-[28px] font-semibold leading-[1.12] tracking-[-0.02em] text-white sm:text-[32px]">
+                        The Digital Business Playbook — Bangladesh Edition.
+                      </h3>
+                      <p className="max-w-[440px] text-sm leading-relaxed text-[#d5d1c8]">
+                        A practical perspective on digital commerce and business operations in Bangladesh.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => go("contact")}
+                      className="nc-neu-accent-dark nc-transition nc-btn-press relative z-10 inline-flex w-max items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[#141213]"
+                    >
+                      Discuss the report ↗
+                    </button>
+                  </article>
+
+                  <div className="grid gap-4">
+                    <article className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
+                      <div className="nc-eyebrow text-[#9E5700]">
+                        Digital commerce
+                      </div>
+                      <h4 className="font-display my-2 text-[18px] font-semibold tracking-[-0.015em] text-[#141213]">
+                        Building a connected commerce operation
+                      </h4>
+                      <p className="nc-text-sm m-0 max-w-[48ch] leading-relaxed text-[#504C4A]">
+                        How customer channels, orders, inventory and fulfilment fit together.
+                      </p>
+                    </article>
+
+                    <article className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
+                      <div className="nc-eyebrow text-[#9E5700]">
+                        Business technology
+                      </div>
+                      <h4 className="font-display my-2 text-[18px] font-semibold tracking-[-0.015em] text-[#141213]">
+                        Technology decisions should begin with workflows
+                      </h4>
+                      <p className="nc-text-sm m-0 max-w-[48ch] leading-relaxed text-[#504C4A]">
+                        A business-first way to think about software and automation.
+                      </p>
+                    </article>
+                  </div>
+                </div>
+
+                <p className="mt-5 text-xs text-[#66605C]">
+                  Editorial concepts shown for prototype purposes. Replace with published research and verified data before launch.
+                </p>
+              </div>
+            </section>
           </div>
         )}
 
-        {/* DEDICATED CONTACT / ENLIST ROUTE */}
-        {publicPage === "contact" && (
-          <section className="border-t border-[#CFC9BE] bg-[#DFDAD1] nc-section py-12">
-            <div className="nc-container nc-gutter">
-              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
-                <div className="lg:col-span-5">
-                  <p className="nc-eyebrow text-[#9E5700]">Onboarding Desk</p>
-                  <h2 className="font-display nc-h2 mt-2 text-[#141213]">
-                    Enlist your business on NineCube Digital.
-                  </h2>
-                  <p className="nc-body mt-3 text-[#504C4A]">
-                    Share your sales channels and team workflow for a focused 45-minute rollout consultation.
+        {/* ================= ABOUT PAGE ================= */}
+        {publicPage === "about" && (
+          <div>
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/sa-corp-executive.jpg"
+                alt="Business leaders discussing performance around a conference table"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+              />
+              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[820px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                    About NineCube
+                  </div>
+                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                    Technology should make business clearer, not more complicated.
+                  </h1>
+                  <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">
+                    NineCube Digital works at the intersection of digital infrastructure, commerce management and business operations.
                   </p>
-
-                  <ul className="nc-text-sm mt-6 space-y-2.5 border-t border-[#DFDBD3] pt-5 text-[#2A2627]">
-                    <li className="flex items-center gap-2.5">
-                      <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>Tailored software and enablement scope</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>Live review of website, payment, and courier connectors</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <Check className="h-4 w-4 shrink-0 text-[#1E8A5C]" />
-                      <span>Immediate access to an isolated free trial workspace</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="lg:col-span-7">
-                  {submitted ? (
-                    <div className="nc-neu-card nc-card-pad rounded-2xl">
-                      <div className="nc-eyebrow text-[#1E8A5C]">Enlistment confirmed</div>
-                      <h3 className="font-display nc-card-title mt-2 text-[#141213]">
-                        Thank you, {lead.name}. Your business request is logged.
-                      </h3>
-                      <p className="nc-body mt-2 text-[#504C4A]">
-                        Our team will follow up at <strong className="text-[#141213]">{lead.email}</strong> regarding the <strong className="text-[#141213]">{lead.planTier}</strong> scope.
-                      </p>
-                      <div className="mt-5 flex flex-wrap gap-3">
-                        <button type="button" onClick={onGoSignUp} className="nc-neu-accent nc-text-sm min-h-11 rounded-xl px-4 font-semibold text-[#141213]">
-                          Create free account
-                        </button>
-                        <button type="button" onClick={onTrySandbox} className="nc-neu-btn nc-text-sm min-h-11 rounded-xl px-4 font-medium text-[#141213]">
-                          Start free trial
-                        </button>
-                        <button type="button" onClick={() => setSubmitted(false)} className="nc-neu-btn nc-text-sm min-h-11 rounded-xl px-4 font-medium text-[#141213]">
-                          Submit another request
-                        </button>
-                      </div>
-                      <p className="nc-text-xs mt-3 text-[#6E6966]">
-                        Creating an account reuses the details you just submitted.
-                      </p>
-                    </div>
-                  ) : (
-                    <form onSubmit={submitLead} noValidate className="nc-neu-card nc-card-pad space-y-4 rounded-2xl">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="c-name" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Your name *</label>
-                          <input
-                            id="c-name"
-                            required
-                            minLength={2}
-                            value={lead.name}
-                            onChange={(e) => {
-                              setLead({ ...lead, name: e.target.value });
-                              if (leadErrors.name) setLeadErrors((prev) => ({ ...prev, name: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.name)}
-                            placeholder="Full name"
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.name ? "border-[#B42318]" : ""}`}
-                          />
-                          {leadErrors.name ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.name}</p> : null}
-                        </div>
-                        <div>
-                          <label htmlFor="c-biz" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Business name *</label>
-                          <input
-                            id="c-biz"
-                            required
-                            minLength={2}
-                            value={lead.businessName}
-                            onChange={(e) => {
-                              setLead({ ...lead, businessName: e.target.value });
-                              if (leadErrors.businessName) setLeadErrors((prev) => ({ ...prev, businessName: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.businessName)}
-                            placeholder="Business or trading name"
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.businessName ? "border-[#B42318]" : ""}`}
-                          />
-                          {leadErrors.businessName ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.businessName}</p> : null}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="c-email" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Email address *</label>
-                          <input
-                            id="c-email"
-                            type="email"
-                            required
-                            value={lead.email}
-                            onChange={(e) => {
-                              setLead({ ...lead, email: e.target.value });
-                              if (leadErrors.email) setLeadErrors((prev) => ({ ...prev, email: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.email)}
-                            placeholder="you@business.com"
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.email ? "border-[#B42318]" : ""}`}
-                          />
-                          {leadErrors.email ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.email}</p> : null}
-                        </div>
-                        <div>
-                          <label htmlFor="c-phone" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Phone number *</label>
-                          <input
-                            id="c-phone"
-                            required
-                            value={lead.phone}
-                            onChange={(e) => {
-                              setLead({ ...lead, phone: e.target.value });
-                              if (leadErrors.phone) setLeadErrors((prev) => ({ ...prev, phone: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.phone)}
-                            placeholder="+880 17XX XXXXXX"
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3.5 ${leadErrors.phone ? "border-[#B42318]" : ""}`}
-                          />
-                          {leadErrors.phone ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.phone}</p> : null}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <div>
-                          <label htmlFor="c-biztype" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Business type *</label>
-                          <select
-                            id="c-biztype"
-                            required
-                            value={lead.businessType}
-                            onChange={(e) => {
-                              setLead({ ...lead, businessType: e.target.value });
-                              if (leadErrors.businessType) setLeadErrors((prev) => ({ ...prev, businessType: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.businessType)}
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 ${leadErrors.businessType ? "border-[#B42318]" : ""}`}
-                          >
-                            <option value="">Choose business type</option>
-                            {BUSINESS_TYPES.map((type) => (
-                              <option key={type} value={type}>{type}</option>
-                            ))}
-                          </select>
-                          {leadErrors.businessType ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.businessType}</p> : null}
-                        </div>
-                        <div>
-                          <label htmlFor="c-stage" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Current business stage</label>
-                          <select
-                            id="c-stage"
-                            value={lead.stage}
-                            onChange={(e) => {
-                              setLead({ ...lead, stage: e.target.value });
-                              if (leadErrors.stage) setLeadErrors((prev) => ({ ...prev, stage: "" }));
-                            }}
-                            aria-invalid={Boolean(leadErrors.stage)}
-                            className={`nc-neu-input nc-body min-h-11 w-full rounded-xl px-3 ${leadErrors.stage ? "border-[#B42318]" : ""}`}
-                          >
-                            {BUSINESS_STAGES.map((stage) => (
-                              <option key={stage} value={stage}>{stage}</option>
-                            ))}
-                          </select>
-                          {leadErrors.stage ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.stage}</p> : null}
-                        </div>
-                        <div>
-                          <label htmlFor="c-tier" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">Primary interest</label>
-                          <select
-                            id="c-tier"
-                            value={lead.planTier}
-                            onChange={(e) => setLead({ ...lead, planTier: e.target.value })}
-                            className="nc-neu-input nc-body min-h-11 w-full rounded-xl px-3"
-                          >
-                            <option value="Starter">Starter</option>
-                            <option value="Growth">Growth</option>
-                            <option value="Professional">Professional</option>
-                            <option value="Enterprise">Enterprise</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor="c-notes" className="nc-text-xs mb-1.5 block font-medium text-[#141213]">
-                          Brief notes *
-                        </label>
-                        <textarea
-                          id="c-notes"
-                          rows={3}
-                          required
-                          value={lead.notes}
-                          onChange={(e) => {
-                            setLead({ ...lead, notes: e.target.value });
-                            if (leadErrors.notes) setLeadErrors((prev) => ({ ...prev, notes: "" }));
-                          }}
-                          aria-invalid={Boolean(leadErrors.notes)}
-                          placeholder="Share your sales channels, team goals, or custom software requirements..."
-                          className={`nc-neu-input nc-body w-full rounded-xl p-3.5 ${leadErrors.notes ? "border-[#B42318]" : ""}`}
-                        />
-                        {leadErrors.notes ? <p className="nc-text-xs mt-1 text-[#B42318]">{leadErrors.notes}</p> : null}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <span className="nc-text-xs text-[#6E6966]">Direct advisory response · No spam.</span>
-                        <button
-                          type="submit"
-                          disabled={submitting}
-                          className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-6 font-semibold text-[#141213] disabled:opacity-60 sm:w-auto"
-                        >
-                          {submitting ? "Submitting..." : "Enlist your business"}
-                          <ArrowRight className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </form>
-                  )}
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+
+            <section className="bg-[#fffefa] py-[65px] lg:py-[92px]">
+              <div className="mx-auto grid w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16 grid-cols-1 items-center gap-9 lg:grid-cols-2 lg:gap-[70px]">
+                <div>
+                  <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                    Our philosophy
+                  </div>
+                  <h2 className="mt-3 text-[clamp(34px,4vw,52px)] font-[620] leading-[1.04] tracking-[-0.065em] text-[#22231f]">
+                    Turning Complexity into Clarity.
+                  </h2>
+                </div>
+
+                <div className="space-y-4">
+                  <p className="text-[14px] leading-[1.8] text-[#686a63]">
+                    We believe useful digital transformation starts with understanding the business—not choosing technology first. Our approach connects the right tools, workflows and operational context to help businesses make progress with purpose.
+                  </p>
+                  <p className="text-[14px] leading-[1.8] text-[#686a63]">
+                    Our initial focus is supporting businesses in Bangladesh as they build stronger digital foundations, with a longer-term ambition to help connect local businesses to wider markets and opportunities.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#77786f]">
+                  Our connected model
+                </div>
+                <div className="mt-[25px] grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+                  {[
+                    {
+                      id: "enablement",
+                      tag: "BUILD",
+                      title: "Enablement",
+                      desc: "Build the digital infrastructure."
+                    },
+                    {
+                      id: "management",
+                      tag: "MANAGE",
+                      title: "Management",
+                      desc: "Operate with a clearer view."
+                    },
+                    {
+                      id: "ecosystem",
+                      tag: "CONNECT",
+                      title: "Ecosystem",
+                      desc: "Connect services and opportunities."
+                    }
+                  ].map((item) => (
+                    <article
+                      key={item.id}
+                      className="nc-neu-card nc-neu-card-hover flex min-h-[220px] flex-col rounded-2xl p-7"
+                    >
+                      <div className="nc-eyebrow text-[#9E5700]">{item.tag}</div>
+                      <h3 className="font-display mb-2 mt-7 text-[23px] font-semibold tracking-[-0.05em] text-[#141213]">
+                        {item.title}
+                      </h3>
+                      <p className="nc-text-sm text-[#504C4A]">{item.desc}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ================= CONTACT PAGE ================= */}
+        {publicPage === "contact" && (
+          <div>
+            <section className="relative overflow-hidden bg-[#242520] text-white">
+              <img
+                src="/images/corp-layer-connectors.jpg"
+                alt="Payment terminal and dispatch dashboard illustrating connected business tools"
+                referrerPolicy="no-referrer"
+                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+              />
+              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[820px]">
+                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                    Let&apos;s talk
+                  </div>
+                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                    Tell us what you&apos;re trying to make possible.
+                  </h1>
+                  <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">
+                    Share a little about your business and what you want to improve. We&apos;ll use that context to start a more useful conversation.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-[#fffefa] py-[65px] lg:py-[92px]">
+              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+                <div className="nc-neu-card max-w-[760px] rounded-2xl p-6 sm:p-10">
+                  <form
+                    onSubmit={submitLead}
+                    noValidate
+                    className="nc-glass-form grid grid-cols-1 gap-4 sm:grid-cols-2"
+                  >
+                    <div className="grid gap-1.5">
+                      <label htmlFor="p-name" className="text-[11px] font-bold text-[#22231f]">
+                        Your name
+                      </label>
+                      <input
+                        id="p-name"
+                        required
+                        value={lead.name}
+                        onChange={(e) => {
+                          setLead({ ...lead, name: e.target.value });
+                          if (leadErrors.name) setLeadErrors((p) => ({ ...p, name: "" }));
+                        }}
+                        placeholder="Name"
+                        className={`nc-corp-input w-full rounded-[4px] p-[13px] text-[13px] ${
+                          leadErrors.name ? "border-[#b83a3a]" : ""
+                        }`}
+                      />
+                      {leadErrors.name && (
+                        <span className="text-[11px] text-[#b83a3a]">{leadErrors.name}</span>
+                      )}
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <label htmlFor="p-biz" className="text-[11px] font-bold text-[#22231f]">
+                        Business name
+                      </label>
+                      <input
+                        id="p-biz"
+                        value={lead.businessName}
+                        onChange={(e) => setLead({ ...lead, businessName: e.target.value })}
+                        placeholder="Company or brand"
+                        className="nc-corp-input w-full rounded-[4px] p-[13px] text-[13px]"
+                      />
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <label htmlFor="p-email" className="text-[11px] font-bold text-[#22231f]">
+                        Email address
+                      </label>
+                      <input
+                        id="p-email"
+                        type="email"
+                        required
+                        value={lead.email}
+                        onChange={(e) => {
+                          setLead({ ...lead, email: e.target.value });
+                          if (leadErrors.email) setLeadErrors((p) => ({ ...p, email: "" }));
+                        }}
+                        placeholder="you@company.com"
+                        className={`nc-corp-input w-full rounded-[4px] p-[13px] text-[13px] ${
+                          leadErrors.email ? "border-[#b83a3a]" : ""
+                        }`}
+                      />
+                      {leadErrors.email && (
+                        <span className="text-[11px] text-[#b83a3a]">{leadErrors.email}</span>
+                      )}
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <label htmlFor="p-interest" className="text-[11px] font-bold text-[#22231f]">
+                        Area of interest
+                      </label>
+                      <select
+                        id="p-interest"
+                        required
+                        value={lead.interestArea}
+                        onChange={(e) => setLead({ ...lead, interestArea: e.target.value })}
+                        className="nc-corp-input w-full rounded-[4px] p-[13px] text-[13px]"
+                      >
+                        <option value="">Select an area</option>
+                        {INTEREST_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="grid gap-1.5 sm:col-span-2">
+                      <label htmlFor="p-notes" className="text-[11px] font-bold text-[#22231f]">
+                        What would you like to improve?
+                      </label>
+                      <textarea
+                        id="p-notes"
+                        value={lead.notes}
+                        onChange={(e) => setLead({ ...lead, notes: e.target.value })}
+                        placeholder="Briefly describe your business challenge or project"
+                        className="nc-corp-input min-h-[110px] w-full resize-y rounded-[4px] p-[13px] text-[13px]"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className="nc-neu-accent nc-transition nc-btn-press inline-flex items-center gap-3 rounded-xl px-6 py-3.5 text-[13px] font-semibold text-[#141213] disabled:opacity-60"
+                      >
+                        <span>{submitting ? "Sending..." : "Send inquiry ↗"}</span>
+                      </button>
+
+                      {submitted && (
+                        <div className="mt-3 text-xs font-medium text-[#687c60]">
+                          Thank you — your inquiry has been logged for our team in Dhaka. We will respond shortly.
+                        </div>
+                      )}
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+          </div>
         )}
       </main>
 
       <PublicFooter
-        onNavigatePage={navigatePage}
-        onSelectCatalogTab={setCatalogTab}
-        onSelectPlatformLayer={setActiveLayer}
-        onOpenPolicy={(doc) => setPolicyDoc(doc)}
-        onEnlist={jumpToEnlist}
+        onNavigatePage={go}
         onGoLogin={onGoLogin}
         onGoSignUp={onGoSignUp}
         onTrySandbox={onTrySandbox}
-        currency={currency}
-        setCurrency={setCurrency}
-      />
-
-      <PolicyBriefModal
-        activeDoc={policyDoc}
-        onClose={() => setPolicyDoc(null)}
-        onSwitchDoc={(doc) => setPolicyDoc(doc)}
-      />
-
-      <PlatformWalkthroughModal
-        open={walkthroughOpen}
-        onClose={() => setWalkthroughOpen(false)}
-        onTrySandbox={onTrySandbox}
-        onExplorePlatform={() => navigatePage("platform")}
       />
     </div>
   );

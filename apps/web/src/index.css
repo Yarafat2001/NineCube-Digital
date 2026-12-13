@@ -155,8 +155,8 @@
 /* Linked trust ticker in the corporate onboarding bar */
 .nc-ticker {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
 }
 
 .nc-ticker-track {
@@ -164,19 +164,24 @@
   flex: none;
   width: max-content;
   will-change: transform;
-  animation: nc-ticker-scroll 26s linear infinite;
+  animation: nc-ticker-scroll 46s linear infinite;
+}
+
+.nc-ticker-track-slow {
+  animation-duration: 54s;
 }
 
 .nc-ticker:hover .nc-ticker-track,
 .nc-ticker:focus-visible .nc-ticker-track,
-.nc-ticker:focus-within .nc-ticker-track {
+.nc-ticker:focus-within .nc-ticker-track,
+.nc-ticker-paused .nc-ticker-track {
   animation-play-state: paused;
 }
 
 .nc-ticker-group {
   display: inline-flex;
   flex-shrink: 0;
-  align-items: center;
+  align-items: stretch;
 }
 
 @keyframes nc-ticker-scroll {
@@ -190,6 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nc-ticker {
+    overflow-x: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -236,12 +242,12 @@
 }
 
 .nc-header-row {
-  height: clamp(60px, 56px + 0.8vw, 72px);
+  height: clamp(54px, 52px + 0.35vw, 58px);
 }
 
 .nc-h1 {
   font-size: clamp(2.15rem, 1.35rem + 2.35vw, 3.45rem);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.08;
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -249,7 +255,7 @@
 
 .nc-h2 {
   font-size: var(--nc-text-h2);
-  font-weight: 600;
+  font-weight: 620;
   line-height: 1.18;
   letter-spacing: -0.025em;
   text-wrap: balance;
@@ -303,7 +309,7 @@
 .nc-eyebrow {
   font-size: var(--nc-text-eyebrow);
   font-weight: 600;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -401,41 +407,63 @@
 
 /* Sculpted dark obsidian surface strictly for Layer 4 CMP Cockpit & cinema reel */
 .nc-glass-dark {
-  background: linear-gradient(155deg, #1D191B 0%, #120F10 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(155deg, #1D191B 0%, #120F10 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(245, 150, 38, 0.16) 50%, rgba(255, 255, 255, 0.06) 100%) border-box;
+  border: 1px solid transparent;
   box-shadow:
-    12px 16px 34px rgba(18, 15, 16, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    0 20px 44px -10px rgba(10, 8, 9, 0.56),
+    0 6px 16px -4px rgba(10, 8, 9, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Raised corporate neumorphic card & container box */
+/* Raised corporate executive card with subtle gradient rim and deep elevation */
 .nc-neu-card {
-  background: linear-gradient(155deg, #FCFBF8 0%, #F1EDE5 100%);
-  border: 1px solid rgba(32, 27, 24, 0.11);
+  background:
+    linear-gradient(155deg, #FDFCFA 0%, #F1EDE5 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(206, 198, 186, 0.72) 52%, rgba(164, 150, 134, 0.38) 100%) border-box;
+  border: 1px solid transparent;
   box-shadow:
-    7px 9px 20px rgba(32, 27, 24, 0.11),
+    0 14px 32px -10px rgba(24, 20, 18, 0.15),
+    0 4px 10px -2px rgba(24, 20, 18, 0.06),
     -5px -5px 14px rgba(255, 255, 255, 0.88),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.nc-proto-badge {
+  background: linear-gradient(135deg, #f8efe0 0%, #eddcc2 100%);
+  border: 1px solid #d49a37;
+  box-shadow:
+    0 4px 14px -3px rgba(212, 154, 55, 0.25),
+    0 1px 4px rgba(24, 20, 18, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .nc-neu-card-hover {
   transition:
-    transform 180ms var(--ease-nc),
-    box-shadow 180ms var(--ease-nc),
-    border-color 180ms var(--ease-nc),
-    background 180ms var(--ease-nc);
-  will-change: transform;
+    transform 240ms var(--ease-nc),
+    box-shadow 240ms var(--ease-nc),
+    background 240ms var(--ease-nc);
+  will-change: transform, box-shadow;
 }
 .nc-neu-card-hover:hover {
   transform: translateY(-3px);
-  border-color: rgba(217, 126, 15, 0.52);
+  background:
+    linear-gradient(155deg, #FFFFFF 0%, #F4EFE7 100%) padding-box,
+    linear-gradient(145deg, rgba(245, 150, 38, 0.68) 0%, rgba(217, 126, 15, 0.44) 55%, rgba(176, 102, 14, 0.28) 100%) border-box;
   box-shadow:
-    10px 14px 28px rgba(32, 27, 24, 0.15),
-    -6px -6px 16px rgba(255, 255, 255, 0.94),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 24px 48px -12px rgba(24, 20, 18, 0.20),
+    0 8px 18px -4px rgba(217, 126, 15, 0.14),
+    -6px -6px 16px rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.18);
 }
 .nc-neu-card-hover:active {
-  transform: translateY(-1px) scale(0.992);
+  transform: translateY(-1px) scale(0.995);
+  box-shadow:
+    0 10px 22px -6px rgba(24, 20, 18, 0.15),
+    inset 0 1px 2px rgba(24, 20, 18, 0.06);
 }
 
 /* Key Performance Indicator Cards: Subtle smooth entrance animation and hover elevation */
@@ -453,61 +481,83 @@
 .nc-kpi-card {
   animation: ncKpiEntrance 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition:
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 240ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, box-shadow;
 }
 
 .nc-kpi-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(245, 150, 38, 0.65);
+  transform: translateY(-3px);
+  background:
+    linear-gradient(155deg, #FFFFFF 0%, #F4EFE7 100%) padding-box,
+    linear-gradient(145deg, rgba(245, 150, 38, 0.68) 0%, rgba(217, 126, 15, 0.44) 55%, rgba(176, 102, 14, 0.28) 100%) border-box;
   box-shadow:
-    0 14px 28px -6px rgba(32, 27, 24, 0.16),
-    0 4px 12px -2px rgba(32, 27, 24, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 22px 42px -12px rgba(24, 20, 18, 0.18),
+    0 6px 16px -3px rgba(217, 126, 15, 0.12),
+    -5px -5px 14px rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.16);
 }
 
 .nc-kpi-card:active {
-  transform: translateY(-1px) scale(0.992);
+  transform: translateY(-1px) scale(0.994);
 }
 
 .nc-neu-dark-card.nc-kpi-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(245, 150, 38, 0.75);
+  transform: translateY(-3px);
+  background:
+    linear-gradient(155deg, #292426 0%, #1B1719 100%) padding-box,
+    linear-gradient(145deg, rgba(245, 150, 38, 0.70) 0%, rgba(245, 150, 38, 0.30) 55%, rgba(255, 255, 255, 0.12) 100%) border-box;
   box-shadow:
-    0 16px 32px -6px rgba(0, 0, 0, 0.55),
-    0 4px 12px -2px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 24px 46px -10px rgba(0, 0, 0, 0.68),
+    0 6px 16px -2px rgba(245, 150, 38, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.14);
 }
 
-/* Featured subtle amber-rimmed neumorphic card */
+/* Featured subtle amber-rimmed executive card */
 .nc-neu-card-featured {
-  background: linear-gradient(155deg, #FFFDF8 0%, #F6EDE0 100%);
-  border: 1px solid rgba(217, 126, 15, 0.58);
+  background:
+    linear-gradient(155deg, #FFFDF8 0%, #F6EDE0 100%) padding-box,
+    linear-gradient(145deg, rgba(245, 150, 38, 0.78) 0%, rgba(217, 126, 15, 0.48) 55%, rgba(176, 102, 14, 0.34) 100%) border-box;
+  border: 1px solid transparent;
   box-shadow:
-    8px 10px 24px rgba(176, 102, 14, 0.16),
+    0 16px 36px -10px rgba(176, 102, 14, 0.21),
+    0 4px 12px rgba(24, 20, 18, 0.06),
     -5px -5px 14px rgba(255, 255, 255, 0.90),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.18);
 }
 .nc-neu-card-featured.nc-neu-card-hover:hover {
   transform: translateY(-3px);
-  border-color: rgba(217, 126, 15, 0.82);
+  background:
+    linear-gradient(155deg, #FFFFFF 0%, #F9EFE0 100%) padding-box,
+    linear-gradient(145deg, rgba(245, 150, 38, 0.92) 0%, rgba(217, 126, 15, 0.62) 55%, rgba(176, 102, 14, 0.42) 100%) border-box;
   box-shadow:
-    12px 16px 30px rgba(176, 102, 14, 0.22),
-    -6px -6px 16px rgba(255, 255, 255, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 26px 50px -12px rgba(176, 102, 14, 0.26),
+    0 8px 18px rgba(24, 20, 18, 0.09),
+    -6px -6px 16px rgba(255, 255, 255, 0.96),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(245, 150, 38, 0.24);
 }
 
-/* Dark neumorphic card inside #151213 CMP Cockpit */
+/* Dark executive card inside #151213 CMP Cockpit & cinema frames */
 .nc-neu-dark-card {
-  background: linear-gradient(155deg, #242022 0%, #191517 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+  background:
+    linear-gradient(155deg, #252022 0%, #171315 100%) padding-box,
+    linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(245, 150, 38, 0.18) 50%, rgba(255, 255, 255, 0.06) 100%) border-box;
+  border: 1px solid transparent;
   box-shadow:
-    6px 8px 18px rgba(0, 0, 0, 0.48),
-    -4px -4px 12px rgba(255, 255, 255, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 16px 34px -8px rgba(0, 0, 0, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.30),
+    -3px -3px 12px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transition:
+    transform 240ms var(--ease-nc),
+    box-shadow 240ms var(--ease-nc),
+    background 240ms var(--ease-nc);
 }
 
 /* Recessed neumorphic well for segmented tabs, metric insets & tracks */
@@ -519,21 +569,84 @@
     inset -2px -2px 6px rgba(255, 255, 255, 0.80);
 }
 
-/* Recessed neumorphic form input */
-.nc-neu-input {
-  background: #FFFFFF;
-  border: 1px solid rgba(32, 27, 24, 0.17);
+/* Recessed neumorphic form input text boxes with tolerable glassmorphism */
+.nc-neu-input,
+.nc-corp-input {
+  background: rgba(255, 254, 250, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(222, 219, 210, 0.92);
+  color: #22231f;
   box-shadow:
-    inset 2px 2px 5px rgba(32, 27, 24, 0.07),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.90);
-  transition: border-color 150ms var(--ease-nc), box-shadow 150ms var(--ease-nc), background-color 150ms var(--ease-nc);
+    inset 2px 2px 5px rgba(34, 35, 31, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.92),
+    0 1px 2px rgba(34, 35, 31, 0.02);
+  transition:
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.nc-neu-input:focus {
-  background: #FFFFFF;
-  border-color: rgba(217, 126, 15, 0.82);
+
+.nc-neu-input:hover,
+.nc-corp-input:hover {
+  border-color: rgba(166, 107, 9, 0.45);
+  background: rgba(255, 255, 255, 0.95);
   box-shadow:
-    inset 1px 1px 3px rgba(32, 27, 24, 0.05),
-    0 0 0 3px rgba(245, 150, 38, 0.20);
+    inset 2px 2px 5px rgba(34, 35, 31, 0.07),
+    inset -2px -2px 6px rgba(255, 255, 255, 1),
+    0 2px 6px -1px rgba(34, 35, 31, 0.04);
+}
+
+.nc-neu-input:focus,
+.nc-corp-input:focus {
+  background: #ffffff;
+  border-color: rgba(217, 126, 15, 0.88);
+  box-shadow:
+    inset 1px 1px 3px rgba(34, 35, 31, 0.04),
+    0 0 0 3px rgba(245, 158, 11, 0.20),
+    0 4px 14px -3px rgba(245, 158, 11, 0.15);
+  outline: none;
+}
+
+.nc-neu-input::placeholder,
+.nc-corp-input::placeholder {
+  color: #8a8b82;
+}
+
+.nc-glass-form input,
+.nc-glass-form select,
+.nc-glass-form textarea {
+  background: rgba(255, 254, 250, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(222, 219, 210, 0.92);
+  color: #22231f;
+  box-shadow:
+    inset 2px 2px 5px rgba(34, 35, 31, 0.05),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.92),
+    0 1px 2px rgba(34, 35, 31, 0.02);
+  transition:
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nc-glass-form input:hover,
+.nc-glass-form select:hover,
+.nc-glass-form textarea:hover {
+  border-color: rgba(166, 107, 9, 0.45);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.nc-glass-form input:focus,
+.nc-glass-form select:focus,
+.nc-glass-form textarea:focus {
+  background: #ffffff;
+  border-color: rgba(217, 126, 15, 0.88);
+  box-shadow:
+    inset 1px 1px 3px rgba(34, 35, 31, 0.04),
+    0 0 0 3px rgba(245, 158, 11, 0.20),
+    0 4px 14px -3px rgba(245, 158, 11, 0.15);
   outline: none;
 }
 
@@ -592,6 +705,30 @@
   box-shadow:
     inset 2px 2px 6px rgba(130, 68, 0, 0.30),
     inset -1px -1px 4px rgba(255, 214, 150, 0.38);
+}
+
+/* Calibrated primary amber CTA on dark obsidian surfaces (no light-mode outer white halo) */
+.nc-neu-accent-dark {
+  background: linear-gradient(155deg, #FAAB42 0%, #EC8914 100%);
+  border: 1px solid rgba(255, 200, 120, 0.38);
+  box-shadow:
+    0 8px 22px rgba(245, 150, 38, 0.20),
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.nc-neu-accent-dark:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(155deg, #FCB656 0%, #E08212 100%);
+  box-shadow:
+    0 10px 26px rgba(245, 150, 38, 0.28),
+    0 3px 8px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+.nc-neu-accent-dark:active {
+  transform: translateY(0);
+  box-shadow:
+    inset 2px 2px 6px rgba(130, 68, 0, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.40);
 }
 
 /* Aligned Corporate Neumorphic Table Frame */
@@ -863,7 +1000,7 @@
 }
 
 .nc-demo-flow-beam {
-  animation: nc-demo-flow-beam 1.6s ease-in-out infinite;
+  animation: nc-demo-flow-beam 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform, opacity;
 }
 
@@ -994,7 +1131,7 @@
   );
   background-size: 200% 100%;
   animation:
-    nc-shimmer 1.85s ease-in-out infinite,
+    nc-shimmer 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite,
     nc-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   will-change: opacity, background-position;
 }
@@ -1009,7 +1146,7 @@
   );
   background-size: 200% 100%;
   animation:
-    nc-shimmer 1.85s ease-in-out infinite,
+    nc-shimmer 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite,
     nc-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   will-change: opacity, background-position;
 }
@@ -1072,4 +1209,451 @@
 .nc-nav-active {
   color: var(--nc-accent-ink);
   font-weight: 600;
+}
+
+@keyframes nc-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes nc-caret-smooth {
+  0%, 100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.16;
+    transform: scaleY(0.82);
+  }
+}
+
+.nc-caret-blink {
+  animation: nc-caret-blink 0.9s step-end infinite;
+}
+
+.nc-caret-smooth {
+  animation: nc-caret-smooth 1.05s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  transition: background-color 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform, background-color;
+}
+
+.nc-prof-stage {
+  transition:
+    color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: background-color, border-color, box-shadow;
+}
+
+/* Corporate-restrained ambient motion for executive banners (compositor-only, tolerates reduced-motion) */
+@keyframes nc-corp-drift-left {
+  0% {
+    transform: scale(1.01) translate3d(0.4%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(-0.9%, -0.4%, 0);
+  }
+}
+
+@keyframes nc-corp-drift-right {
+  0% {
+    transform: scale(1.015) translate3d(-0.6%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(0.7%, -0.4%, 0);
+  }
+}
+
+@keyframes nc-corp-sync-pulse {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.nc-corp-drift-left {
+  animation: nc-corp-drift-left 20s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  will-change: transform;
+}
+
+.nc-corp-drift-right {
+  animation: nc-corp-drift-right 20s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  will-change: transform;
+}
+
+.nc-corp-sync-beam {
+  animation: nc-corp-sync-pulse 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes nc-scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(260%);
+    opacity: 0;
+  }
+}
+
+.nc-scan-sweep {
+  animation: nc-scan-sweep 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.nc-motion-paused {
+  animation-play-state: paused !important;
+}
+
+/* ===== Prototype Architectural Motion & Orbital Visuals ===== */
+@keyframes nc-proto-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(182deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nc-proto-orbit-rev {
+  0% {
+    transform: rotate(360deg);
+  }
+  50% {
+    transform: rotate(178deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nc-proto-kb {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  38% {
+    transform: scale(1.045) translate3d(-0.8%, -0.4%, 0);
+  }
+  72% {
+    transform: scale(1.065) translate3d(0.5%, -0.9%, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1%, -0.6%, 0);
+  }
+}
+
+@keyframes nc-proto-node-pulse {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(245, 158, 11, 0.28);
+  }
+}
+
+@keyframes nc-proto-ring-breathe {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.nc-proto-orbit {
+  animation: nc-proto-orbit 48s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  will-change: transform;
+}
+
+.nc-proto-orbit-rev {
+  animation: nc-proto-orbit-rev 34s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+  will-change: transform;
+}
+
+.nc-proto-ring-breathe {
+  animation: nc-proto-ring-breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: opacity;
+}
+
+.nc-proto-kb {
+  animation: nc-proto-kb 22s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  will-change: transform;
+}
+
+.nc-proto-node {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nc-proto-node:hover {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.nc-cube-brand:hover svg {
+  transform: rotate(-4deg) scale(1.06);
+}
+
+.nc-cube-brand svg {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ===== Modern Corporate Neomorphic & Tolerable Glassmorphic Cards ===== */
+.nc-proto-card,
+.nc-glass-card {
+  background: rgba(255, 254, 250, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(222, 219, 210, 0.88);
+  box-shadow:
+    0 12px 28px -10px rgba(34, 35, 31, 0.08),
+    0 2px 6px -1px rgba(34, 35, 31, 0.03),
+    -4px -4px 14px rgba(255, 255, 255, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  transition:
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, box-shadow;
+}
+
+.nc-proto-card:hover,
+.nc-glass-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(34, 35, 31, 0.38);
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 20px 42px -12px rgba(34, 35, 31, 0.13),
+    0 8px 18px -4px rgba(245, 158, 11, 0.10),
+    -6px -6px 18px rgba(255, 255, 255, 1),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.nc-proto-card:active,
+.nc-glass-card:active {
+  transform: translateY(-1px) scale(0.995);
+  box-shadow:
+    0 8px 18px -6px rgba(34, 35, 31, 0.10),
+    inset 0 1px 2px rgba(34, 35, 31, 0.04);
+}
+
+/* Dark Neomorphic Workspace Elements */
+.nc-neu-stat-tile {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(229, 226, 217, 0.95);
+  box-shadow:
+    0 2px 6px -1px rgba(34, 35, 31, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nc-neu-stat-tile:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 18px -4px rgba(34, 35, 31, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* Merchant Workspace Choreography */
+.nc-proto-bar {
+  transition:
+    height 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: height, transform;
+}
+
+.nc-proto-bar:hover {
+  transform: scaleY(1.04);
+  filter: brightness(1.1);
+}
+
+.nc-workspace-tab {
+  position: relative;
+  transition:
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.nc-workspace-tab:hover {
+  transform: translateX(2px);
+}
+
+.nc-workspace-tab-active {
+  background-color: #ffffff;
+  color: #a66b09 !important;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(34, 35, 31, 0.08);
+}
+
+.nc-gesture-cta {
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, box-shadow;
+}
+
+.nc-gesture-cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.35);
+}
+
+.nc-gesture-cta:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nc-proto-orbit,
+  .nc-proto-orbit-rev,
+  .nc-proto-ring-breathe,
+  .nc-proto-kb,
+  .nc-proto-node,
+  .nc-corp-drift-left,
+  .nc-corp-drift-right,
+  .nc-corp-sync-beam,
+  .nc-scan-sweep,
+  .nc-reel-progress,
+  .nc-fade-swap,
+  .nc-stage-beam {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .nc-proto-bar,
+  .nc-workspace-tab,
+  .nc-proto-card,
+  .nc-gesture-cta,
+  .nc-stage-beam,
+  .nc-stage-card {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Home showcase reel — warm paper frame around the operating-day media.
+   Matches the prototype's printed-card feel with a single, quiet shadow.
+   --------------------------------------------------------------------------- */
+.nc-reel-frame {
+  background: #fcfbf7;
+  border: 1px solid #e7e2d7;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 34px 70px -46px rgba(20, 17, 18, 0.55);
+}
+
+@keyframes nc-reel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.nc-reel-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: #f59e0b;
+  animation-name: nc-reel-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.nc-reel-progress-paused {
+  animation-play-state: paused;
+}
+
+@keyframes nc-fade-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nc-fade-swap {
+  animation: nc-fade-swap 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ---------------------------------------------------------------------------
+   Delivery stage track — hairline rail + amber progress, elevated cards.
+   --------------------------------------------------------------------------- */
+.nc-stage-beam {
+  transform-origin: left center;
+  animation: nc-stage-beam-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nc-stage-beam-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.nc-stage-card {
+  background: #fbfaf6;
+  border-color: #ece7dd;
+  box-shadow: 0 10px 26px -22px rgba(20, 17, 18, 0.55);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.nc-stage-card:hover,
+.nc-stage-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: #e6d8bd;
+  box-shadow: 0 18px 36px -24px rgba(20, 17, 18, 0.5);
+}
+
+.nc-stage-card-active {
+  background: #fffefa;
+  border-color: #ead7b3;
+  box-shadow:
+    0 0 0 1px rgba(245, 158, 11, 0.1),
+    0 16px 34px -24px rgba(20, 17, 18, 0.5);
 }

@@ -1,238 +1,370 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  Maximize2,
-  MousePointerClick,
-  ShieldCheck
-} from "lucide-react";
+import React from "react";
+import { ArrowRight, Globe2, Package, ShieldCheck, Store } from "lucide-react";
 import { CurrencyCode } from "../lib/api";
-import { useDemoDeckFit } from "../lib/useDemoDeckFit";
+import { MotionVideoStep, ShopfrontMotionVideo } from "./ShopfrontMotionVideo";
 
 export type LayerKey = "l1" | "l2" | "l3" | "l4";
 
-interface RecordedChapter {
-  label: string;
-  seekSec: number;
-  detail: string;
-  voiceOver: string;
-}
-
-interface LayerDemoSpec {
+export interface ManagePageSpec {
   id: LayerKey;
-  focusLabel: string;
+  slug: "storefront" | "inventory" | "connectors" | "executive";
+  eyebrow: string;
   name: string;
-  shortDesc: string;
   heroTitle: string;
   subtitle: string;
-  videoSrc: string;
-  posterSrc: string;
-  routeAddress: string;
-  durationSec: number;
+  titleLabel: string;
   isDark?: boolean;
-  ocrFeatures: string[];
-  chapters: RecordedChapter[];
+  steps: MotionVideoStep[];
 }
 
-const LAYER_DEMOS: LayerDemoSpec[] = [
+export const MANAGE_PAGES: ManagePageSpec[] = [
   {
     id: "l1",
-    focusLabel: "Sales & service",
+    slug: "storefront",
+    eyebrow: "Manage · Storefront & Teams",
     name: "Storefront & Teams",
-    shortDesc: "Showroom · Online orders · Team",
-    heroTitle: "Run your showroom, online shop, and team from one screen.",
-    subtitle:
-      "See orders, stock, and team priorities together — without switching tools.",
-    videoSrc: "/demos/layer-01-storefront-teams.mp4",
-    posterSrc: "/demos/layer-01-poster.png",
-    routeAddress: "Online Shop  →  Teams & Budgets",
-    durationSec: 12.36,
-    ocrFeatures: [
-      "Active products, daily orders, and sales total",
-      "Add product and update stock buttons",
-      "Order #NC-1022 stock, courier, and payment view",
-      "7-department budget and goal tracker"
-    ],
-    chapters: [
+    heroTitle: "Run your showroom, online shop, and team together.",
+    subtitle: "Watch real shopfront actions connect your counter, online store, and staff.",
+    titleLabel: "Storefront & Teams · Shopfront Action Flow",
+    steps: [
       {
-        label: "View Products & Stock",
-        seekSec: 0,
-        detail: "Check live item counts, prices, and incoming customer orders.",
+        id: "l1-catalog",
+        label: "1. Update Shelf",
+        shortTag: "Showroom & Online Sync",
         voiceOver:
-          "The working day starts with one view of products, stock counts, and incoming orders."
+          "I update product price and stock once on my shop shelf, and my online store updates immediately.",
+        photoSrc: "/images/story-boutique.jpg",
+        photoAlt: "Boutique owner checking handbag stock on display shelf",
+        actionKind: "storefront-tag",
+        zoomTarget: "left",
+        diagramNodes: ["Shelf Updated", "Online Live", "Ready for Sale"],
+        themeCard: {
+          storeTitle: "Shopfront Theme",
+          itemLabel: "Heritage Leather Satchel",
+          primaryMetric: "৳4,200",
+          statusLabel: "24 in stock"
+        }
       },
       {
-        label: "Check Order Details",
-        seekSec: 1.4,
-        detail: "Open Order #NC-1022 to confirm stock lock, courier, and payment.",
+        id: "l1-orders",
+        label: "2. Buyer Checkout",
+        shortTag: "Instant Stock Hold",
         voiceOver:
-          "Clicking any order shows reserved stock, courier status, and payment confirmation."
+          "When an online customer clicks buy, one item locks right away so my counter never oversells.",
+        photoSrc: "/images/collection-shelf.jpg",
+        photoAlt: "Handcrafted leather handbags displayed on boutique shelf",
+        actionKind: "buyer-cart",
+        zoomTarget: "center",
+        diagramNodes: ["Buyer Pays", "Unit Held", "Slip Ready"],
+        themeCard: {
+          storeTitle: "Online Bag Confirmed",
+          itemLabel: "Classic Tan Tote",
+          primaryMetric: "৳3,650",
+          statusLabel: "1 unit held"
+        }
       },
       {
-        label: "Open Team Budgets",
-        seekSec: 7.1,
-        detail: "Track spending and tasks across all seven business departments.",
+        id: "l1-teams",
+        label: "3. Team Handover",
+        shortTag: "Role-Clear Duties",
         voiceOver:
-          "Teams and budgets keep monthly spend and projects visible across every department."
+          "Packing staff see the ready order on their desk without needing phone calls or group chats.",
+        photoSrc: "/images/corp-layer-operations.jpg",
+        photoAlt: "Warehouse team member scanning packed parcel",
+        actionKind: "team-pack",
+        zoomTarget: "right",
+        diagramNodes: ["Order Slip", "Staff Packed", "Courier Ready"],
+        themeCard: {
+          storeTitle: "Packing Desk",
+          itemLabel: "Afternoon Dispatch",
+          primaryMetric: "8 parcels",
+          statusLabel: "On schedule"
+        }
       },
       {
-        label: "Review Team Goals",
-        seekSec: 10.9,
-        detail: "Select a department to inspect expenses and active targets.",
+        id: "l1-outcomes",
+        label: "4. Customer Delivery",
+        shortTag: "Same-Day Handover",
         voiceOver:
-          "Clicking a team row opens its remaining budget, expenses, and performance goals."
+          "Walk-in buyers and nationwide shoppers both receive fast service from one unified team.",
+        photoSrc: "/images/hero-lifestyle.jpg",
+        photoAlt: "Shop owner inspecting finished leather goods before handover",
+        actionKind: "courier-dispatch",
+        zoomTarget: "top",
+        diagramNodes: ["Showroom & Web", "Courier Pickup", "Delivered Safe"],
+        themeCard: {
+          storeTitle: "Showroom + Delivery",
+          itemLabel: "Same-Day Dispatch",
+          primaryMetric: "98% on time",
+          statusLabel: "Buyer notified"
+        }
       }
     ]
   },
   {
     id: "l2",
-    focusLabel: "Stock & billing",
+    slug: "inventory",
+    eyebrow: "Manage · Inventory & Billing",
     name: "Inventory & Billing",
-    shortDesc: "Stock updates · Invoices · History",
-    heroTitle: "Keep stock, invoices, and records straight.",
-    subtitle:
-      "Restock safely, share payment links, and see every change in one place.",
-    videoSrc: "/demos/layer-02-inventory-billing.mp4",
-    posterSrc: "/demos/layer-02-poster.png",
-    routeAddress: "Stock Ledger  →  Billing  →  Activity",
-    durationSec: 17.28,
-    ocrFeatures: [
-      "Quick restock and return adjustment controls",
-      "Complete stock change history per product",
-      "Paid, overdue, and draft invoice filters",
-      "Shareable payment links and full activity log"
-    ],
-    chapters: [
+    heroTitle: "Keep stock counts, customer bills, and records straight.",
+    subtitle: "See how restocks, payment links, and parcel returns stay balanced.",
+    titleLabel: "Inventory & Billing · Shopfront Action Flow",
+    steps: [
       {
-        label: "Update Stock Count",
-        seekSec: 0,
-        detail: "Click Adjust on any product to add incoming stock units.",
+        id: "l2-restock",
+        label: "1. Add Stock",
+        shortTag: "Workshop Delivery",
         voiceOver:
-          "When stock arrives, warehouse staff click Adjust to add restocks or log returned units cleanly."
+          "New workshop boxes arrive, we add the count once, and every sales channel sees the fresh stock.",
+        photoSrc: "/images/atelier.jpg",
+        photoAlt: "Craftsman workbench with finished leather pieces",
+        actionKind: "restock-count",
+        zoomTarget: "left",
+        diagramNodes: ["Batch Arrives", "Count Added", "Shelf Live"],
+        themeCard: {
+          storeTitle: "Workshop Restock",
+          itemLabel: "Leather Card Wallets",
+          primaryMetric: "+40 pcs",
+          statusLabel: "Count verified"
+        }
       },
       {
-        label: "Check Stock History",
-        seekSec: 6.15,
-        detail: "Verify exact quantities added, time, and updated shelf balance.",
+        id: "l2-billing",
+        label: "2. Share Pay Link",
+        shortTag: "BDT & USD Billing",
         voiceOver:
-          "The Stock Ledger records every quantity change and the exact remaining balance."
+          "For wholesale buyers, I send one clean Taka or Dollar pay link and see payment land instantly.",
+        photoSrc: "/images/corp-layer-connectors.jpg",
+        photoAlt: "Card terminal and order logbook on shop counter",
+        actionKind: "pay-link",
+        zoomTarget: "center",
+        diagramNodes: ["Link Shared", "Buyer Pays", "Receipt Saved"],
+        themeCard: {
+          storeTitle: "Direct Pay Link",
+          itemLabel: "Bulk Order #INV-409",
+          primaryMetric: "৳18,500",
+          statusLabel: "Paid online"
+        }
       },
       {
-        label: "Send Invoice Links",
-        seekSec: 8.35,
-        detail: "Filter customer bills, export CSVs, and create payment links.",
+        id: "l2-returns",
+        label: "3. Log Returns",
+        shortTag: "Clean Exchanges",
         voiceOver:
-          "In Billing and Invoices, finance teams filter overdue bills and share customer payment links."
+          "When a parcel returns for size exchange, we log it cleanly so shelf numbers stay accurate.",
+        photoSrc: "/images/enabler-fulfillment-hub.jpg",
+        photoAlt: "Fulfillment staff checking parcel inventory row",
+        actionKind: "return-check",
+        zoomTarget: "right",
+        diagramNodes: ["Return Checked", "Shelf Restored", "Zero Loss"],
+        themeCard: {
+          storeTitle: "Return Inspection",
+          itemLabel: "Crossbody Exchange",
+          primaryMetric: "+1 unit",
+          statusLabel: "Back on shelf"
+        }
       },
       {
-        label: "View Activity Log",
-        seekSec: 15.0,
-        detail: "Confirm who updated stock or invoices and when it happened.",
+        id: "l2-history",
+        label: "4. Saved History",
+        shortTag: "Full Record",
         voiceOver:
-          "Every stock move and invoice update is saved permanently inside the Activity Log."
+          "Every stock move and bill stays recorded safely so I can check any entry in seconds.",
+        photoSrc: "/images/collection-shelf.jpg",
+        photoAlt: "Showroom display shelf with verified inventory",
+        actionKind: "history-stamp",
+        zoomTarget: "top",
+        diagramNodes: ["Every Change", "Time-Stamped", "Owner Clear"],
+        themeCard: {
+          storeTitle: "Shop Ledger",
+          itemLabel: "Monthly Closing Log",
+          primaryMetric: "100% clear",
+          statusLabel: "All matched"
+        }
       }
     ]
   },
   {
     id: "l3",
-    focusLabel: "Connected channels",
+    slug: "connectors",
+    eyebrow: "Manage · Channel Connectors",
     name: "Channel Connectors",
-    shortDesc: "Websites · Payments · Couriers",
-    heroTitle: "Keep your shop, payments, and courier connected.",
-    subtitle:
-      "Bring WooCommerce, Shopify, bKash, cards, and Steadfast together without double entry.",
-    videoSrc: "/demos/layer-03-channel-connectors.mp4",
-    posterSrc: "/demos/layer-03-poster.png",
-    routeAddress: "Connectors Hub",
-    durationSec: 8.44,
-    ocrFeatures: [
-      "SSLCommerz, Steadfast, Stripe, WooCommerce & Shopify",
-      "1-click live order and payment sync",
-      "Automatic protection against duplicate orders",
-      "Live courier tracking and sync status history"
-    ],
-    chapters: [
+    heroTitle: "Connect your current website, payments, and couriers cleanly.",
+    subtitle: "Keep your active shopfront while syncing payments and parcel pickups automatically.",
+    titleLabel: "Channel Connectors · Shopfront Action Flow",
+    steps: [
       {
-        label: "See Connected Apps",
-        seekSec: 0,
-        detail: "Monitor active storefronts, payment gateways, and Steadfast courier.",
+        id: "l3-store",
+        label: "1. Link Webshop",
+        shortTag: "Zero Rebuilds",
         voiceOver:
-          "Your existing storefront, mobile wallets, card gateways, and courier stay connected."
+          "My existing online shop stays untouched while every web order flows straight into my counter.",
+        photoSrc: "/images/story-boutique.jpg",
+        photoAlt: "Showroom connected to active online storefront",
+        actionKind: "channel-bridge",
+        zoomTarget: "left",
+        diagramNodes: ["Current Site", "Live Bridge", "Counter Orders"],
+        themeCard: {
+          storeTitle: "Storefront Bridge",
+          itemLabel: "WooCommerce / Shopify",
+          primaryMetric: "Connected",
+          statusLabel: "Zero rebuild"
+        }
       },
       {
-        label: "Sync Live Orders",
-        seekSec: 1.0,
-        detail: "Pull new payments and orders immediately with one click.",
+        id: "l3-pay",
+        label: "2. Match Payments",
+        shortTag: "Wallets & Cards",
         voiceOver:
-          "Clicking Sync now brings in confirmed orders and payments with zero duplicate entries."
+          "bKash, card terminals, and online gateways match orders automatically with no double entries.",
+        photoSrc: "/images/corp-layer-connectors.jpg",
+        photoAlt: "Card payment reader beside dispatch tablet",
+        actionKind: "pay-link",
+        zoomTarget: "center",
+        diagramNodes: ["bKash & Card", "Auto-Matched", "Order Cleared"],
+        themeCard: {
+          storeTitle: "Checkout Sync",
+          itemLabel: "bKash · SSLCommerz · Card",
+          primaryMetric: "৳5,900",
+          statusLabel: "Verified pay"
+        }
       },
       {
-        label: "Receive Instant Updates",
-        seekSec: 3.3,
-        detail: "Queue incoming store and payment alerts reliably in the background.",
+        id: "l3-courier",
+        label: "3. Book Courier",
+        shortTag: "Live Tracking",
         voiceOver:
-          "Incoming checkout notifications are queued safely so no customer payment update is missed."
+          "One click sends parcel pickup details to Steadfast and updates delivery status automatically.",
+        photoSrc: "/images/corp-layer-operations.jpg",
+        photoAlt: "Warehouse staff scanning courier parcel",
+        actionKind: "courier-dispatch",
+        zoomTarget: "right",
+        diagramNodes: ["Label Printed", "Steadfast Pickup", "COD Tracked"],
+        themeCard: {
+          storeTitle: "Courier Dispatch",
+          itemLabel: "Steadfast Express",
+          primaryMetric: "COD ৳2,800",
+          statusLabel: "In transit"
+        }
       },
       {
-        label: "Complete Delivery Sync",
-        seekSec: 6.1,
-        detail: "Check recent sync logs and deliver queued updates across pages.",
+        id: "l3-export",
+        label: "4. Add Branches",
+        shortTag: "Multi-Showroom",
         voiceOver:
-          "Teams can review recent sync history and update connected stock and billing records anytime."
+          "As new showrooms or export channels open, they connect directly to the same shared stock.",
+        photoSrc: "/images/hero-lifestyle.jpg",
+        photoAlt: "Showroom goods prepared for multi-branch sales",
+        actionKind: "storefront-tag",
+        zoomTarget: "top",
+        diagramNodes: ["New Branch", "Shared Stock", "Smooth Scale"],
+        themeCard: {
+          storeTitle: "Multi-Branch Sync",
+          itemLabel: "Dhaka + Chattogram",
+          primaryMetric: "3 channels",
+          statusLabel: "All synced"
+        }
       }
     ]
   },
   {
     id: "l4",
-    focusLabel: "Owner profit",
+    slug: "executive",
+    eyebrow: "Manage · Executive Dashboard",
     name: "Executive Dashboard",
-    shortDesc: "Owner profit · Alerts · Directives",
-    heroTitle: "See what the business really earned.",
-    subtitle:
-      "Review revenue, expenses, and net margin in BDT and USD — with early alerts for the team.",
-    videoSrc: "/demos/layer-04-executive-dashboard.mp4",
-    posterSrc: "/demos/layer-04-poster.png",
-    routeAddress: "Executive Cockpit  →  Money & Profit",
-    durationSec: 13.32,
+    heroTitle: "See what the business really earned every day.",
+    subtitle: "Watch clear daily profit, early restock alerts, and team follow-ups in one view.",
+    titleLabel: "Executive Dashboard · Shopfront Action Flow",
     isDark: true,
-    ocrFeatures: [
-      "Total revenue, order count, and net margin",
-      "12-week sales chart and channel share",
-      "Early alerts for low stock or missed goals",
-      "Owner task box and BDT/USD profit ledger"
-    ],
-    chapters: [
+    steps: [
       {
-        label: "View Profit Summary",
-        seekSec: 0,
-        detail: "Check total sales, net margin, and order-to-bank match rate.",
+        id: "l4-margin",
+        label: "1. Daily Profit",
+        shortTag: "Net Earnings",
         voiceOver:
-          "The owner view gives a private summary of total sales, net margin, and cash matching."
+          "At closing time, I check one clear total showing real profit after product and delivery costs.",
+        photoSrc: "/images/atelier.jpg",
+        photoAlt: "Craft workshop ledger and daily tally",
+        actionKind: "profit-chart",
+        zoomTarget: "center",
+        diagramNodes: ["Shop Sales", "Costs Deducted", "Net Profit"],
+        themeCard: {
+          storeTitle: "Owner Closing Book",
+          itemLabel: "Today's Net Profit",
+          primaryMetric: "৳42,800",
+          statusLabel: "All matched"
+        }
       },
       {
-        label: "Refresh Live Totals",
-        seekSec: 1.0,
-        detail: "Update the 12-week trend, sales channels, and priority alerts.",
+        id: "l4-alerts",
+        label: "2. Stock Alerts",
+        shortTag: "Catch Lows Early",
         voiceOver:
-          "Refreshing updates the twelve-week sales chart, channel split, and items needing attention."
+          "Before popular bags sell out, an early notice tells me which shelf needs restocking.",
+        photoSrc: "/images/collection-shelf.jpg",
+        photoAlt: "Showroom display shelf monitored for stock levels",
+        actionKind: "restock-count",
+        zoomTarget: "left",
+        diagramNodes: ["Low Count", "Early Alert", "Restock Ordered"],
+        themeCard: {
+          storeTitle: "Shelf Watch",
+          itemLabel: "Weekender Leather Bag",
+          primaryMetric: "4 left",
+          statusLabel: "Reorder sent"
+        }
       },
       {
-        label: "Assign Team Task",
-        seekSec: 5.4,
-        detail: "Send a clear instruction directly to any department lead.",
+        id: "l4-assign",
+        label: "3. Team Tasks",
+        shortTag: "Direct Notes",
         voiceOver:
-          "Owners can send a tracked instruction straight to warehouse, sales, or finance leads."
+          "I send clear priorities straight to warehouse or finance leads and see when they finish.",
+        photoSrc: "/images/story-boutique.jpg",
+        photoAlt: "Store manager coordinating team priority task",
+        actionKind: "team-pack",
+        zoomTarget: "right",
+        diagramNodes: ["Owner Note", "Team Action", "Confirmed Done"],
+        themeCard: {
+          storeTitle: "Team Follow-Up",
+          itemLabel: "Friday Batch Check",
+          primaryMetric: "Assigned",
+          statusLabel: "Due 4:00 PM"
+        }
       },
       {
-        label: "Check Cash & Profit",
-        seekSec: 10.6,
-        detail: "Open Money & profit for BDT and USD income and expense rows.",
+        id: "l4-b2b",
+        label: "4. BDT & USD",
+        shortTag: "Dual Currency",
         voiceOver:
-          "Money and Profit lists every BDT and USD income entry and department expense clearly."
+          "Local Taka sales and overseas Dollar invoices come together clearly in one owner summary.",
+        photoSrc: "/images/corp-layer-connectors.jpg",
+        photoAlt: "Payment card reader and order book",
+        actionKind: "pay-link",
+        zoomTarget: "top",
+        diagramNodes: ["Local BDT", "Export USD", "Clean Books"],
+        themeCard: {
+          storeTitle: "Dual Currency",
+          itemLabel: "Local & Export Total",
+          primaryMetric: "BDT + USD",
+          statusLabel: "Cash matched"
+        }
       }
     ]
   }
 ];
+
+function getLayerIcon(id: LayerKey) {
+  switch (id) {
+    case "l1":
+      return Store;
+    case "l2":
+      return Package;
+    case "l3":
+      return Globe2;
+    case "l4":
+      return ShieldCheck;
+  }
+}
 
 export function FourLayerInteractiveDemos({
   activeLayer,
@@ -246,108 +378,73 @@ export function FourLayerInteractiveDemos({
   onTrySandbox: () => void;
   onEnlist: (planTier?: string, note?: string) => void;
 }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  const [, setPlaying] = useState(true);
-  const autoAdvance = true;
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(12.3);
-
-  const activeIdx = Math.max(0, LAYER_DEMOS.findIndex((l) => l.id === activeLayer));
-  const layer = LAYER_DEMOS[activeIdx] || LAYER_DEMOS[0];
-
-  // Determine current chapter matching video playhead
-  let chapterIdx = 0;
-  for (let i = 0; i < layer.chapters.length; i += 1) {
-    if (currentTime + 0.15 >= layer.chapters[i].seekSec) {
-      chapterIdx = i;
-    }
-  }
-  const activeChapter = layer.chapters[chapterIdx] || layer.chapters[0];
-  const progressPct = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-
-  useEffect(() => {
-    setCurrentTime(0);
-    setDuration(layer.durationSec);
-    setPlaying(true);
-    const v = videoRef.current;
-    if (v) {
-      v.currentTime = 0;
-      const p = v.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => setPlaying(false));
-      }
-    }
-  }, [activeLayer]);
-
-  function togglePlay() {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.paused || v.ended) {
-      if (v.ended) v.currentTime = 0;
-      const p = v.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-      setPlaying(true);
-    } else {
-      v.pause();
-      setPlaying(false);
-    }
-  }
-
-  function seekToChapter(sec: number) {
-    const v = videoRef.current;
-    if (!v) return;
-    v.currentTime = sec;
-    setCurrentTime(sec);
-    const p = v.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
-    setPlaying(true);
-  }
-
-  function scrubProgressBar(e: React.MouseEvent<HTMLButtonElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    const targetSec = ratio * (duration || layer.durationSec);
-    seekToChapter(targetSec);
-  }
-
-  function openFullscreen() {
-    const v = videoRef.current;
-    if (v && typeof v.requestFullscreen === "function") {
-      v.requestFullscreen().catch(() => {});
-    }
-  }
-
-  function handleVideoEnded() {
-    if (!autoAdvance) return;
-    const nextIdx = (activeIdx + 1) % LAYER_DEMOS.length;
-    onSelectLayer(LAYER_DEMOS[nextIdx].id);
-  }
-
-  const isDark = Boolean(layer.isDark);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const frameRef = useRef<HTMLDivElement | null>(null);
-  useDemoDeckFit(frameRef, activeLayer);
+  const currentSpec = MANAGE_PAGES.find((p) => p.id === activeLayer) || MANAGE_PAGES[0];
 
   return (
     <section
       id="platform"
-      className="border-t border-[#CFC9BE] bg-[#E7E3DC] nc-section nc-platform-section"
+      className={`nc-section border-t transition-colors duration-300 ${
+        currentSpec.isDark
+          ? "border-[#2D2729] bg-[#141112] text-[#F3EFEA]"
+          : "border-[#CFC9BE] bg-[#E7E3DC] text-[#141213]"
+      }`}
     >
-      <div className="nc-container nc-gutter nc-platform-frame mx-auto">
-        <div ref={frameRef} className="mx-auto w-full">
-        {/* Section Header */}
+      <div className="nc-container nc-gutter">
+        <nav
+          aria-label="Manage pages"
+          className={`mb-7 flex flex-wrap items-center gap-2 border-b pb-5 ${
+            currentSpec.isDark ? "border-white/10" : "border-[#D5CFC6]"
+          }`}
+        >
+          {MANAGE_PAGES.map((page) => {
+            const Icon = getLayerIcon(page.id);
+            const active = page.id === currentSpec.id;
+            return (
+              <button
+                key={page.id}
+                type="button"
+                onClick={() => onSelectLayer(page.id)}
+                className={`nc-transition inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                  active
+                    ? currentSpec.isDark
+                      ? "border-[#F59626] bg-[#F59626] text-[#141213]"
+                      : "border-[#141213] bg-[#141213] text-[#F8F5F0]"
+                    : currentSpec.isDark
+                      ? "border-white/12 bg-white/[0.04] text-[#D8D2CA] hover:border-white/25 hover:text-white"
+                      : "nc-neu-card border-[#CFC9BE] text-[#4B4644] hover:text-[#141213]"
+                }`}
+              >
+                <Icon
+                  className={`h-3.5 w-3.5 ${
+                    active
+                      ? currentSpec.isDark
+                        ? "text-[#141213]"
+                        : "text-[#F59626]"
+                      : "text-[#9E5700]"
+                  }`}
+                />
+                <span>{page.name}</span>
+              </button>
+            );
+          })}
+        </nav>
+
         <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-[60ch] lg:max-w-none lg:flex-1">
-            <p className="nc-eyebrow nc-platform-eyebrow text-[#9E5700]">
-              Manage · {layer.focusLabel}
-            </p>
-            <h1 className="font-display nc-h2 nc-platform-title mt-2 text-balance text-[#141213] lg:max-w-[46rem]">
-              {layer.heroTitle}
+          <div className="max-w-[62ch]">
+            <p className="nc-eyebrow text-[#F59626]">{currentSpec.eyebrow}</p>
+            <h1
+              className={`font-display nc-h2 mt-2 ${
+                currentSpec.isDark ? "text-white" : "text-[#141213]"
+              }`}
+            >
+              {currentSpec.heroTitle}
             </h1>
-            <p className="nc-body nc-platform-subtitle mt-2 max-w-[56ch] text-[#4B4644] lg:max-w-[80ch]">
-              {layer.subtitle}
+            <p
+              className={`nc-body mt-2 max-w-[52ch] ${
+                currentSpec.isDark ? "text-[#CFC8C0]" : "text-[#4B4644]"
+              }`}
+            >
+              {currentSpec.subtitle}
             </p>
           </div>
 
@@ -355,290 +452,37 @@ export function FourLayerInteractiveDemos({
             <button
               type="button"
               onClick={onTrySandbox}
-              className="nc-neu-btn nc-transition nc-btn-press nc-text-xs inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 font-semibold text-[#141213] lg:min-h-9 lg:px-3.5"
+              className={`nc-transition nc-btn-press inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl border px-4 text-xs font-semibold ${
+                currentSpec.isDark
+                  ? "border-white/20 text-[#F3EFEA] hover:bg-white/5"
+                  : "nc-neu-btn border-[#CFC9BE] text-[#141213]"
+              }`}
             >
               <ShieldCheck className="h-4 w-4 text-[#1E8A5C]" />
               <span>Start free trial</span>
             </button>
             <button
               type="button"
-              onClick={() => onEnlist("Professional", `Interested in ${layer.name} on NineCube Digital.`)}
-              className="nc-neu-accent nc-transition nc-btn-press nc-text-sm inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-5 font-semibold text-[#141213] lg:min-h-9 lg:px-4 lg:text-[12.5px]"
+              onClick={() =>
+                onEnlist(
+                  "Professional",
+                  `Interested in ${currentSpec.name} setup on NineCube Digital.`
+                )
+              }
+              className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-semibold text-[#141213]"
             >
               <span>Enlist your business</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Manage areas — clear names, no ordinal labels */}
-        <div
-          className="mt-5 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 min-[640px]:gap-3 lg:mt-4 lg:grid-cols-4 lg:gap-2.5"
-          role="tablist"
-          aria-label="Manage workspace areas"
-        >
-          {LAYER_DEMOS.map((item, idx) => {
-            const selected = item.id === activeLayer;
-            const fillPct = selected ? progressPct : idx < activeIdx && autoAdvance ? 100 : 0;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => onSelectLayer(item.id)}
-                title={`${item.focusLabel} — ${item.name}`}
-                className={`nc-transition nc-card-pad-sm nc-platform-tab relative flex min-h-[68px] flex-col justify-between overflow-hidden rounded-2xl text-left sm:min-h-[78px] lg:min-h-0 lg:rounded-xl ${
-                  selected
-                    ? item.isDark
-                      ? "nc-glass-dark text-[#F3EFEA]"
-                      : "nc-neu-card-featured text-[#141213]"
-                    : "nc-neu-card nc-neu-card-hover text-[#4B4644] hover:text-[#141213]"
-                }`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-baseline lg:justify-between lg:gap-2">
-                  <span
-                    className={`font-mono-num nc-text-xs whitespace-nowrap font-semibold ${
-                      selected ? (item.isDark ? "text-[#F59626]" : "text-[#9E5700]") : "text-[#6E6966]"
-                    }`}
-                  >
-                    {item.focusLabel}
-                  </span>
-                  <span className="nc-text-sm mt-0.5 line-clamp-1 font-semibold leading-snug lg:mt-0 lg:truncate">
-                    {item.name}
-                  </span>
-                  <span
-                    className={`nc-text-xs mt-0.5 line-clamp-1 hidden min-[480px]:block lg:hidden ${
-                      selected && item.isDark ? "text-[#C7C0B8]" : "text-[#6E6966]"
-                    }`}
-                  >
-                    {item.shortDesc}
-                  </span>
-                </div>
-                <div
-                  className={`mt-2 h-1 w-full overflow-hidden rounded-full lg:mt-1.5 ${
-                    selected && item.isDark ? "bg-white/15" : "bg-[#141213]/10"
-                  }`}
-                >
-                  <div
-                    className="h-full rounded-full bg-[#F59626] transition-[width] duration-150 ease-linear"
-                    style={{ width: `${fillPct}%` }}
-                  />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Clean Unobstructed Video Viewport + Bottom Subtitle & Control Deck + Hover-Only Live Actions */}
-        <div className="nc-demo-stage mt-5 lg:mt-4">
-        <div
-          className={`overflow-hidden rounded-2xl border transition-colors duration-200 ${
-            isDark
-              ? "border-white/15 bg-[#151213] text-[#F3EFEA] shadow-xl"
-              : "border-[#CFC9BE] bg-[#F8F6F2] text-[#141213] shadow-[0_12px_32px_rgba(32,27,24,0.08)]"
-          }`}
-        >
-          <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-            {/* Screen: the recording is the hero. Controls float over the
-                picture so the app screen can use the full card height. */}
-            <div className="relative bg-[#0B0908]">
-              <div className="relative aspect-video w-full overflow-hidden bg-[#0B0908]">
-                <video
-                  ref={videoRef}
-                  key={layer.id}
-                  src={layer.videoSrc}
-                  poster={layer.posterSrc}
-                  playsInline
-                  muted
-                  autoPlay
-                  loop={!autoAdvance}
-                  preload="metadata"
-                  onLoadedMetadata={(e) => {
-                    const d = e.currentTarget.duration;
-                    if (Number.isFinite(d) && d > 0) setDuration(d);
-                  }}
-                  onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-                  onEnded={handleVideoEnded}
-                  onPlay={() => setPlaying(true)}
-                  onPause={() => setPlaying(false)}
-                  onClick={togglePlay}
-                  aria-label={`${layer.name} real workspace screen recording`}
-                  className="absolute inset-0 h-full w-full cursor-pointer object-contain object-center"
-                />
-
-                <button
-                  type="button"
-                  onClick={openFullscreen}
-                  aria-label="Expand video fullscreen"
-                  title="Expand video fullscreen"
-                  className="absolute right-2.5 top-2.5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-black/45 text-[#F3EFEA] backdrop-blur-sm transition-colors hover:border-white/45 hover:bg-black/70 sm:right-3 sm:top-3"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </button>
-
-              </div>
-
-              {/* On phones the caption sits below the picture so the screen is
-                  never covered; from tablet up it floats over the bottom edge. */}
-              <div className="relative z-10 bg-[#161314] px-3 pb-2.5 pt-2 text-[#F3EFEA] lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-0 lg:bg-gradient-to-t lg:from-black/90 lg:via-black/55 lg:to-transparent lg:px-4 lg:pb-3 lg:pt-10">
-                <button
-                  type="button"
-                  onClick={scrubProgressBar}
-                  aria-label="Seek recording timeline"
-                  className="group pointer-events-auto block w-full py-1 text-left"
-                >
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/25">
-                    <div
-                      className="h-full rounded-full bg-[#F59626] transition-[width] duration-100 ease-linear"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </button>
-
-                <p
-                  aria-live="polite"
-                  className="mt-1.5 line-clamp-2 text-[11px] font-medium leading-snug text-[#F5F1EC] sm:text-[12.5px]"
-                >
-                  <span className="font-semibold text-[#F59626]">{activeChapter.label}</span>
-                  <span className="mx-1.5 text-white/40" aria-hidden="true">·</span>
-                  <span>{activeChapter.detail}</span>
-                </p>
-              </div>
-            </div>
-
-            {/* Action panel: chapter jump list, feature recap and CTA */}
-            <aside
-              className={`flex flex-col border-t p-4 sm:p-5 lg:overflow-y-auto lg:border-t-0 lg:border-l lg:p-4 ${
-                isDark ? "border-white/12 bg-[#1A1618]" : "border-[#DFDBD3] bg-[#F5F2EC]"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h2
-                  className={`font-display text-sm font-semibold ${
-                    isDark ? "text-white" : "text-[#141213]"
-                  }`}
-                >
-                  Live Actions
-                </h2>
-                <span
-                  className={`font-mono-num text-[11px] ${
-                    isDark ? "text-[#B5AEA7]" : "text-[#6E6966]"
-                  }`}
-                >
-                  <span className="lg:hidden">Tap · Jump</span>
-                  <span className="hidden lg:inline">Hover · Jump</span>
-                </span>
-              </div>
-
-              {/* The action list centres itself in the spare height instead of
-                  leaving one large empty gap above the footer. */}
-              <div className="mt-3 flex-1 lg:flex lg:flex-col lg:justify-center">
-                {/* Clean action buttons with hover subtitle (no duplicate bottom strip) */}
-                <div
-                  className="space-y-1.5"
-                  onMouseLeave={() => setHoveredIdx(null)}
-                >
-                  {layer.chapters.map((chap, idx) => {
-                    const active = idx === chapterIdx;
-                    const isHovered = hoveredIdx === idx;
-                    return (
-                      <button
-                        key={chap.label}
-                        type="button"
-                        onClick={() => seekToChapter(chap.seekSec)}
-                        onMouseEnter={() => setHoveredIdx(idx)}
-                        onFocus={() => setHoveredIdx(idx)}
-                        onBlur={() => setHoveredIdx(null)}
-                        className={`nc-transition group relative flex w-full flex-col justify-center rounded-xl border px-3.5 py-2.5 text-left lg:py-2 ${
-                          active
-                            ? isDark
-                              ? "border-[#F59626]/70 bg-[#F59626]/14 text-white"
-                              : "border-[#F59626] bg-[#FFF6E8] text-[#141213]"
-                            : isDark
-                            ? "border-white/10 bg-white/[0.03] text-[#CFC8C0] hover:border-[#F59626]/45 hover:bg-white/[0.06] hover:text-white"
-                            : "border-[#E1DDD5] bg-white/85 text-[#4B4644] hover:border-[#F59626]/65 hover:bg-white hover:text-[#141213]"
-                        }`}
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <MousePointerClick
-                              className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
-                                active
-                                  ? isDark
-                                    ? "text-[#F59626]"
-                                    : "text-[#9E5700]"
-                                  : isDark
-                                  ? "text-[#8E8780] group-hover:text-[#F59626]"
-                                  : "text-[#7A7571] group-hover:text-[#9E5700]"
-                              }`}
-                            />
-                            <span className="truncate text-[13px] font-medium">{chap.label}</span>
-                          </span>
-
-                          <span
-                            className={`text-xs font-semibold transition-opacity duration-150 ${
-                              active
-                                ? isDark
-                                  ? "text-[#F59626] opacity-100"
-                                  : "text-[#9E5700] opacity-100"
-                                : "opacity-0 group-hover:opacity-60"
-                            }`}
-                            aria-hidden="true"
-                          >
-                            →
-                          </span>
-                        </div>
-
-                        {/* Action small description as hover subtitle */}
-                        <p
-                          className={`text-[11.5px] leading-snug transition-all duration-150 overflow-hidden ${
-                            isHovered || active
-                              ? "mt-1 max-h-12 opacity-90 " + (isDark ? "text-[#CFC8C0]" : "text-[#6E6966]")
-                              : "mt-0 max-h-0 opacity-0"
-                          }`}
-                        >
-                          {chap.detail}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div
-                className={`mt-4 space-y-2.5 border-t pt-3 ${
-                  isDark ? "border-white/12" : "border-[#DFDBD3]"
-                }`}
-              >
-                <ul className="space-y-1.5">
-                  {layer.ocrFeatures.slice(0, 3).map((feature) => (
-                    <li
-                      key={feature}
-                      className={`flex items-start gap-1.5 text-[10.5px] leading-snug ${
-                        isDark ? "text-[#B5AEA7]" : "text-[#504C4A]"
-                      }`}
-                    >
-                      <Check className="mt-px h-3 w-3 shrink-0 text-[#1E8A5C]" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <button
-                  type="button"
-                  onClick={onTrySandbox}
-                  className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-xs font-semibold text-[#141213]"
-                >
-                  <span>Try {layer.name} Free</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </aside>
-          </div>
-        </div>
-        </div>
-        </div>
+        <ShopfrontMotionVideo
+          mode="merchant"
+          steps={currentSpec.steps}
+          titleLabel={currentSpec.titleLabel}
+          darkSurface={Boolean(currentSpec.isDark)}
+        />
       </div>
     </section>
   );

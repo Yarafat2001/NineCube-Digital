@@ -37,27 +37,46 @@ export function PublicPlansRoute({
 
   return (
     <>
-      <section id="plans" className="border-t border-[#CFC9BE] bg-[#F4F2ED] nc-section">
-        <div className="nc-container nc-gutter">
-          <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-            <div className="max-w-[54ch]">
-              <p className="nc-eyebrow text-[#9E5700]">{copy.plans.eyebrow}</p>
-              <h1 className="font-display nc-h2 mt-2 text-[#141213]">
+      {/* Dark Animated Corporate Plans Header */}
+      <section className="relative overflow-hidden bg-[#242520] text-white">
+        <img
+          src="/images/sa-corp-fulfillment.jpg"
+          alt="NineCube commerce fulfillment and business plans overview"
+          referrerPolicy="no-referrer"
+          className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+        />
+        <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
+          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="nc-fade-swap max-w-[720px]">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+                {copy.plans.eyebrow}
+              </p>
+              <h1 className="font-display my-4 text-[clamp(38px,4.8vw,60px)] font-semibold leading-[1.05] tracking-[-0.03em] text-white">
                 {copy.plans.title}
               </h1>
-              <p className="nc-body mt-2 text-[#504C4A]">
+              <p className="max-w-[620px] text-base leading-[1.7] text-[#d5d4cb]">
                 {copy.plans.subtitle}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               {/* Monthly / Yearly Toggle */}
-              <div className="nc-neu-inset inline-flex rounded-xl p-1" role="group" aria-label="Billing cycle">
+              <div
+                className="inline-flex rounded-xl border border-white/15 bg-[#181715]/85 p-1 backdrop-blur-md"
+                role="group"
+                aria-label="Billing cycle"
+              >
                 <button
                   type="button"
                   onClick={() => setBillingCycle("monthly")}
-                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-all ${
-                    billingCycle === "monthly" ? "nc-neu-card text-[#141213]" : "text-[#504C4A]"
+                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-colors ${
+                    billingCycle === "monthly"
+                      ? "bg-[#f5b33f] text-[#141213]"
+                      : "text-[#d5d4cb] hover:text-white"
                   }`}
                 >
                   {copy.plans.monthlyLabel}
@@ -65,8 +84,10 @@ export function PublicPlansRoute({
                 <button
                   type="button"
                   onClick={() => setBillingCycle("yearly")}
-                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-all ${
-                    billingCycle === "yearly" ? "nc-neu-card text-[#141213]" : "text-[#504C4A]"
+                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-colors ${
+                    billingCycle === "yearly"
+                      ? "bg-[#f5b33f] text-[#141213]"
+                      : "text-[#d5d4cb] hover:text-white"
                   }`}
                 >
                   {copy.plans.yearlyLabel}
@@ -74,14 +95,20 @@ export function PublicPlansRoute({
               </div>
 
               {/* BDT / USD Toggle */}
-              <div className="nc-neu-inset inline-flex rounded-xl p-1" role="group" aria-label="Plan currency">
+              <div
+                className="inline-flex rounded-xl border border-white/15 bg-[#181715]/85 p-1 backdrop-blur-md"
+                role="group"
+                aria-label="Plan currency"
+              >
                 {ACTIVE_CURRENCIES.map((code) => (
                   <button
                     key={code}
                     type="button"
                     onClick={() => setCurrency(code)}
-                    className={`font-mono-num nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3 font-semibold transition-all ${
-                      currency === code ? "nc-neu-card text-[#141213]" : "text-[#504C4A] hover:text-[#141213]"
+                    className={`font-mono-num nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3 font-semibold transition-colors ${
+                      currency === code
+                        ? "bg-[#f5b33f] text-[#141213]"
+                        : "text-[#d5d4cb] hover:text-white"
                     }`}
                   >
                     {code}
@@ -90,6 +117,11 @@ export function PublicPlansRoute({
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="plans" className="border-t border-[#dedbd2] bg-[#f4f1e9] nc-section">
+        <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
 
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {planTiers.map((tier) => {

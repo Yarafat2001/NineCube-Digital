@@ -35,127 +35,127 @@ export interface SolutionShowcaseProfile {
 const SHOWCASE_PROFILES: SolutionShowcaseProfile[] = [
   {
     id: "store",
-    name: "Online Store & Corporate Web",
-    shortTag: "Storefront, bKash & cards",
+    name: "Online Store & Website",
+    shortTag: "Webshop, bKash & card checkout",
     category: "sell",
     iconName: "ShoppingBag",
-    kicker: "Online Selling · Brand & Checkout",
+    kicker: "Online Selling",
     headline: "Sell cleanly online without messy chat orders.",
     plainSummary:
-      "Give buyers a reliable webshop with bKash, Nagad, cards, and cash on delivery connected straight to your inventory.",
+      "Give buyers an easy website with bKash, Nagad, cards, and cash on delivery connected to your stock.",
     problemSolved:
-      "Stops missed chat messages, manual order typing, and accidental overselling during busy sales campaigns.",
-    image: "/images/enabler-omnichannel-studio.jpg",
-    alt: "Online store team reviewing sales and product performance at desktop workstations",
+      "Stops missed messages, manual order entry, and selling items that are out of stock.",
+    image: "/images/sa-corp-commerce.jpg",
+    alt: "Business owners reviewing their online storefront catalog and live orders on a laptop",
     outcomes: [
-      "Mobile-ready shop & corporate site under your brand",
-      "Automatic stock lock the moment a customer checks out",
-      "bKash, Nagad, card & cash-on-delivery checkout ready"
+      "Mobile-friendly shop under your own brand",
+      "Stock updates automatically when buyers order",
+      "bKash, Nagad, card & cash on delivery ready"
     ],
     actionType: "sandbox"
   },
   {
     id: "inventory",
-    name: "Warehouse Stock & Courier Dispatch",
-    shortTag: "Live stock & 1-click Steadfast",
+    name: "Stock & Courier Delivery",
+    shortTag: "Live shelf count & courier booking",
     category: "stock",
     iconName: "Package",
-    kicker: "Fulfillment · Stock & Delivery",
-    headline: "Know exact shelf counts and book couriers in seconds.",
+    kicker: "Stock & Delivery",
+    headline: "Know exact shelf counts and send parcels faster.",
     plainSummary:
-      "Track incoming stock, print neat packing slips, send parcels to Steadfast or DHL, and log returned items cleanly.",
+      "Count incoming stock, print packing slips, book Steadfast or DHL, and track returned parcels.",
     problemSolved:
-      "Eliminates evening copy-pasting into courier portals and catches low-stock items before best-sellers run out.",
+      "Saves hours of copy-pasting addresses and warns you before best-sellers run out.",
     image: "/images/sa-corp-fulfillment.jpg",
     alt: "South Asian fulfillment specialist scanning packaged cartons inside a modern warehouse",
     outcomes: [
-      "Real-time stock updates on every order and restock",
-      "One-click courier booking with live parcel tracking",
-      "Low-stock alerts and returned parcel inspection logs"
+      "Live stock updates on every sale and restock",
+      "Fast courier booking with delivery tracking",
+      "Low-stock alerts and return parcel logs"
     ],
     actionType: "sandbox"
   },
   {
     id: "businesscore",
-    name: "Team & Department Alignment",
-    shortTag: "7 departments & role access",
+    name: "Teams & Staff Duties",
+    shortTag: "Department spaces & staff access",
     category: "team",
     iconName: "Briefcase",
-    kicker: "Operations · Teams & Accountability",
-    headline: "Keep sales, warehouse, and finance on the same page.",
+    kicker: "Teams & Duties",
+    headline: "Keep sales, warehouse, and accounts in sync.",
     plainSummary:
-      "Organize staff into clear department workspaces with monthly spend limits, assigned tasks, and protected permissions.",
+      "Give each team its own workspace with clear spending limits, daily tasks, and safe permissions.",
     problemSolved:
-      "Replaces scattered WhatsApp instructions and spreadsheets so every team lead knows their weekly priorities.",
+      "Replaces scattered chat messages so every staff member knows what to do next.",
     image: "/images/sa-corp-trade.jpg",
     alt: "South Asian apparel and trade executives reviewing samples and product timelines together",
     outcomes: [
       "Separate workspaces for sales, stock, support & finance",
-      "Staff permissions matched cleanly to each role",
-      "Clear monthly budgets and deliverable tracking"
+      "Permissions matched to each staff role",
+      "Clear monthly budgets and task tracking"
     ],
     actionType: "sandbox"
   },
   {
     id: "crm",
-    name: "Repeat Buyers & Help Desk",
-    shortTag: "Buyer history & support queue",
+    name: "Repeat Buyers & Support",
+    shortTag: "Customer history & help desk",
     category: "sell",
     iconName: "Users2",
-    kicker: "Customer Care · Retention",
-    headline: "Turn first-time shoppers into loyal repeat accounts.",
+    kicker: "Customer Care",
+    headline: "Turn first-time buyers into regular customers.",
     plainSummary:
-      "Keep every buyer's order history, wholesale preferences, and delivery support tickets linked together in one directory.",
+      "Keep every customer's past orders, wholesale rates, and delivery questions in one place.",
     problemSolved:
-      "Staff answer customer questions faster without asking buyers to repeat order numbers or search old threads.",
+      "Helps staff answer buyers quickly without digging through old messages.",
     image: "/images/story-boutique.jpg",
     alt: "Retail associate helping a customer choose a leather bag inside a boutique",
     outcomes: [
-      "Searchable directory of retail and wholesale buyers",
-      "Support tickets linked directly to invoices & parcels",
-      "Scheduled follow-up reminders for repeat reorders"
+      "Easy directory of retail and wholesale buyers",
+      "Customer questions linked to their orders",
+      "Follow-up reminders for repeat buyers"
     ],
     actionType: "sandbox"
   },
   {
     id: "reports",
-    name: "Owner Profit & Cash Oversight",
-    shortTag: "Net margin & bank matching",
+    name: "Owner Profit & Cash View",
+    shortTag: "Daily profit & payout matching",
     category: "team",
     iconName: "LineChart",
-    kicker: "Leadership · Financial Clarity",
-    headline: "See true net margin and courier payouts at a glance.",
+    kicker: "Owner Overview",
+    headline: "See your real daily profit and payouts at a glance.",
     plainSummary:
-      "An owner-only view summarizing daily revenue, expenses, and automatic checks between delivered parcels and bank deposits.",
+      "A clear owner screen showing daily sales, expenses, and bank or courier cash deposits.",
     problemSolved:
-      "Never wait until month-end to see whether the business made money or if courier cash settlements are missing.",
+      "Shows right away if the business made money and whether courier cash arrived.",
     image: "/images/sa-corp-executive.jpg",
     alt: "South Asian managing director and senior leadership reviewing company performance in executive boardroom",
     outcomes: [
-      "Clear daily profit view across local and export sales",
-      "Automatic order, courier COD & bank payout matching",
-      "Complete activity record across staff approvals"
+      "Clear daily profit in BDT and USD",
+      "Checks delivered orders against bank & courier cash",
+      "Full record of staff approvals and payouts"
     ],
     actionType: "sandbox"
   },
   {
     id: "strategy",
-    name: "Guided Onboarding & Custom Builds",
-    shortTag: "Setup, training & bespoke tools",
+    name: "Guided Setup & Custom Websites",
+    shortTag: "Hands-on setup, training & custom builds",
     category: "services",
     iconName: "Compass",
-    kicker: "Enablement · Hands-On Delivery",
-    headline: "Let our specialists set up, train, or build around your rules.",
+    kicker: "Enablement Services",
+    headline: "Let our team set up your website, stock, and staff.",
     plainSummary:
-      "From brand design and staff workshops to custom B2B dealer portals and ERP bridges, our team handles the heavy lifting.",
+      "From company websites and staff training to custom dealer portals, our team handles the work.",
     problemSolved:
-      "Helps busy companies launch smoothly without pulling founders away from daily trade and client relationships.",
+      "Gets your system running smoothly without pulling you away from customers.",
     image: "/images/corp-cmp-executive.jpg",
     alt: "Executive team planning a system rollout around a boardroom table at dusk",
     outcomes: [
-      "Practical 90-day rollout and role-based team training",
-      "Store setup, payment/courier wiring & catalog launch",
-      "Custom buyer portals and legacy software integrations"
+      "Step-by-step rollout and staff training",
+      "Website, payment & courier setup included",
+      "Custom buyer portals tailored to your trade"
     ],
     actionType: "enlist"
   }
@@ -235,8 +235,8 @@ export function ModernSolutionsShowcase({
         {/* Standard one-line editorial header (shared with the solutions route) */}
         <SectionHeader
           eyebrow="Enablement"
-          title="One system for everyday business bottlenecks."
-          lead="Choose an area to see how our tools and specialists keep sales, stock, teams, and cash flow connected."
+          title="One system for everyday business work."
+          lead="Pick an area to see how sales, stock, teams, and daily profit stay connected."
           actions={
             onNavigateSolutions ? (
               <button
@@ -308,8 +308,8 @@ export function ModernSolutionsShowcase({
                     }}
                     className={`nc-transition cursor-pointer rounded-2xl px-4 py-4 text-left ${
                       isSelected
-                        ? "my-1.5 bg-white shadow-sm"
-                        : "hover:bg-white/50"
+                        ? "nc-neu-card my-1.5"
+                        : "hover:bg-white/55"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -369,7 +369,7 @@ export function ModernSolutionsShowcase({
           {/* Right: Spacious Editorial Story Card — South Asian Corporate Imagery */}
           <div className="lg:col-span-7">
             {activeProfile && (
-              <div className="overflow-hidden rounded-3xl border border-[#DFDBD3] bg-white shadow-sm xl:flex xl:items-stretch">
+              <div className="nc-neu-card nc-neu-card-hover overflow-hidden rounded-3xl xl:flex xl:items-stretch">
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1D191A] xl:aspect-auto xl:h-auto xl:min-h-[23rem] xl:w-[44%] xl:shrink-0 xl:self-stretch">
                   {!failedImgs[activeProfile.image] ? (
                     <img
