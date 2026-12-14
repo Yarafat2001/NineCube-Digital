@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BarChart3,
@@ -31,6 +31,7 @@ import {
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
 import { PublicPlansRoute } from "../pages/PublicPlansRoute";
 import { CorporateNavbar, PublicPageId } from "./CorporateNavbar";
+import { CubeMark } from "./CubeMark";
 import { ClientPortfolioSection } from "./ClientPortfolioSection";
 import {
   CorporatePrototypeModal,
@@ -38,8 +39,8 @@ import {
   PrototypeSystem,
   PrototypeSystemId
 } from "./CorporatePrototypeModal";
-import { HowItWorksVisualiser } from "./HowItWorksVisualiser";
-import { OfflineOnlineBanner } from "./OfflineOnlineBanner";
+import { HowItWorksHeroVisual } from "./HowItWorksHeroVisual";
+import { AboutHeroVisual, InsightsHeroVisual } from "./PublicHeroVisuals";
 import { ProcessStages } from "./ProcessStages";
 import { PublicFooter } from "./PublicFooter";
 
@@ -54,172 +55,75 @@ const VALID_PAGES: PublicPageId[] = [
   "contact"
 ];
 
-const DESIGNED_FOR_INDUSTRIES = [
-  "Retail Showrooms",
-  "Textile & Garment Export",
-  "Wholesale Suppliers",
-  "Multibrand Distribution",
-  "Boutiques & Creators",
-  "Regional Warehouses"
-];
-
-/**
- * "Designed for" line with smooth typewriter effect and amber cursor bar.
- */
-function DesignedForLine() {
-  const [wordIdx, setWordIdx] = useState(0);
-  const [charCount, setCharCount] = useState(DESIGNED_FOR_INDUSTRIES[0].length);
-  const [deleting, setDeleting] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    const target = DESIGNED_FOR_INDUSTRIES[wordIdx];
-
-    if (!deleting && charCount === target.length) {
-      const hold = window.setTimeout(() => setDeleting(true), 1900);
-      return () => window.clearTimeout(hold);
-    }
-
-    if (deleting && charCount === 0) {
-      const next = window.setTimeout(() => {
-        setDeleting(false);
-        setWordIdx((prev) => (prev + 1) % DESIGNED_FOR_INDUSTRIES.length);
-      }, 220);
-      return () => window.clearTimeout(next);
-    }
-
-    const speed = deleting ? 36 : 58;
-    const timer = window.setTimeout(() => {
-      setCharCount((prev) => prev + (deleting ? -1 : 1));
-    }, speed);
-    return () => window.clearTimeout(timer);
-  }, [charCount, deleting, wordIdx, reducedMotion]);
-
-  const activeWord = reducedMotion
-    ? DESIGNED_FOR_INDUSTRIES[0]
-    : DESIGNED_FOR_INDUSTRIES[wordIdx].slice(0, charCount);
-
-  return (
-    <div className="mt-4 flex flex-wrap items-center gap-2.5 text-sm text-[#4B4644]">
-      <span className="font-medium">Designed for</span>
-      <span className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#e2b66c] bg-[#f4e4c8] px-3 py-1 font-semibold text-[#141213] shadow-[0_1px_0_rgba(245,158,11,0.35)]">
-        <span className="whitespace-nowrap">{activeWord}</span>
-        {!reducedMotion && (
-          <span
-            aria-hidden="true"
-            className="inline-block h-4 w-[2px] rounded-full bg-[#d98a18]"
-          />
-        )}
-      </span>
-      <span className="sr-only">{DESIGNED_FOR_INDUSTRIES.join(", ")}</span>
-    </div>
-  );
-}
-
-type HeroNodeIcon = "store" | "stock" | "globe" | "package" | "truck" | "briefcase" | "profit" | "check";
-
-const HERO_ORBIT_SCENES: {
-  id: string;
+type HeroWorkflowStep = {
   label: string;
-  kicker: string;
-  headline: string;
-  highlight: string;
-  stateNote: string;
-  outcome: string;
-  motionClass: string;
-  image: string;
-  alt: string;
-  prototypeId: PrototypeSystemId;
-  nodes: { label: string; icon: HeroNodeIcon }[];
-}[] = [
+  icon: typeof Store;
+};
+
+type HeroOrbitService = {
+  label: string;
+  description: string;
+  tasks: [string, string, string];
+  workflow: [HeroWorkflowStep, HeroWorkflowStep, HeroWorkflowStep];
+};
+
+const HERO_ORBIT_SERVICES: HeroOrbitService[] = [
   {
-    id: "enablement",
-    label: "ENABLEMENT",
-    kicker: "DIGITAL INFRASTRUCTURE",
-    headline: "Website & store",
-    highlight: "foundations.",
-    stateNote: "Storefronts, payments & courier setup ready",
-    outcome: "1 shared stock",
-    motionClass: "nc-kb-zoom-in",
-    image: "/images/sa-corp-commerce.jpg",
-    alt: "Bangladeshi digital business team reviewing an online storefront in Dhaka",
-    prototypeId: "dhakathread",
-    nodes: [
-      { label: "Showroom Counter", icon: "store" },
-      { label: "Shared Stock", icon: "stock" },
-      { label: "Online Store", icon: "globe" }
+    label: "Enablement",
+    description: "Storefronts, payments and local delivery connections.",
+    tasks: ["Storefront", "Checkout", "Delivery"],
+    workflow: [
+      { label: "Online store", icon: Store },
+      { label: "BDT checkout", icon: CreditCard },
+      { label: "Local delivery", icon: Truck }
     ]
   },
   {
-    id: "ecosystem",
-    label: "ECOSYSTEM",
-    kicker: "BANGLADESH COMMERCE",
-    headline: "Payments, courier &",
-    highlight: "wider reach.",
-    stateNote: "Connected across Steadfast, Pathao & local gateways",
-    outcome: "Regional & export",
-    motionClass: "nc-kb-pan-left",
-    image: "/images/sa-corp-trade.jpg",
-    alt: "Bangladeshi textile and retail leaders inspecting samples in a showroom",
-    prototypeId: "textile-export",
-    nodes: [
-      { label: "Factory & Mill", icon: "briefcase" },
-      { label: "Wholesale Hubs", icon: "stock" },
-      { label: "Export Buyers", icon: "globe" }
+    label: "Ecosystem",
+    description: "Connect local gateways, couriers and business partners.",
+    tasks: ["bKash", "Couriers", "Partners"],
+    workflow: [
+      { label: "Factory & Mill", icon: Briefcase },
+      { label: "Wholesale Hubs", icon: Layers },
+      { label: "Export Buyers", icon: Globe2 }
     ]
   },
   {
-    id: "management",
-    label: "MANAGEMENT",
-    kicker: "CONNECTED WORKSPACE",
-    headline: "Orders, stock &",
-    highlight: "daily clarity.",
-    stateNote: "Shared showroom and online inventory in one ledger",
-    outcome: "Tracked dispatch",
-    motionClass: "nc-kb-pan-right",
-    image: "/images/sa-corp-fulfillment.jpg",
-    alt: "Bangladeshi warehouse manager scanning parcels on metal shelves",
-    prototypeId: "wholesale",
-    nodes: [
-      { label: "Order Confirmed", icon: "check" },
-      { label: "Shelf Reserved", icon: "package" },
-      { label: "Courier Out", icon: "truck" }
+    label: "Management",
+    description: "See products, orders and inventory in one connected view.",
+    tasks: ["Products", "Orders", "Inventory"],
+    workflow: [
+      { label: "Order Confirmed", icon: CheckCircle2 },
+      { label: "Shelf Reserved", icon: PackageCheck },
+      { label: "Courier Out", icon: Truck }
     ]
   }
 ];
 
-function renderHeroNodeIcon(icon: HeroNodeIcon, active: boolean) {
-  const cls = `h-3.5 w-3.5 transition-colors duration-200 ${
-    active ? "text-[#141213]" : "text-[#F59626]"
-  }`;
-  switch (icon) {
-    case "store":
-      return <Store className={cls} strokeWidth={1.75} />;
-    case "stock":
-      return <Layers className={cls} strokeWidth={1.75} />;
-    case "globe":
-      return <Globe2 className={cls} strokeWidth={1.75} />;
-    case "package":
-      return <PackageCheck className={cls} strokeWidth={1.75} />;
-    case "truck":
-      return <Truck className={cls} strokeWidth={1.75} />;
-    case "briefcase":
-      return <Briefcase className={cls} strokeWidth={1.75} />;
-    case "profit":
-      return <TrendingUp className={cls} strokeWidth={1.75} />;
-    default:
-      return <CheckCircle2 className={cls} strokeWidth={1.75} />;
+const HERO_SERVICE_DWELL_MS = 6200;
+
+const ENABLEMENT_CAPABILITIES = [
+  {
+    num: "01 / DIGITAL INFRASTRUCTURE",
+    title: "Business websites & e-commerce",
+    desc: "Business websites, online stores and digital experiences designed around your customers, products and operating needs."
+  },
+  {
+    num: "02 / COMMERCE IMPLEMENTATION",
+    title: "Commerce setup & integration",
+    desc: "Store configuration, catalogue structure, payment and courier connections, and essential commerce workflows."
+  },
+  {
+    num: "03 / BUSINESS TECHNOLOGY",
+    title: "Platforms, CRM & automation",
+    desc: "Custom web platforms, customer management systems, workflow automation and AI-assisted customer support."
+  },
+  {
+    num: "04 / GROWTH & OPTIMIZATION",
+    title: "Performance & improvement",
+    desc: "SEO foundations, analytics, conversion improvements and practical recommendations for ongoing development."
   }
-}
+];
 
 const ENABLEMENT_SERVICES = [
   {
@@ -270,6 +174,16 @@ const ENABLEMENT_SERVICES = [
     prototypeId: "wholesale" as const,
     icon: TrendingUp
   }
+];
+
+const ENABLEMENT_PROCESS_PATH =
+  "M77 310C150 310 160 160 243 160s96 150 179 150 98-105 154-105";
+
+const ENABLEMENT_PROCESS_STEPS = [
+  { label: "Order placed", icon: ShoppingBag, left: "12%", top: "64.6%" },
+  { label: "Payment received", icon: CreditCard, left: "38%", top: "33.3%" },
+  { label: "Stock reserved", icon: PackageCheck, left: "66%", top: "64.6%" },
+  { label: "Courier booked", icon: Truck, left: "90%", top: "42.7%" }
 ];
 
 const PLATFORM_SIDEBAR_VIEWS: Record<
@@ -445,10 +359,12 @@ export function PublicLanding({
   const { setCatalogTab } = useServiceConfiguration();
 
   const [publicPage, setPublicPage] = useState<PublicPageId>("home");
-  const [heroNodeIdx, setHeroNodeIdx] = useState(0);
+  const [heroServiceIdx, setHeroServiceIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroHovered, setHeroHovered] = useState(false);
-  const [heroFlowStep, setHeroFlowStep] = useState(0);
+  const [heroInView, setHeroInView] = useState(true);
+  const [heroReducedMotion, setHeroReducedMotion] = useState(false);
+  const heroCardRef = useRef<HTMLDivElement>(null);
   const [enablementActiveIdx, setEnablementActiveIdx] = useState(0);
   const [activePrototype, setActivePrototype] = useState<PrototypeSystem | null>(null);
   const [hoveredModuleTitle, setHoveredModuleTitle] = useState<string | null>(null);
@@ -495,26 +411,52 @@ export function PublicLanding({
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
-  const isHeroMotionPaused = heroPaused || heroHovered;
-
-  // Gentle automated rotation of Bangladesh visual perspective in Hero
   useEffect(() => {
-    if (publicPage !== "home" || isHeroMotionPaused) return;
-    const t = window.setInterval(() => {
-      setHeroNodeIdx((prev) => (prev + 1) % HERO_ORBIT_SCENES.length);
-    }, 5600);
-    return () => window.clearInterval(t);
-  }, [publicPage, isHeroMotionPaused]);
+    const node = heroCardRef.current;
+    if (!node) return;
 
-  // Step through the 3-node operational flow inside the Hero visualiser
+    const updateVisibility = () => {
+      const bounds = node.getBoundingClientRect();
+      const inViewport = bounds.bottom > 0 && bounds.top < window.innerHeight;
+      setHeroInView(!document.hidden && inViewport);
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setHeroInView(!document.hidden && entry.isIntersecting);
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", updateVisibility);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updateVisibility);
+    };
+  }, [publicPage]);
+
   useEffect(() => {
-    setHeroFlowStep(0);
-    if (publicPage !== "home" || isHeroMotionPaused) return;
-    const t = window.setInterval(() => {
-      setHeroFlowStep((prev) => (prev + 1) % 3);
-    }, 1850);
-    return () => window.clearInterval(t);
-  }, [publicPage, heroNodeIdx, isHeroMotionPaused]);
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setHeroReducedMotion(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (
+      publicPage !== "home" ||
+      heroPaused ||
+      heroHovered ||
+      !heroInView ||
+      heroReducedMotion
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setHeroServiceIdx((previous) => (previous + 1) % HERO_ORBIT_SERVICES.length);
+    }, HERO_SERVICE_DWELL_MS);
+    return () => window.clearInterval(timer);
+  }, [publicPage, heroPaused, heroHovered, heroInView, heroReducedMotion]);
 
   function go(page: PublicPageId) {
     setPublicPage(page);
@@ -593,7 +535,7 @@ export function PublicLanding({
     }
   }
 
-  const activeHeroScene = HERO_ORBIT_SCENES[heroNodeIdx];
+  const activeHeroService = HERO_ORBIT_SERVICES[heroServiceIdx];
   const homeUi = PLATFORM_SIDEBAR_VIEWS[homeWorkspaceTab] || PLATFORM_SIDEBAR_VIEWS.Dashboard;
   const platUi =
     PLATFORM_SIDEBAR_VIEWS[platformWorkspaceTab] || PLATFORM_SIDEBAR_VIEWS.Overview;
@@ -613,247 +555,205 @@ export function PublicLanding({
         {/* ================= HOME PAGE ================= */}
         {publicPage === "home" && (
           <div>
-            {/* 1. Hero Section with Integrated Video-Style Ecosystem Visualiser */}
-            <section className="mx-auto grid min-h-[calc(100svh-76px)] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-12 lg:py-12 xl:px-16">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
-                  Built for growing regional &amp; cross-border businesses
-                </div>
-
-                <h1 className="font-display my-5 text-[clamp(44px,5.2vw,72px)] font-semibold leading-[1.03] tracking-[-0.03em] text-[#141213]">
+            <section className="mx-auto grid min-h-[calc(100svh-76px)] w-full max-w-[1840px] grid-cols-1 items-center gap-9 px-4 py-10 sm:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-12 lg:px-12 lg:py-12 xl:px-16">
+              <div className="max-w-[590px]">
+                <h1 className="font-display nc-prototype-home-title text-[#141213] [text-wrap:balance]">
                   Build. Manage.
                   <br />
-                  <em className="not-italic text-[#a66b09]">Grow.</em> With clarity.
+                  <span className="text-[#a66b09]">Grow.</span> With clarity.
                 </h1>
 
-                <p className="max-w-[560px] text-[17px] leading-[1.65] text-[#4B4644]">
+                <p className="max-w-[520px] text-[17px] leading-[1.75] text-[#4B4644]">
                   We connect digital infrastructure, commerce management and business operations to help businesses move forward with confidence.
                 </p>
-
-                <DesignedForLine />
-
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => go("enablement")}
-                    className="nc-neu-accent nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
-                  >
-                    <span>Explore enablement</span>
-                    <span aria-hidden="true">↗</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => go("platform")}
-                    className="nc-neu-btn nc-transition nc-btn-press inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
-                  >
-                    Explore the platform
-                  </button>
-                </div>
-
-                <div className="mt-8 flex items-center gap-2.5 text-xs font-medium text-[#66605C]">
-                  <span className="h-2 w-2 rounded-full bg-[#f59e0b]" aria-hidden="true" />
-                  <span>Turning Complexity into Clarity</span>
-                </div>
               </div>
 
-              {/* Hero visual card — ecosystem showcase with an illustrative workflow */}
-              <div
-                onMouseEnter={() => setHeroHovered(true)}
-                onMouseLeave={() => setHeroHovered(false)}
-                className="relative flex min-h-[480px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#242520] p-6 text-white shadow-[0_24px_60px_-24px_rgba(20,17,18,0.45)] sm:p-8 lg:min-h-[calc(100svh-140px)] lg:max-h-[680px]"
-              >
-                {/* Authentic Bangladesh business backdrop with Ken Burns video motion */}
-                <img
-                  key={activeHeroScene.image}
-                  src={activeHeroScene.image}
-                  alt={activeHeroScene.alt}
-                  referrerPolicy="no-referrer"
-                  className={`${activeHeroScene.motionClass} nc-stage-fade pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45 ${
-                    isHeroMotionPaused ? "nc-motion-paused" : ""
+              <div className="mx-auto w-full max-w-[900px]">
+                <div
+                  ref={heroCardRef}
+                  className={`nc-home-hero-card relative flex min-h-[500px] flex-col overflow-hidden rounded-[3px] border border-[#3b3934] bg-[#242520] p-6 text-white shadow-[0_24px_60px_-24px_rgba(20,17,18,0.45)] sm:min-h-[520px] sm:p-8 ${
+                    heroPaused || heroHovered || !heroInView ? "is-paused" : ""
                   }`}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#161714]/95 via-[#22231F]/80 to-[#1A1B18]/70"
-                />
-
-                {/* Orbital geometry positioned cleanly on the right */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-12 -right-12 h-[340px] w-[340px] rounded-full border border-[#66665b]/55 sm:bottom-14 sm:-right-8 sm:h-[400px] sm:w-[400px]"
+                  onMouseEnter={() => setHeroHovered(true)}
+                  onMouseLeave={() => setHeroHovered(false)}
+                  onFocusCapture={() => setHeroHovered(true)}
+                  onBlurCapture={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                      setHeroHovered(false);
+                    }
+                  }}
                 >
-                  <div className="nc-proto-orbit absolute inset-0 rounded-full border border-[#66665b]/45" />
-                  <div className="nc-proto-orbit-rev absolute inset-10 rounded-full border border-dashed border-[#66665b]/50" />
-                  <div className="absolute inset-20 rounded-full border border-[#f59e0b]/30" />
-                </div>
+                  <img
+                    src="/images/ninecube-system-abstract.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1b1c19]/95 via-[#22231f]/78 to-[#22231f]/38"
+                  />
 
-                {/* Top meta, playback and example preview controls */}
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium tracking-[0.08em] text-[#c7c5bb]">
-                  <span>NINECUBE / BUSINESS ECOSYSTEM</span>
-                  <div className="flex items-center gap-2">
-                    <span
-                      key={activeHeroScene.id}
-                      className="nc-fade-swap inline-flex items-center gap-1.5 font-mono-num text-[#f6b23d]"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" aria-hidden="true" />
-                      {activeHeroScene.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setHeroPaused((p) => !p)}
-                      aria-label={heroPaused ? "Play showcase motion" : "Pause showcase motion"}
-                      className="nc-transition inline-flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-[#141213]/70 text-white hover:border-white/40 hover:bg-[#141213]"
-                    >
-                      {heroPaused ? (
-                        <Play className="h-3 w-3" strokeWidth={1.75} />
-                      ) : (
-                        <Pause className="h-3 w-3" strokeWidth={1.75} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openPrototype(activeHeroScene.prototypeId)}
-                      aria-haspopup="dialog"
-                      aria-label={`Preview ${activeHeroScene.label.toLowerCase()} example`}
-                      className="nc-transition inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/20 bg-[#141213]/70 px-2.5 text-[11px] font-medium tracking-normal text-white hover:border-[#F59626]/70 hover:bg-[#141213]"
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F59626]" aria-hidden="true" />
-                      <span>Preview example</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Middle: Left headline & current state + Right orbital nodes */}
-                <div className="relative z-10 my-auto grid grid-cols-1 items-center gap-6 py-6 sm:grid-cols-[1fr_auto]">
-                  <div className="max-w-[330px]">
-                    <div
-                      key={`${activeHeroScene.id}-kicker`}
-                      className="nc-fade-swap text-[11px] font-semibold tracking-[0.1em] text-[#f6b23d]"
-                    >
-                      {activeHeroScene.kicker}
+                  <div className="relative z-10 flex items-center justify-between gap-3 text-[10px] font-semibold tracking-[0.12em] text-[#c7c5bb]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono-num text-[#f6b23d]">
+                        {String(heroServiceIdx + 1).padStart(2, "0")} / 03
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHeroPaused((paused) => !paused);
+                          if (heroPaused) setHeroHovered(false);
+                        }}
+                        aria-label={heroPaused ? "Resume service rotation" : "Pause service rotation"}
+                        aria-pressed={heroPaused}
+                        className="nc-transition inline-flex h-8 w-8 items-center justify-center rounded-[3px] border border-white/25 bg-[#141213]/65 text-white hover:border-white/55 hover:bg-[#141213]"
+                      >
+                        {heroPaused ? (
+                          <Play aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        ) : (
+                          <Pause aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        )}
+                      </button>
                     </div>
-                    <p className="font-display mt-2.5 text-[30px] font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-[36px]">
-                      One connected
-                      <br />
-                      way to <span className="text-[#f6b23d]">move business</span>
-                      <br />
-                      forward.
-                    </p>
-                    <div
-                      key={activeHeroScene.id}
-                      className="nc-fade-swap mt-3 text-[13px] font-medium text-white/95"
-                    >
-                      {activeHeroScene.headline}{" "}
-                      <span className="text-[#f6b23d]">{activeHeroScene.highlight}</span>
-                    </div>
-                    <p
-                      key={`${activeHeroScene.id}-state`}
-                      className="nc-fade-swap mt-1.5 text-xs leading-relaxed text-[#c7c5bb]"
-                    >
-                      {activeHeroScene.stateNote}
-                    </p>
                   </div>
 
-                  {/* Interactive ecosystem nodes — aligned cleanly in right orbit column */}
-                  <div className="flex flex-wrap gap-2 sm:flex-col sm:items-end sm:gap-3">
-                    {HERO_ORBIT_SCENES.map((scene, idx) => {
-                      const active = heroNodeIdx === idx;
-                      const offset =
-                        scene.id === "ecosystem"
-                          ? "sm:mr-10"
-                          : scene.id === "enablement"
-                            ? "sm:mr-0"
-                            : "sm:mr-14";
-                      return (
-                        <button
-                          key={scene.id}
-                          type="button"
-                          onClick={() => setHeroNodeIdx(idx)}
-                          aria-pressed={active}
-                          className={`nc-btn-press inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[11px] font-semibold tracking-[0.04em] shadow-[0_6px_18px_rgba(0,0,0,0.24)] transition-colors duration-200 ${offset} ${
-                            active
-                              ? "bg-[#f5b33f] text-[#141213]"
-                              : "bg-[#f4f1e9] text-[#141213] hover:bg-white"
+                  <div className="relative z-10 grid flex-1 items-center gap-8 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(300px,1.1fr)]">
+                    <div
+                      className="max-w-[330px]"
+                      aria-live={
+                        heroPaused || heroHovered || heroReducedMotion || !heroInView
+                          ? "polite"
+                          : "off"
+                      }
+                      aria-atomic="true"
+                    >
+                      <div
+                        role="group"
+                        aria-label="Choose a service area"
+                        className="mb-5 grid grid-cols-3 gap-1.5"
+                      >
+                        {HERO_ORBIT_SERVICES.map((service, index) => (
+                          <button
+                            key={service.label}
+                            type="button"
+                            onClick={() => setHeroServiceIdx(index)}
+                            aria-label={`Show ${service.label} services`}
+                            aria-pressed={heroServiceIdx === index}
+                            className={`nc-home-service-tab nc-transition min-h-11 rounded-[3px] px-1.5 text-[11px] font-semibold sm:px-2 ${
+                              heroServiceIdx === index
+                                ? "is-active nc-neu-accent-dark text-[#141213]"
+                                : ""
+                            }`}
+                          >
+                            {service.label}
+                          </button>
+                        ))}
+                      </div>
+                      <h2 className="font-display mt-0 text-[clamp(29px,3vw,36px)] font-[650] leading-[1.05] tracking-[-0.04em] text-white">
+                        {activeHeroService.label}
+                      </h2>
+                      <p className="mt-3 max-w-[300px] text-[13px] leading-[1.6] text-[#d0cec5]">
+                        {activeHeroService.description}
+                      </p>
+                    </div>
+
+                    <div
+                      className="nc-home-orbit relative mx-auto aspect-square w-full max-w-[340px]"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        className="absolute inset-0 h-full w-full"
+                        viewBox="0 0 360 360"
+                        fill="none"
+                      >
+                        <path d="M180 64 180 296M80 238 280 122" stroke="#8d8a7e" strokeOpacity=".16" />
+                      </svg>
+
+                      {HERO_ORBIT_SERVICES.map((service, layerIndex) => (
+                        <div
+                          key={service.label}
+                          className={`nc-home-orbit-layer nc-home-orbit-layer-${layerIndex} ${
+                            heroServiceIdx === layerIndex ? "is-active" : ""
                           }`}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              active ? "bg-[#141213]" : "bg-[#b97d17]"
-                            }`}
-                          />
-                          {scene.label}
-                        </button>
+                          {[0, 1, 2].map((cubeIndex) => (
+                            <span
+                              key={cubeIndex}
+                              className={`nc-home-orbit-cube-position nc-home-orbit-cube-position-${cubeIndex}`}
+                            >
+                              <svg className="nc-home-orbit-cube" viewBox="0 0 50 50" fill="none">
+                                <path
+                                  d="M25 3 45 14 25 25 5 14 25 3Z"
+                                  fill="var(--cube-top)"
+                                  stroke="var(--cube-edge)"
+                                  strokeWidth="1.5"
+                                />
+                                <path
+                                  d="M5 14 25 25V48L5 37V14Z"
+                                  fill="var(--cube-left)"
+                                  stroke="var(--cube-edge)"
+                                  strokeWidth="1.5"
+                                />
+                                <path
+                                  d="M45 14 25 25V48L45 37V14Z"
+                                  fill="var(--cube-right)"
+                                  stroke="var(--cube-edge)"
+                                  strokeWidth="1.5"
+                                />
+                              </svg>
+                              <span
+                                className={`nc-home-orbit-cube-label nc-home-orbit-cube-label-${cubeIndex}`}
+                              >
+                                <span className="nc-home-orbit-cube-label-text">
+                                  {service.tasks[cubeIndex]}
+                                </span>
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ))}
+                      <div className="nc-home-orbit-center-mark">
+                        <CubeMark size={26} darkPanel />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label={`${activeHeroService.label} example flow`}
+                    key={activeHeroService.label}
+                    className="nc-home-workflow relative z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 rounded-[10px] border border-white/15 bg-[#141213]/55 px-2 py-2 sm:gap-3 sm:px-3"
+                  >
+                    {activeHeroService.workflow.map((step, index) => {
+                      const StepIcon = step.icon;
+
+                      return (
+                        <React.Fragment key={step.label}>
+                          <div
+                            className="nc-home-workflow-step flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-[8px] border border-white/10 bg-white/[0.03] px-1.5 py-1.5 text-center sm:flex-row sm:gap-2 sm:px-2"
+                            style={{ animationDelay: `${index * -1600}ms` }}
+                          >
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-white/10 bg-white/5 text-[#f6b23d]">
+                              <StepIcon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.8} />
+                            </span>
+                            <span className="nc-home-workflow-label text-[9px] font-semibold leading-tight text-[#e2e0d8] sm:text-[10px]">
+                              {step.label}
+                            </span>
+                          </div>
+                          {index < activeHeroService.workflow.length - 1 && (
+                            <span
+                              aria-hidden="true"
+                              className="nc-home-workflow-connector h-px w-3 bg-white/25 sm:w-6"
+                              style={{ animationDelay: `${index * 100 + 80}ms` }}
+                            />
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </div>
                 </div>
-
-                {/* Bottom: Example 3-node workflow bar + footer meta */}
-                <div className="relative z-10 space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[#c7c5bb]">Example operating flow</span>
-                    <span className="font-mono-num rounded-md border border-white/15 bg-[#141213]/80 px-2 py-0.5 text-[11px] font-medium text-[#f6b23d]">
-                      {activeHeroScene.outcome}
-                    </span>
-                  </div>
-
-                  <div className="rounded-xl border border-white/12 bg-[#141112]/82 px-3 py-2 backdrop-blur-md">
-                    <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-                      {activeHeroScene.nodes.map((node, idx) => {
-                        const isActive = idx === heroFlowStep;
-                        return (
-                          <React.Fragment key={node.label}>
-                            <div
-                              className={`flex min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1.5 transition-colors duration-200 sm:px-2.5 ${
-                                isActive
-                                  ? "border-[#F59626]/65 bg-white/[0.09]"
-                                  : "border-white/10 bg-white/[0.03]"
-                              }`}
-                            >
-                              <span
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors duration-200 ${
-                                  isActive ? "bg-[#F59626]" : "bg-white/10"
-                                }`}
-                              >
-                                {renderHeroNodeIcon(node.icon, isActive)}
-                              </span>
-                              <span className="truncate text-[11px] font-medium text-[#F3EFEA] sm:text-xs">
-                                {node.label}
-                              </span>
-                            </div>
-
-                            {idx < activeHeroScene.nodes.length - 1 && (
-                              <div
-                                aria-hidden="true"
-                                className="relative h-[2px] min-w-[10px] flex-1 overflow-hidden rounded-full bg-white/15"
-                              >
-                                <div
-                                  className={`nc-corp-sync-beam absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-transparent via-[#F59626] to-transparent ${
-                                    isHeroMotionPaused ? "nc-motion-paused" : ""
-                                  }`}
-                                />
-                              </div>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2.5 text-[11px] tracking-[0.06em] text-[#b9b8ae]">
-                    <span>TECHNOLOGY · COMMERCE · OPERATIONS</span>
-                    <span className="font-semibold text-[#f6b23d]">BANGLADESH</span>
-                  </div>
-                </div>
-
-                {/* Bottom scene dwell progress bar */}
-                <span
-                  key={`hero-prog-${heroNodeIdx}`}
-                  aria-hidden="true"
-                  className={`nc-reel-progress ${isHeroMotionPaused ? "nc-reel-progress-paused" : ""}`}
-                  style={{ animationDuration: "5600ms" }}
-                />
               </div>
             </section>
 
@@ -948,9 +848,6 @@ export function PublicLanding({
                 </div>
               </div>
             </section>
-
-            {/* Offline to online hero companion banner & verified cross-border client ticker */}
-            <OfflineOnlineBanner onEnlist={jumpToEnlist} onTrySandbox={onTrySandbox} />
 
             {/* 3. Dark Section — The Business Reality */}
             <section className="bg-[#242520] py-16 text-white lg:py-24">
@@ -1241,104 +1138,157 @@ export function PublicLanding({
         {/* ================= ENABLEMENT PAGE ================= */}
         {publicPage === "enablement" && (
           <div>
-            {/* Enablement Heading with Relevant Bangladesh Enterprise Background & Corporate Motion/Gesture */}
-            <section className="relative overflow-hidden bg-[#242520] text-white">
+            <section className="relative min-h-[min(680px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/bd-insights-playbook.jpg"
-                alt="Bangladeshi business team reviewing a digital commerce plan"
-                referrerPolicy="no-referrer"
-                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
+                src="/images/enablement-foundations-field.svg"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#22231f]/95 via-[#22231f]/86 to-[#22231f]/70"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#18211f]/95 via-[#1d2825]/82 to-[#1d2825]/48"
               />
-
-              <div className="relative z-10 mx-auto grid w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16 grid-cols-1 items-center gap-10 py-[68px] lg:grid-cols-[1.15fr_0.85fr] lg:py-[86px]">
-                <div className="max-w-[740px]">
-                  <div className="text-[11px] font-[750] uppercase tracking-[0.17em] text-[#f59e0b]">
+              <div className="relative z-10 mx-auto grid min-h-[min(680px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-8 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:px-12 xl:px-16">
+                <div className="nc-fade-swap max-w-[820px]">
+                  <div className="text-xs font-semibold tracking-[0.04em] text-[#f6b23d]">
                     Enablement
                   </div>
-                  <h1 className="font-display my-[18px] text-[clamp(43px,6vw,68px)] font-[630] leading-[1] tracking-[-0.07em] text-white">
+                  <h1 className="font-display nc-prototype-inner-title text-white">
                     Build the digital foundations your business needs.
                   </h1>
-                  <p className="max-w-[650px] text-base leading-[1.8] text-[#d5d4cb]">
+                  <p className="max-w-[640px] text-base leading-[1.7] text-[#d5d4cb]">
                     From your first business website to connected commerce operations, NineCube helps plan, implement and improve the technology that supports your business.
                   </p>
-                  <div className="mt-[30px] flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => go("contact")}
-                      className="nc-neu-accent nc-transition nc-btn-press inline-flex items-center gap-3 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
-                    >
-                      <span>Discuss a project</span>
-                      <span>↗</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => go("contact")}
+                    className="nc-neu-accent-dark nc-transition nc-btn-press mt-7 inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 text-[13px] font-semibold text-[#141213]"
+                  >
+                    <span>Discuss a project</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </div>
 
-                <div className="rounded-2xl border border-white/15 bg-[#22231f]/80 p-5 backdrop-blur-md shadow-xl">
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-white/15 pb-3">
-                    <h2 className="font-display text-[15px] font-semibold text-white">
-                      Explore our services
-                    </h2>
-                    <p className="text-[11px] leading-relaxed text-[#b8b8ad]">
-                      <span className="hidden sm:inline">Hover to preview. Click to view an example.</span>
-                      <span className="sm:hidden">Tap to view an example.</span>
-                    </p>
-                  </div>
-                  <div className="mt-3 grid gap-2">
-                    {ENABLEMENT_SERVICES.map((srv, idx) => {
-                      const active = idx === enablementActiveIdx;
-                      return (
-                        <div
-                          key={srv.num}
-                          className="group relative"
-                          onMouseEnter={() => setEnablementActiveIdx(idx)}
-                          onFocus={() => setEnablementActiveIdx(idx)}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => openPrototype(srv.prototypeId)}
-                            aria-haspopup="dialog"
-                            className={`nc-transition flex min-h-[58px] w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6b23d] ${
-                              active
-                                ? "translate-x-1 border-[#f59e0b] bg-[#f59e0b]/20 text-white shadow-sm"
-                                : "border-white/10 bg-white/[0.03] text-[#c7c5bb] hover:border-white/25 hover:bg-white/[0.06]"
-                            }`}
-                          >
-                            <div className="min-w-0 pr-3">
-                              <div className="text-[10px] tracking-[0.12em] text-[#f6b23d]">
-                                {srv.tag}
-                              </div>
-                              <div className="truncate text-[13px] font-semibold">{srv.title}</div>
-                            </div>
-                            <ArrowRight className="h-3.5 w-3.5 text-[#f6b23d]" aria-hidden="true" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div
-                    id="enablement-preview"
-                    aria-live="polite"
-                    aria-atomic="true"
-                    className="mt-3 flex min-h-[82px] items-center gap-3 rounded-xl border border-white/10 bg-[#171815]/80 p-3"
+                <div
+                  role="img"
+                  aria-label="Commerce flow: order placed, payment received, stock reserved, courier booked."
+                  style={{
+                    position: "relative",
+                    width: "100%",
+                    maxWidth: 740,
+                    aspectRatio: "4 / 3",
+                    marginInline: "auto"
+                  }}
+                >
+                  <svg
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      overflow: "visible"
+                    }}
+                    viewBox="0 0 640 480"
+                    fill="none"
+                    aria-hidden="true"
                   >
-                    <img
-                      src={ENABLEMENT_SERVICES[enablementActiveIdx].previewImage}
-                      alt=""
-                      className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                    <path
+                      d={ENABLEMENT_PROCESS_PATH}
+                      stroke="#D8E0D9"
+                      strokeOpacity="0.3"
+                      strokeWidth="1.5"
                     />
-                    <div className="min-w-0">
-                      <h3 className="font-display text-[13px] font-semibold leading-snug text-white">
-                        {ENABLEMENT_SERVICES[enablementActiveIdx].title}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#d5d4cb]">
-                        {ENABLEMENT_SERVICES[enablementActiveIdx].previewText}
-                      </p>
+                    <path
+                      d={ENABLEMENT_PROCESS_PATH}
+                      stroke="#F59626"
+                      strokeOpacity="0.72"
+                      strokeWidth="2"
+                      strokeDasharray="5 12"
+                      strokeLinecap="round"
+                    >
+                      {!heroReducedMotion && (
+                        <animate
+                          attributeName="stroke-dashoffset"
+                          from="0"
+                          to="-68"
+                          dur="2.8s"
+                          repeatCount="indefinite"
+                        />
+                      )}
+                    </path>
+                    <circle
+                      r="5"
+                      fill="#F59626"
+                      stroke="#F3EFEA"
+                      strokeWidth="2"
+                    >
+                      {!heroReducedMotion && (
+                        <animateMotion
+                          dur="7.2s"
+                          repeatCount="indefinite"
+                          path={ENABLEMENT_PROCESS_PATH}
+                        />
+                      )}
+                    </circle>
+                  </svg>
+
+                  {ENABLEMENT_PROCESS_STEPS.map(({ label, icon: Icon, left, top }) => (
+                    <div
+                      key={label}
+                      style={{
+                        position: "absolute",
+                        zIndex: 1,
+                        left,
+                        top,
+                        width: "clamp(44px, 5vw, 56px)",
+                        transform: "translate(-50%, -50%)"
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: "relative",
+                          display: "grid",
+                          width: "100%",
+                          aspectRatio: "1",
+                          placeItems: "center",
+                          border: "1px solid rgba(223, 231, 222, 0.32)",
+                          borderRadius: "50%",
+                          background: "#1D2824",
+                          color: "#F6B23D",
+                          boxShadow: "0 10px 24px rgba(0, 0, 0, 0.24)"
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            position: "absolute",
+                            inset: "-7px",
+                            border: "1px solid rgba(246, 178, 61, 0.3)",
+                            borderRadius: "50%"
+                          }}
+                        />
+                        <Icon size={24} strokeWidth={1.7} />
+                      </span>
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "calc(100% + 10px)",
+                          left: "50%",
+                          width: "clamp(72px, 11vw, 112px)",
+                          transform: "translateX(-50%)",
+                          color: "#E1E7E0",
+                          fontFamily: "var(--font-sans)",
+                          fontSize: "clamp(9px, 1vw, 12px)",
+                          fontWeight: 500,
+                          lineHeight: 1.35,
+                          textAlign: "center"
+                        }}
+                      >
+                        {label}
+                      </span>
                     </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </section>
@@ -1363,12 +1313,13 @@ export function PublicLanding({
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                  {ENABLEMENT_SERVICES.map((srv, idx) => {
+                  {ENABLEMENT_CAPABILITIES.map((capability, idx) => {
+                    const srv = ENABLEMENT_SERVICES[idx];
                     const SrvIcon = srv.icon;
                     const active = idx === enablementActiveIdx;
                     return (
                       <article
-                        key={srv.num}
+                        key={capability.num}
                         onMouseEnter={() => setEnablementActiveIdx(idx)}
                         onFocus={() => setEnablementActiveIdx(idx)}
                         className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] flex-col justify-between rounded-2xl p-7 lg:p-8 ${
@@ -1377,7 +1328,7 @@ export function PublicLanding({
                       >
                         <div>
                           <div className="flex items-center justify-between gap-3">
-                            <small className="nc-eyebrow text-[#9E5700]">{srv.num}</small>
+                            <small className="nc-eyebrow text-[#9E5700]">{capability.num}</small>
                             <span
                               className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-200 ${
                                 active ? "bg-[#f59e0b] text-[#141213]" : "bg-[#f0ece3] text-[#9A5200]"
@@ -1387,10 +1338,10 @@ export function PublicLanding({
                             </span>
                           </div>
                           <h3 className="mt-4 mb-2 text-[22px] font-semibold tracking-[-0.02em] text-[#141213]">
-                            {srv.title}
+                            {capability.title}
                           </h3>
                           <p className="nc-text-sm max-w-[52ch] leading-relaxed text-[#504C4A]">
-                            {srv.desc}
+                            {capability.desc}
                           </p>
                           {active && (
                             <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#e7e2d7] bg-[#f8f6f2] px-3 py-2.5">
@@ -1427,7 +1378,7 @@ export function PublicLanding({
                             </button>
                             <button
                               type="button"
-                              onClick={() => jumpToEnlist(undefined, `Interested in: ${srv.title}`)}
+                              onClick={() => jumpToEnlist(undefined, `Interested in: ${capability.title}`)}
                               onFocus={() => setEnablementActiveIdx(idx)}
                               className="nc-transition text-xs font-semibold text-[#141213] hover:text-[#9E5700]"
                             >
@@ -1467,26 +1418,27 @@ export function PublicLanding({
         {/* ================= PLATFORM PAGE ================= */}
         {publicPage === "platform" && (
           <div>
-            <section className="relative overflow-hidden bg-[#242520] text-white">
+            <section className="relative min-h-[min(680px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/sa-corp-trade.jpg"
-                alt="Bangladeshi textile professionals reviewing fabric samples"
+                src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/IDDRB_director_inside_his_office_in_Dhaka%2C_Bangladesh._%2810704168946%29.jpg/1280px-IDDRB_director_inside_his_office_in_Dhaka%2C_Bangladesh._%2810704168946%29.jpg"
+                alt=""
+                aria-hidden="true"
                 referrerPolicy="no-referrer"
-                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_45%] opacity-45"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/86 via-[#22231F]/64 to-[#22231F]/42"
               />
-              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
-                <div className="nc-fade-swap max-w-[820px]">
-                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
+              <div className="relative z-10 mx-auto grid min-h-[min(680px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-2 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,1.05fr)] lg:gap-8 lg:px-12 lg:py-14 xl:px-16">
+                <div className="nc-fade-swap max-w-[760px]">
+                  <div className="text-xs font-semibold tracking-[0.04em] text-[#f6b23d]">
                     Platform
                   </div>
-                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                  <h1 className="font-display nc-prototype-inner-title text-white">
                     A clearer view of your commerce operation.
                   </h1>
-                  <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">
+                  <p className="max-w-[640px] text-base leading-[1.7] text-[#d5d4cb]">
                     A connected business workspace designed to bring essential commerce activities into one place. Explore the proposed module structure below.
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3">
@@ -1507,7 +1459,28 @@ export function PublicLanding({
                     </button>
                   </div>
                 </div>
+                <div
+                  role="img"
+                  aria-label="Commerce workspace connecting sales and orders, products and stock, and reports and insights."
+                  className="relative mx-auto flex aspect-[1.22] w-full max-w-[580px] items-center justify-center lg:aspect-[1.15]"
+                >
+                  <img
+                    src={new URL("../assets/platform-commerce-architecture.svg", import.meta.url).href}
+                    alt=""
+                    aria-hidden="true"
+                    className="nc-platform-process-visual pointer-events-none h-full w-full object-contain"
+                  />
+                </div>
               </div>
+              <a
+                href="https://commons.wikimedia.org/wiki/File:IDDRB_director_inside_his_office_in_Dhaka,_Bangladesh._(10704168946).jpg"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Photograph of the IDDRB director in his office in Dhaka by Conor Ashleigh for DFAT, licensed CC BY 2.0"
+                className="absolute bottom-3 left-4 z-20 rounded-md bg-black/45 px-2.5 py-1 text-[10px] font-medium text-white/90 underline decoration-white/40 underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f6b23d]"
+              >
+                Photo: Conor Ashleigh / DFAT · CC BY 2.0
+              </a>
             </section>
 
             {/* Dark Merchant Workspace Preview */}
@@ -1734,18 +1707,18 @@ export function PublicLanding({
                 src="/images/sa-corp-fulfillment.jpg"
                 alt="Bangladeshi warehouse worker scanning orders before dispatch"
                 referrerPolicy="no-referrer"
-                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
               />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
               />
               <div className="relative z-10 mx-auto grid w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-12 lg:py-20 xl:px-16">
-                <div className="nc-fade-swap max-w-[780px]">
+                <div className="nc-fade-swap max-w-[780px]" data-guide-avoid>
                   <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
                     How it works
                   </div>
-                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                  <h1 className="font-display nc-prototype-inner-title text-white">
                     A business-first approach to digital progress.
                   </h1>
                   <p className="max-w-[640px] text-base leading-[1.7] text-[#d5d4cb]">
@@ -1753,46 +1726,7 @@ export function PublicLanding({
                   </p>
                 </div>
 
-                {/* Quick 4-Stage Summary Strip */}
-                <div className="rounded-2xl border border-white/15 bg-[#1B1C18]/80 p-5 backdrop-blur-md">
-                  <div className="flex items-center justify-between border-b border-white/12 pb-3 font-mono-num text-[11px] font-medium tracking-[0.06em] text-[#f6b23d]">
-                    <span>4-STAGE DELIVERY MODEL</span>
-                    <span className="text-[#c7c5bb]">01 → 04</span>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2.5">
-                    {[
-                      { num: "01", label: "Assess", note: "Model & gaps" },
-                      { num: "02", label: "Architect", note: "System blueprint" },
-                      { num: "03", label: "Implement", note: "Build & connect" },
-                      { num: "04", label: "Optimize", note: "Review & refine" }
-                    ].map((s) => (
-                      <div
-                        key={s.num}
-                        className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5"
-                      >
-                        <div className="font-mono-num text-[10px] text-[#f6b23d]">STAGE {s.num}</div>
-                        <div className="font-display mt-0.5 text-sm font-semibold text-white">
-                          {s.label}
-                        </div>
-                        <div className="text-[11px] text-[#b8b8ad]">{s.note}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="bg-[#fffefa] py-16 lg:py-24">
-              <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
-                <div className="max-w-[740px]">
-                  <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#66605C]">
-                    The delivery path
-                  </div>
-                  <h2 className="font-display mt-3 text-[clamp(30px,3.6vw,44px)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#141213]">
-                    Four stages, one accountable team.
-                  </h2>
-                </div>
-                <HowItWorksVisualiser />
+                <HowItWorksHeroVisual />
               </div>
             </section>
 
@@ -1828,66 +1762,57 @@ export function PublicLanding({
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
                 src="/images/bd-insights-playbook.jpg"
-                alt="Bangladeshi commerce team discussing business operations in an office"
+                alt=""
+                aria-hidden="true"
                 referrerPolicy="no-referrer"
-                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/68"
               />
-              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
-                <div className="nc-fade-swap max-w-[840px]">
+              <div className="relative z-10 mx-auto grid w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[780px]" data-guide-avoid>
                   <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
                     Insights
                   </div>
-                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                  <h1 id="insights-hero-title" className="font-display nc-prototype-inner-title text-white">
                     Ideas and intelligence for a changing business landscape.
                   </h1>
                   <p className="max-w-[660px] text-base leading-[1.7] text-[#d5d4cb]">
                     Perspectives on digital commerce, business technology and the systems that help companies operate with greater clarity.
                   </p>
                 </div>
+                <InsightsHeroVisual />
               </div>
             </section>
 
             <section className="bg-[#fffefa] py-14 lg:py-20">
               <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-                  <article className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-2xl border border-[#3B3934] bg-[#22231f] p-8 text-white shadow-[0_20px_50px_-24px_rgba(20,17,18,0.4)]">
-                    <img
-                      src="/images/sa-corp-executive.jpg"
-                      alt="Bangladeshi business leaders reviewing performance together"
-                      referrerPolicy="no-referrer"
-                      className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-right opacity-65"
-                      loading="lazy"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#161714]/94 via-[#1B1C18]/72 to-[#1B1C18]/20"
-                    />
-                    <div className="relative z-10 text-xs font-semibold tracking-[0.08em] text-[#f6b23d]">
+                  <article data-guide-avoid className="nc-neu-card nc-neu-card-hover flex min-h-[340px] flex-col justify-between rounded-2xl p-7 sm:p-8">
+                    <div className="nc-eyebrow text-[#9E5700]">
                       Featured / E-commerce IQ
                     </div>
-                    <div className="relative z-10 my-6">
-                      <h3 className="font-display mb-3 max-w-[480px] text-[28px] font-semibold leading-[1.12] tracking-[-0.02em] text-white sm:text-[32px]">
+                    <div className="my-6">
+                      <h3 className="font-display mb-3 max-w-[480px] text-[28px] font-semibold leading-[1.12] tracking-[-0.02em] text-[#141213] sm:text-[32px]">
                         The Digital Business Playbook — Bangladesh Edition.
                       </h3>
-                      <p className="max-w-[440px] text-sm leading-relaxed text-[#d5d1c8]">
+                      <p className="max-w-[440px] text-sm leading-relaxed text-[#504C4A]">
                         A practical perspective on digital commerce and business operations in Bangladesh.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => go("contact")}
-                      className="nc-neu-accent-dark nc-transition nc-btn-press relative z-10 inline-flex w-max items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[#141213]"
+                      className="nc-neu-accent nc-transition nc-btn-press inline-flex w-max items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[#141213]"
                     >
                       Discuss the report ↗
                     </button>
                   </article>
 
                   <div className="grid gap-4">
-                    <article className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
+                    <article data-guide-avoid className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
                       <div className="nc-eyebrow text-[#9E5700]">
                         Digital commerce
                       </div>
@@ -1899,7 +1824,7 @@ export function PublicLanding({
                       </p>
                     </article>
 
-                    <article className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
+                    <article data-guide-avoid className="nc-neu-card nc-neu-card-hover flex flex-col justify-center rounded-2xl p-6 lg:p-7">
                       <div className="nc-eyebrow text-[#9E5700]">
                         Business technology
                       </div>
@@ -1926,27 +1851,29 @@ export function PublicLanding({
           <div>
             <section className="relative overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/sa-corp-executive.jpg"
-                alt="Business leaders discussing performance around a conference table"
+                src="/images/sa-corp-commerce.jpg"
+                alt=""
+                aria-hidden="true"
                 referrerPolicy="no-referrer"
-                className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/68"
               />
-              <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
-                <div className="nc-fade-swap max-w-[820px]">
+              <div className="relative z-10 mx-auto grid w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-14 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:px-12 lg:py-20 xl:px-16">
+                <div className="nc-fade-swap max-w-[780px]" data-guide-avoid>
                   <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
                     About NineCube
                   </div>
-                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                  <h1 id="about-hero-title" className="font-display nc-prototype-inner-title text-white">
                     Technology should make business clearer, not more complicated.
                   </h1>
                   <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">
                     NineCube Digital works at the intersection of digital infrastructure, commerce management and business operations.
                   </p>
                 </div>
+                <AboutHeroVisual />
               </div>
             </section>
 
@@ -2034,7 +1961,7 @@ export function PublicLanding({
                   <div className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
                     Let&apos;s talk
                   </div>
-                  <h1 className="font-display my-4 text-[clamp(40px,5vw,64px)] font-semibold leading-[1.04] tracking-[-0.03em] text-white">
+                  <h1 className="font-display nc-prototype-inner-title text-white">
                     Tell us what you&apos;re trying to make possible.
                   </h1>
                   <p className="max-w-[650px] text-base leading-[1.7] text-[#d5d4cb]">

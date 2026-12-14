@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" fill="none">
+  <defs>
+    <linearGradient id="field" x1="86" y1="26" x2="1114" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#28332F"/>
+      <stop offset=".55" stop-color="#1D2824"/>
+      <stop offset="1" stop-color="#151E1B"/>
+    </linearGradient>
+    <radialGradient id="brand-glow" cx="0" cy="0" r="1" gradientTransform="matrix(470 265 -250 442 900 356)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59626" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#F59626" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#field)" d="M0 0h1200v700H0z"/>
+  <path fill="url(#brand-glow)" d="M0 0h1200v700H0z"/>
+  <g transform="translate(720 106) scale(1.2)" opacity=".14">
+    <path
+      fill="#F59626"
+      fill-rule="evenodd"
+      d="M36 98 200 14l158 100-8 184-32 16 2-164-114 60Zm84-2 78-38 76 46-70 36Z"
+    />
+    <path fill="#D8E0D9" fill-opacity=".52" d="m36 120 160 98v178L36 296z"/>
+    <path fill="#D8E0D9" fill-opacity=".34" d="m210 232 98-50v158l-98 56z"/>
+  </g>
+  <g transform="translate(720 106) scale(1.2)" stroke="#F3EFEA" stroke-opacity=".16" stroke-width="2">
+    <path d="m36 98 164-84 158 100-8 184-32 16 2-164-114 60"/>
+    <path d="m36 120 160 98v178L36 296zm174 112 98-50v158l-98 56"/>
+  </g>
+</svg>

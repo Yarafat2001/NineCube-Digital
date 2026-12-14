@@ -187,44 +187,60 @@ export function FloatingGuideWidget({
   }, [expanded]);
 
   useEffect(() => {
-    if (pos || expanded || window.matchMedia("(max-width: 767px)").matches) {
+    if (expanded || open) {
       setAutoPos(null);
       return;
     }
-    if (open) return;
 
     let frame = 0;
     const updatePosition = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const launcher = rootRef.current;
-        const avoid = document.querySelector<HTMLElement>("[data-guide-avoid]");
-        if (!launcher || !avoid) {
+        const avoidRects = Array.from(
+          document.querySelectorAll<HTMLElement>("[data-guide-avoid]")
+        ).map((element) => element.getBoundingClientRect());
+        if (!launcher || !avoidRects.length) {
           setAutoPos((current) => current ? null : current);
           return;
         }
 
         const rect = launcher.getBoundingClientRect();
-        const avoidRect = avoid.getBoundingClientRect();
         const defaultX = window.innerWidth - rect.width - 20;
         const defaultY = window.innerHeight - rect.height - 20;
-        const overlapsDefault =
-          avoidRect.bottom > 0 &&
-          avoidRect.top < window.innerHeight &&
-          defaultX < avoidRect.right &&
-          defaultX + rect.width > avoidRect.left &&
-          defaultY < avoidRect.bottom &&
-          defaultY + rect.height > avoidRect.top;
+        const overlaps = (x: number, y: number) =>
+          avoidRects.some((avoidRect) =>
+            avoidRect.bottom > 0 &&
+            avoidRect.top < window.innerHeight &&
+            x < avoidRect.right &&
+            x + rect.width > avoidRect.left &&
+            y < avoidRect.bottom &&
+            y + rect.height > avoidRect.top
+          );
 
-        if (!overlapsDefault) {
+        if (!overlaps(pos?.x ?? defaultX, pos?.y ?? defaultY)) {
           setAutoPos((current) => current ? null : current);
           return;
         }
 
         const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        const alternatives: Array<[number, number]> = pos
+          ? [
+              [defaultX, defaultY],
+              [20, defaultY],
+              [defaultX, headerBottom + 12],
+              [20, headerBottom + 12],
+            ]
+          : [
+              [defaultX, headerBottom + 12],
+              [20, headerBottom + 12],
+            ];
+        const [x, y] = alternatives.find(([candidateX, candidateY]) =>
+          !overlaps(candidateX, candidateY)
+        ) ?? [defaultX, headerBottom + 12];
         const next = clampGuidePos(
-          defaultX,
-          headerBottom + 12,
+          x,
+          y,
           rect.width,
           rect.height
         );
@@ -235,10 +251,13 @@ export function FloatingGuideWidget({
     };
 
     updatePosition();
+    const observer = new MutationObserver(updatePosition);
+    observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("scroll", updatePosition, { passive: true });
     window.addEventListener("resize", updatePosition);
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("scroll", updatePosition);
       window.removeEventListener("resize", updatePosition);
     };
@@ -555,7 +574,7 @@ export function FloatingGuideWidget({
   const lastBotSuggestions =
     lastBotIndex >= 0 ? messages[lastBotIndex].suggestions || [] : [];
   const showQuickPrompts = !loadingHistory && lastBotSuggestions.length === 0;
-  const effectivePos = pos ?? autoPos;
+  const effectivePos = autoPos ?? pos;
 
   return (
     <div

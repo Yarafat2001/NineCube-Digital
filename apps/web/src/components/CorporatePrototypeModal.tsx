@@ -71,19 +71,18 @@ export const PROTOTYPE_SYSTEMS: PrototypeSystem[] = [
     id: "dhakathread",
     name: "Dhaka Showroom & Webstore",
     sector: "Showroom retail in Bangladesh",
-    systemType: "Storefront, payments and delivery example",
-    summary:
-      "A sample Dhaka retail flow for shared stock, local checkout and courier handoff.",
-    heroHeadline: "One product catalogue for showroom and online orders.",
+    systemType: "Website storefront example",
+    summary: "A sample Dhaka webstore for discovering local products and the brand.",
+    heroHeadline: "A clear webstore for Dhaka shoppers.",
     heroSub:
-      "A Dhaka retailer can keep shelf stock, online checkout and courier handoff in one order flow.",
+      "A mobile-first website for leather goods and artisan textiles, with clear product pages and local checkout options.",
     heroImage: "/images/sa-corp-commerce.jpg",
     heroImageAlt: "Bangladeshi retail team reviewing an online storefront",
     highlights: [
-      "Showroom and web orders share stock",
-      "bKash, Nagad or SSLCommerz checkout options",
-      "Pathao or Steadfast delivery booking",
-      "Daily sales and settlement review"
+      "Mobile-first storefront for local shoppers",
+      "Clear product pages and details",
+      "BDT pricing with local payment options",
+      "Delivery details before checkout"
     ],
     catalogSample: [
       { sku: "DT-101", name: "Leather tote bag", spec: "Full-grain vegetable-tanned leather", unitLabel: "Order unit", unit: "1 item" },
@@ -192,6 +191,16 @@ export function CorporatePrototypeModal({
 
   if (!prototype) return null;
 
+  const websiteOnly = prototype.id === "dhakathread";
+  const requestNote = websiteOnly
+    ? `Requesting a website similar to ${prototype.name}.`
+    : `Requesting a corporate website and operations system like ${prototype.name} (${prototype.systemType}).`;
+  const tabs = [
+    { id: "website", label: "Website", icon: Globe2 },
+    { id: "catalog", label: "Catalogue", icon: ShoppingBag },
+    { id: "portal", label: "Workflow", icon: Layers }
+  ];
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#141112]/75 p-3 backdrop-blur-sm sm:p-6"
@@ -244,11 +253,7 @@ export function CorporatePrototypeModal({
 
               {/* Interactive Prototype Navigation Switcher */}
               <div className="flex items-center gap-1 rounded-lg bg-[#E4DFD6] p-1" role="tablist">
-                {[
-                  { id: "website", label: "Website", icon: Globe2 },
-                  { id: "catalog", label: "Catalogue", icon: ShoppingBag },
-                  { id: "portal", label: "Workflow", icon: Layers }
-                ].map((tab) => {
+                {(websiteOnly ? tabs.slice(0, 1) : tabs).map((tab) => {
                   const Icon = tab.icon;
                   const active = protoTab === tab.id;
                   return (
@@ -284,20 +289,21 @@ export function CorporatePrototypeModal({
                 <button type="button" onClick={() => setProtoTab("website")} className="hover:text-white">
                   About
                 </button>
-                <button type="button" onClick={() => setProtoTab("catalog")} className="hover:text-white">
-                  Sample catalogue
-                </button>
-                <button type="button" onClick={() => setProtoTab("portal")} className="hover:text-white">
-                  Workflow
-                </button>
+                {!websiteOnly && (
+                  <>
+                    <button type="button" onClick={() => setProtoTab("catalog")} className="hover:text-white">
+                      Sample catalogue
+                    </button>
+                    <button type="button" onClick={() => setProtoTab("portal")} className="hover:text-white">
+                      Workflow
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
-                    onEnlist(
-                      "Enterprise",
-                      `Requesting a corporate website and operations system like ${prototype.name} (${prototype.systemType}).`
-                    );
+                    onEnlist("Enterprise", requestNote);
                   }}
                   className="rounded-md bg-[#F59626] px-2.5 py-1 font-semibold text-[#141112]"
                 >
@@ -329,23 +335,25 @@ export function CorporatePrototypeModal({
                     ))}
                   </ul>
 
-                  <div className="mt-6 flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setProtoTab("catalog")}
-                      className="nc-neu-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#141213]"
-                    >
-                      <span>View sample catalogue</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setProtoTab("portal")}
-                      className="nc-neu-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-medium text-[#141213]"
-                    >
-                      <span>View order workflow</span>
-                    </button>
-                  </div>
+                  {!websiteOnly && (
+                    <div className="mt-6 flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setProtoTab("catalog")}
+                        className="nc-neu-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#141213]"
+                      >
+                        <span>View sample catalogue</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setProtoTab("portal")}
+                        className="nc-neu-btn inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-medium text-[#141213]"
+                      >
+                        <span>View order workflow</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="relative min-h-[240px] bg-[#1C1819] lg:col-span-5">
@@ -464,14 +472,11 @@ export function CorporatePrototypeModal({
               type="button"
               onClick={() => {
                 onClose();
-                onEnlist(
-                  "Enterprise",
-                  `Requesting a corporate website and operations system like ${prototype.name} (${prototype.systemType}).`
-                );
+                onEnlist("Enterprise", requestNote);
               }}
               className="nc-neu-accent inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#141213]"
             >
-              <span>Discuss a similar workflow</span>
+              <span>{websiteOnly ? "Discuss a similar website" : "Discuss a similar workflow"}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" fill="none">
+  <defs>
+    <radialGradient id="hub-glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 185 -208 0 320 261)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59626" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#F59626" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cube-top" x1="247" y1="194" x2="397" y2="278" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F6B23D" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#9E5700" stop-opacity=".58"/>
+    </linearGradient>
+    <style>
+      .platform-cube {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: platform-cube-float 8s ease-in-out infinite;
+      }
+      .platform-routes {
+        animation: platform-route-flow 12s linear infinite;
+      }
+      .platform-node-a {
+        animation: platform-node-float 7s ease-in-out -1s infinite;
+      }
+      .platform-node-b {
+        animation: platform-node-float 8s ease-in-out -4s infinite;
+      }
+      .platform-node-c {
+        animation: platform-node-float 9s ease-in-out -2.5s infinite;
+      }
+      @keyframes platform-cube-float {
+        0%, 100% { transform: translateY(0) rotate(0); }
+        50% { transform: translateY(-9px) rotate(1.8deg); }
+      }
+      @keyframes platform-node-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+      @keyframes platform-route-flow {
+        to { stroke-dashoffset: -80; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .platform-cube,
+        .platform-routes,
+        .platform-node-a,
+        .platform-node-b,
+        .platform-node-c {
+          animation: none;
+        }
+      }
+    </style>
+  </defs>
+  <ellipse cx="320" cy="258" rx="244" ry="146" transform="rotate(-27 320 258)" fill="url(#hub-glow)"/>
+  <g stroke="#D8E0D9" stroke-opacity=".28" stroke-width="1.5">
+    <ellipse cx="320" cy="258" rx="225" ry="132" transform="rotate(-27 320 258)" stroke-dasharray="2 12"/>
+    <path d="M143 166c55 7 82 32 111 74M497 166c-55 7-82 32-111 74M320 408v-45"/>
+  </g>
+  <g class="platform-routes" stroke="#F6B23D" stroke-opacity=".75" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 13">
+    <path d="M143 166c55 7 82 32 111 74M497 166c-55 7-82 32-111 74M320 408v-45"/>
+  </g>
+  <g class="platform-cube">
+    <path d="m320 142 143 82-143 82-143-82z" fill="#F59626" fill-opacity=".08" stroke="#D8E0D9" stroke-opacity=".35" stroke-width="1.5"/>
+    <path d="m222 260 98 57v116l-98-57z" fill="#212923" fill-opacity=".72" stroke="#D8E0D9" stroke-opacity=".28" stroke-width="1.5"/>
+    <path d="m418 260-98 57v116l98-57z" fill="#1C2420" fill-opacity=".72" stroke="#D8E0D9" stroke-opacity=".28" stroke-width="1.5"/>
+    <path d="m320 191 58 34-58 34-58-34z" fill="url(#cube-top)" stroke="#F6B23D" stroke-opacity=".9" stroke-width="1.5"/>
+    <path d="m262 225 58 34v68l-58-34z" fill="#7B480D" fill-opacity=".76" stroke="#F6B23D" stroke-opacity=".68" stroke-width="1.5"/>
+    <path d="m378 225-58 34v68l58-34z" fill="#303B34" fill-opacity=".9" stroke="#D8E0D9" stroke-opacity=".58" stroke-width="1.5"/>
+    <path d="m284 225 36-21 36 21-36 21zM284 267l36-21 36 21-36 21z" stroke="#F3EFEA" stroke-opacity=".72" stroke-width="1.5"/>
+  </g>
+  <g class="platform-node-a">
+    <circle cx="128" cy="164" r="29" fill="#202923" fill-opacity=".95" stroke="#F6B23D" stroke-opacity=".62"/>
+    <circle cx="128" cy="164" r="22" stroke="#D8E0D9" stroke-opacity=".2"/>
+    <path d="M115 162h26l-2-7h-22l-2 7ZM118 162v11h20v-11M124 173v-7h8v7" stroke="#F6B23D" stroke-width="1.7" stroke-linejoin="round"/>
+    <rect x="40" y="106" width="176" height="24" rx="6" fill="#17201B" fill-opacity=".96" stroke="#F6B23D" stroke-opacity=".48"/>
+    <text x="128" y="118" fill="#F3EFEA" font-family="'Inter Variable', Inter, sans-serif" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="middle">Sales &amp; orders</text>
+  </g>
+  <g class="platform-node-b">
+    <circle cx="512" cy="164" r="29" fill="#202923" fill-opacity=".95" stroke="#F6B23D" stroke-opacity=".62"/>
+    <circle cx="512" cy="164" r="22" stroke="#D8E0D9" stroke-opacity=".2"/>
+    <path d="m512 151 12 7v14l-12 7-12-7v-14l12-7ZM500 158l12 7 12-7M512 165v14" stroke="#F6B23D" stroke-width="1.7" stroke-linejoin="round"/>
+    <rect x="424" y="106" width="176" height="24" rx="6" fill="#17201B" fill-opacity=".96" stroke="#F6B23D" stroke-opacity=".48"/>
+    <text x="512" y="118" fill="#F3EFEA" font-family="'Inter Variable', Inter, sans-serif" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="middle">Products &amp; stock</text>
+  </g>
+  <g class="platform-node-c">
+    <circle cx="320" cy="422" r="29" fill="#202923" fill-opacity=".95" stroke="#F6B23D" stroke-opacity=".62"/>
+    <circle cx="320" cy="422" r="22" stroke="#D8E0D9" stroke-opacity=".2"/>
+    <path d="M308 433v-12h6v12M317 433v-18h6v18M326 433v-8h6v8M306 435h24" stroke="#F6B23D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="232" y="468" width="176" height="24" rx="6" fill="#17201B" fill-opacity=".96" stroke="#F6B23D" stroke-opacity=".48"/>
+    <text x="320" y="480" fill="#F3EFEA" font-family="'Inter Variable', Inter, sans-serif" font-size="14" font-weight="500" text-anchor="middle" dominant-baseline="middle">Reports &amp; insights</text>
+  </g>
+  <g fill="#F6B23D">
+    <circle cx="254" cy="218" r="3.5"/>
+    <circle cx="386" cy="218" r="3.5"/>
+    <circle cx="320" cy="365" r="3.5"/>
+  </g>
+</svg>

@@ -345,7 +345,7 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>${escHtml(tenant.business_name)} — Online Store</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#FFFFFF;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626;--accent-d:#D97E0F}
   *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -364,7 +364,7 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
   .product-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
   .card h2{margin:3px 0 0;font-size:clamp(15.5px,15px + .2vw,18px);font-weight:600;letter-spacing:-.015em}
   .card .description{margin:0;color:var(--muted);font-size:clamp(12.5px,12px + .1vw,13.5px);flex:1}
-  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .mono{font-family:"Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums}
   .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:500;cursor:pointer;white-space:nowrap}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:600}
   .btn.primary:hover{background:var(--accent-d)}
@@ -499,13 +499,13 @@ document.getElementById("checkoutForm").addEventListener("submit", async (e) => 
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>${escHtml(inv.invoice_number)} — ${escHtml(inv.business_name)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#F7F5F2;--card:#fff;--ink:#1E1B1C;--muted:#55514F;--line:#E3E0DB;--accent:#F59626}
   *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:clamp(14px,13.5px + .15vw,15.5px)/1.55 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:clamp(16px,3vw,36px) clamp(12px,2vw,32px)}
   .shell{max-width:min(1360px,100%);margin:0 auto;display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(16px,2vw,24px)}
   .card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px)}
-  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .mono{font-family:"Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums}
   .billing-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:clamp(12.5px,12px + .1vw,14px)}
   .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:18px 0}
   table{width:100%;border-collapse:collapse;min-width:420px}

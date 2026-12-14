@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" fill="none">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="1200" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#292A25"/>
+      <stop offset="1" stop-color="#181916"/>
+    </linearGradient>
+    <radialGradient id="warmth" cx="0" cy="0" r="1" gradientTransform="matrix(460 240 -280 536 920 320)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A85F00" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#A85F00" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .cube-float {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: cube-float 9s ease-in-out infinite;
+      }
+      .cube-float--second {
+        animation-delay: -3.5s;
+        animation-duration: 10s;
+        animation-direction: alternate-reverse;
+      }
+      .cube-float--third {
+        animation-delay: -2.25s;
+        animation-duration: 8s;
+      }
+      @keyframes cube-float {
+        0%, 100% { transform: translateY(0) rotate(0); }
+        50% { transform: translateY(-11px) rotate(3.5deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cube-float { animation: none; }
+      }
+    </style>
+  </defs>
+  <path fill="url(#field)" d="M0 0h1200v700H0z"/>
+  <path fill="url(#warmth)" d="M0 0h1200v700H0z"/>
+  <g stroke="#D8D1C4" stroke-opacity=".16" stroke-width="1.5">
+    <path d="M-70 530c170-100 270-78 386-20 126 63 223 42 345-38 135-89 278-116 520-6"/>
+    <path d="M-42 582c156-90 254-73 365-17 127 64 232 51 363-34 140-91 286-111 505-7"/>
+    <path d="M244 32c64 98 133 153 226 177 112 29 193-10 294-103 91-84 182-112 347-69"/>
+    <path d="M161 175h84l42 72h92l40-70h80"/>
+    <g class="cube-float">
+      <path d="m782 161 55-32 55 32v64l-55 32-55-32z"/>
+      <path d="m837 129 55-32 55 32v64l-55 32-55-32"/>
+    </g>
+    <path d="M892 161h80l44 76h95"/>
+    <g class="cube-float cube-float--second">
+      <path d="m642 400 58-34 58 34v68l-58 34-58-34z"/>
+      <path d="m700 366 58-34 58 34v68l-58 34-58-34"/>
+    </g>
+    <path d="M758 400h75l43 75h115"/>
+    <path d="m982 525 43-25 43 25v50l-43 25-43-25z"/>
+  </g>
+  <g fill="#F6B23D">
+    <circle cx="244" cy="175" r="4" fill-opacity=".72"/>
+    <circle cx="686" cy="189" r="4" fill-opacity=".62"/>
+    <circle cx="892" cy="129" r="4" fill-opacity=".72"/>
+    <circle cx="758" cy="366" r="4" fill-opacity=".66"/>
+    <circle cx="933" cy="475" r="4" fill-opacity=".6"/>
+    <circle cx="1068" cy="525" r="4" fill-opacity=".72"/>
+  </g>
+  <g stroke="#F6B23D" stroke-opacity=".34" stroke-width="1.5">
+    <g class="cube-float cube-float--third">
+      <path d="m161 175 42-24 41 24-41 24z"/>
+      <path d="m203 199 41-24v48l-41 24z"/>
+      <path d="m244 175 42-24 41 24-42 24z"/>
+      <path d="m285 199 41-24v48l-41 24z"/>
+    </g>
+    <g class="cube-float cube-float--second">
+      <path d="m1024 238 52-30 52 30v60l-52 30-52-30z"/>
+      <path d="m1076 208 52-30 52 30v60l-52 30-52-30"/>
+      <path d="m1024 238 52 30v60l-52-30z"/>
+      <path d="m1128 238-52 30v60l52-30z"/>
+    </g>
+  </g>
+</svg>

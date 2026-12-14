@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
-  --font-display: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
 }
 
 :root {
@@ -80,15 +80,21 @@
   body {
     font-size: var(--nc-text-body);
     line-height: 1.58;
-    font-feature-settings: "cv02", "cv03", "cv04";
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
-    font-feature-settings: "cv02", "cv03", "cv04";
+  }
+
+  svg {
+    font-family: var(--font-sans);
   }
 
   button, input, select, textarea {
+    font-family: inherit;
+  }
+
+  code, kbd, pre, samp {
     font-family: inherit;
   }
 
@@ -111,7 +117,7 @@
 }
 
 .font-mono-num {
-  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 
@@ -206,9 +212,26 @@
 }
 
 .font-display {
-  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04";
+  font-family: var(--font-display);
   font-synthesis-weight: none;
+}
+
+.nc-prototype-home-title {
+  margin: 22px 0;
+  font-family: var(--font-display);
+  font-size: clamp(48px, 6vw, 76px);
+  font-weight: 650;
+  line-height: 0.99;
+  letter-spacing: -0.075em;
+}
+
+.nc-prototype-inner-title {
+  margin: 18px 0;
+  font-family: var(--font-display);
+  font-size: clamp(43px, 6vw, 68px);
+  font-weight: 630;
+  line-height: 1;
+  letter-spacing: -0.07em;
 }
 
 /* ===== Fluid Corporate Typography & Box Proportion System ===== */
@@ -270,8 +293,7 @@
 }
 
 .nc-page-title {
-  font-family: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
-  font-feature-settings: "cv02", "cv03", "cv04";
+  font-family: var(--font-display);
   font-size: var(--nc-text-h1-ws);
   font-weight: 600;
   line-height: 1.18;
@@ -280,7 +302,7 @@
 }
 
 .nc-kpi-value {
-  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: var(--nc-text-kpi);
   font-weight: 600;
@@ -1394,6 +1416,228 @@
   will-change: transform;
 }
 
+@keyframes nc-home-service-orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes nc-home-orbit-label-counter {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nc-home-orbit-layer {
+  --orbit-duration: 30s;
+  --orbit-direction: normal;
+  --orbit-label-direction: reverse;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.62;
+  transform: translate(-50%, -50%);
+  animation: nc-home-service-orbit var(--orbit-duration) linear infinite;
+  animation-direction: var(--orbit-direction);
+  transition: opacity 220ms ease;
+}
+
+.nc-home-orbit-layer::before {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(216, 209, 196, 0.48);
+  border-radius: inherit;
+  content: "";
+}
+
+.nc-home-orbit-layer-0 {
+  width: 54%;
+  --cube-top: #f6b23d;
+  --cube-left: #a85f00;
+  --cube-right: #d97e0f;
+  --cube-edge: #ffe0a0;
+  --orbit-duration: 32s;
+}
+
+.nc-home-orbit-layer-1 {
+  width: 77%;
+  --cube-top: #d8dfce;
+  --cube-left: #687c60;
+  --cube-right: #a7b79a;
+  --cube-edge: #eff5e6;
+  --orbit-duration: 27s;
+  --orbit-direction: reverse;
+  --orbit-label-direction: normal;
+}
+
+.nc-home-orbit-layer-2 {
+  width: 100%;
+  --cube-top: #d8d1c4;
+  --cube-left: #8d8a7e;
+  --cube-right: #b3ab9c;
+  --cube-edge: #f2ede4;
+  --orbit-duration: 22s;
+}
+
+.nc-home-orbit-layer.is-active {
+  opacity: 1;
+}
+
+.nc-home-orbit-cube-position {
+  position: absolute;
+  display: block;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+}
+
+.nc-home-orbit-cube-position-0 {
+  top: 0;
+  left: 50%;
+}
+
+.nc-home-orbit-cube-position-1 {
+  top: 75%;
+  left: 93.3%;
+}
+
+.nc-home-orbit-cube-position-2 {
+  top: 75%;
+  left: 6.7%;
+}
+
+.nc-home-orbit-center-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(246, 178, 61, 0.52);
+  border-radius: 4px;
+  background: #22231f;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.nc-home-orbit-cube {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.nc-home-orbit-cube-label {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  visibility: hidden;
+}
+
+.nc-home-orbit-layer.is-active .nc-home-orbit-cube-label {
+  opacity: 1;
+  visibility: visible;
+}
+
+.nc-home-orbit-cube-label-0 {
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nc-home-orbit-cube-label-1 {
+  top: 50%;
+  right: calc(100% + 5px);
+  transform: translateY(-50%);
+}
+
+.nc-home-orbit-cube-label-2 {
+  top: 50%;
+  left: calc(100% + 5px);
+  transform: translateY(-50%);
+}
+
+.nc-home-orbit-cube-label-text {
+  border: 1px solid rgba(246, 178, 61, 0.55);
+  border-radius: 3px;
+  background: rgba(20, 18, 19, 0.92);
+  color: #f0ede5;
+  display: block;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px 6px;
+  white-space: nowrap;
+  animation: nc-home-orbit-label-counter var(--orbit-duration) linear infinite;
+  animation-direction: var(--orbit-label-direction);
+  transform-origin: center;
+}
+
+.nc-home-service-tab:not(.is-active) {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 18, 19, 0.52);
+  color: #e2e0d8;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.nc-home-service-tab:not(.is-active):hover {
+  border-color: #f6b23d;
+  background: rgba(245, 179, 63, 0.16);
+  color: #f6b23d;
+}
+
+.nc-home-hero-card.is-paused .nc-home-orbit-layer,
+.nc-home-hero-card.is-paused .nc-home-orbit-cube-label-text,
+.nc-home-hero-card.is-paused .nc-home-workflow-step {
+  animation-play-state: paused;
+}
+
+@keyframes nc-home-workflow-state {
+  0%, 28% {
+    border-color: rgba(246, 178, 61, 0.78);
+    background-color: rgba(245, 179, 63, 0.12);
+  }
+  34%, 100% {
+    border-color: rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+}
+
+@keyframes nc-home-workflow-connector-reveal {
+  from {
+    opacity: 0.25;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 0.8;
+    transform: scaleX(1);
+  }
+}
+
+.nc-home-workflow-step {
+  animation: nc-home-workflow-state 4.8s ease-in-out infinite;
+}
+
+.nc-home-workflow-step:first-child {
+  border-color: rgba(246, 178, 61, 0.78);
+  background-color: rgba(245, 179, 63, 0.12);
+}
+
+.nc-home-workflow-connector {
+  transform-origin: left center;
+  animation: nc-home-workflow-connector-reveal 240ms ease-out both;
+}
+
 .nc-proto-ring-breathe {
   animation: nc-proto-ring-breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   will-change: opacity;
@@ -1402,6 +1646,55 @@
 .nc-proto-kb {
   animation: nc-proto-kb 22s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
   will-change: transform;
+}
+
+@keyframes nc-plan-capacity-build {
+  0% {
+    opacity: 0.2;
+    filter: blur(2px);
+    transform: translate3d(-5px, 3px, 0) scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes nc-plan-capacity-signal {
+  0%, 32%, 64%, 100% {
+    box-shadow: 0 0 0 0 rgba(227, 168, 51, 0);
+  }
+  40% {
+    box-shadow: 0 0 0 4px rgba(227, 168, 51, 0.34), 0 0 9px rgba(227, 168, 51, 0.2);
+  }
+  52% {
+    box-shadow: 0 0 0 1px rgba(227, 168, 51, 0.12);
+  }
+}
+
+@keyframes nc-plans-photo-settle {
+  from {
+    transform: scale(1.05) translate3d(0.5%, 0.3%, 0);
+  }
+  to {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+.nc-plans-photo-drift {
+  animation: nc-plans-photo-settle 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nc-plan-capacity-marker {
+  animation:
+    nc-plan-capacity-build 620ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    nc-plan-capacity-signal 4.8s ease-in-out infinite;
 }
 
 .nc-proto-node {
@@ -1540,6 +1833,8 @@
   .nc-proto-orbit-rev,
   .nc-proto-ring-breathe,
   .nc-proto-kb,
+  .nc-plans-photo-drift,
+  .nc-plan-capacity-marker,
   .nc-proto-node,
   .nc-corp-drift-left,
   .nc-corp-drift-right,
@@ -1547,9 +1842,23 @@
   .nc-scan-sweep,
   .nc-reel-progress,
   .nc-fade-swap,
-  .nc-stage-beam {
+  .nc-stage-beam,
+  .nc-how-flow-trace,
+  .nc-how-core-halo,
+  .nc-insights-flow-trace,
+  .nc-insights-core-halo,
+  .nc-about-orbit-trace,
+  .nc-about-connection-trace,
+  .nc-about-core-halo {
     animation: none !important;
     transform: none !important;
+  }
+
+  .nc-home-orbit-layer,
+  .nc-home-orbit-cube-label-text,
+  .nc-home-workflow-step,
+  .nc-home-workflow-connector {
+    animation: none !important;
   }
 
   .nc-proto-bar,
@@ -1630,6 +1939,127 @@
   to {
     transform: scaleX(1);
   }
+}
+
+@keyframes nc-how-flow-travel {
+  to {
+    stroke-dashoffset: -68;
+  }
+}
+
+@keyframes nc-how-core-breathe {
+  0%, 100% {
+    opacity: 0.24;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+}
+
+.nc-how-flow-rail {
+  stroke: rgba(235, 230, 219, 0.26);
+  stroke-width: 1.5;
+}
+
+.nc-how-flow-trace {
+  stroke: #f59626;
+  stroke-dasharray: 3 13;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+  stroke-opacity: 0.82;
+  stroke-width: 2;
+}
+
+.nc-how-core-halo {
+  fill: none;
+  stroke: rgba(246, 178, 61, 0.42);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nc-how-hero-visual-active .nc-how-flow-trace {
+  animation: nc-how-flow-travel 3.4s linear infinite;
+}
+
+.nc-how-hero-visual-active .nc-how-core-halo {
+  animation: nc-how-core-breathe 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes nc-insights-flow-travel {
+  to {
+    stroke-dashoffset: -68;
+  }
+}
+
+@keyframes nc-insights-core-breathe {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.04);
+  }
+}
+
+.nc-insights-flow-rail,
+.nc-about-connection-rail {
+  stroke: rgba(235, 230, 219, 0.26);
+  stroke-width: 1.5;
+}
+
+.nc-insights-flow-trace,
+.nc-about-connection-trace {
+  stroke: #f59626;
+  stroke-dasharray: 3 13;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+  stroke-opacity: 0.82;
+  stroke-width: 2;
+}
+
+.nc-insights-core-halo,
+.nc-about-core-halo {
+  fill: none;
+  stroke: rgba(246, 178, 61, 0.42);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nc-insights-core-ring {
+  stroke: rgba(246, 178, 61, 0.18);
+  stroke-width: 1;
+}
+
+.nc-insights-hero-visual-active .nc-insights-flow-trace,
+.nc-about-hero-visual-active .nc-about-connection-trace {
+  animation: nc-insights-flow-travel 3.4s linear infinite;
+}
+
+.nc-insights-hero-visual-active .nc-insights-core-halo,
+.nc-about-hero-visual-active .nc-about-core-halo {
+  animation: nc-insights-core-breathe 4.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.nc-about-orbit-rail {
+  stroke: rgba(235, 230, 219, 0.2);
+  stroke-width: 1;
+}
+
+.nc-about-orbit-trace {
+  stroke: rgba(246, 178, 61, 0.46);
+  stroke-dasharray: 2 14;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.nc-about-hero-visual-active .nc-about-orbit-trace {
+  animation: nc-how-flow-travel 18s linear infinite;
 }
 
 .nc-stage-card {

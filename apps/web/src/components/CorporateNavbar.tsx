@@ -18,7 +18,7 @@ interface CorporateNavbarProps {
   onSelectSolutionTab?: (tab: "saas" | "custom") => void;
   onSelectPlatformLayer?: (layer: "l1" | "l2" | "l3" | "l4") => void;
   onGoLogin: () => void;
-  onGoSignUp?: () => void;
+  onGoSignUp: () => void;
   onBookWalkthrough?: (planTier?: string, note?: string) => void;
 }
 
@@ -34,7 +34,9 @@ const NAV_LINKS: { id: PublicPageId; label: string }[] = [
 
 export function CorporateNavbar({
   currentPublicPage,
-  onNavigatePublicPage
+  onNavigatePublicPage,
+  onGoLogin,
+  onGoSignUp
 }: CorporateNavbarProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
 
@@ -85,10 +87,17 @@ export function CorporateNavbar({
 
           <button
             type="button"
-            onClick={() => go("contact")}
+            onClick={onGoLogin}
+            className="nc-transition whitespace-nowrap py-1 text-[13px] font-semibold text-[#4f504a] hover:text-[#22231f]"
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            onClick={onGoSignUp}
             className="nc-neu-accent nc-transition nc-btn-press inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-semibold text-[#141213]"
           >
-            Let&apos;s Talk ↗
+            Sign up
           </button>
         </nav>
 
@@ -124,13 +133,28 @@ export function CorporateNavbar({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => go("contact")}
-              className="nc-neu-accent nc-transition nc-btn-press mt-2 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[#141213]"
-            >
-              Let&apos;s Talk ↗
-            </button>
+            <div className="mt-2 flex gap-3 border-t border-[#dedbd2] pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenu(false);
+                  onGoLogin();
+                }}
+                className="nc-transition inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#d6d0c4] bg-[#fffefa] px-4 text-sm font-semibold text-[#22231f] hover:border-[#a66b09]"
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenu(false);
+                  onGoSignUp();
+                }}
+                className="nc-neu-accent nc-transition nc-btn-press inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[#141213]"
+              >
+                Sign up
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -11,57 +11,12 @@
   <meta property="og:title" content="NineCube Digital — Build. Manage. Grow." />
   <meta property="og:description" content="We connect digital infrastructure, commerce management and business operations to help businesses move forward with confidence." />
 
-  <!-- Warm font origins before any stylesheets or scripts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-
-  <!-- Prioritize above-the-fold hero LCP image -->
-  <link rel="preload" as="image" href="/images/sa-corp-commerce.jpg" fetchpriority="high" />
-
-  <!-- Non-render-blocking preload for unified corporate typography (Inter) -->
   <link
-    id="nc-critical-fonts"
     rel="preload"
-    as="style"
+    as="image"
+    href="/images/ninecube-system-abstract.svg"
     fetchpriority="high"
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap"
-    onload="this.onload=null;this.rel='stylesheet'"
   />
-  <noscript>
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&family=JetBrains+Mono:wght@400;500&display=swap"
-    />
-  </noscript>
-
-  <!-- Inline metric-adjusted fallback font faces to minimize CLS during font swap -->
-  <style>
-    @font-face {
-      font-family: "Inter Fallback";
-      src: local("Arial"), local("Helvetica Neue"), local("Roboto");
-      size-adjust: 107.4%;
-      ascent-override: 90.2%;
-      descent-override: 22.48%;
-      line-gap-override: 0%;
-    }
-    @font-face {
-      font-family: "JetBrains Mono Fallback";
-      src: local("Menlo"), local("Consolas"), local("Courier New");
-      size-adjust: 98.5%;
-      ascent-override: 96%;
-      descent-override: 24%;
-      line-gap-override: 0%;
-    }
-  </style>
-  <script>
-    try {
-      if (sessionStorage.getItem("nc_fonts_ready") === "1") {
-        document.documentElement.classList.add("nc-fonts-ready");
-      }
-    } catch (_) {}
-  </script>
 </head>
 <body>
   <div id="root"></div>

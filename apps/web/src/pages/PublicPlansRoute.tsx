@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Package, Store, Users } from "lucide-react";
 import { ACTIVE_CURRENCIES, formatMoney } from "../lib/api";
 import { BundledTier, CatalogModule } from "../lib/solutionsCatalog";
 import { useServiceConfiguration } from "../lib/ServiceConfigurationProvider";
@@ -34,90 +34,160 @@ export function PublicPlansRoute({
 
   const [buyTier, setBuyTier] = useState<BundledTier | null>(null);
   const [previewService, setPreviewService] = useState<CatalogModule | null>(null);
+  const comparisonMetrics = [
+    { label: "Stores", Icon: Store },
+    { label: "Items", Icon: Package },
+    { label: "Staff seats", Icon: Users }
+  ];
 
   return (
     <>
-      {/* Dark Animated Corporate Plans Header */}
-      <section className="relative overflow-hidden bg-[#242520] text-white">
+      <section className="relative min-h-[min(680px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
         <img
-          src="/images/sa-corp-fulfillment.jpg"
-          alt="NineCube commerce fulfillment and business plans overview"
-          referrerPolicy="no-referrer"
-          className="nc-proto-kb pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          src="/images/bangladesh-urban-skyline.jpg"
+          alt=""
+          aria-hidden="true"
+          className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-60"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/55"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/86 via-[#22231F]/66 to-[#22231F]/40"
         />
-        <div className="relative z-10 mx-auto w-full max-w-[1840px] px-4 py-14 sm:px-8 lg:px-12 lg:py-20 xl:px-16">
-          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="nc-fade-swap max-w-[720px]">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]">
-                {copy.plans.eyebrow}
-              </p>
-              <h1 className="font-display my-4 text-[clamp(38px,4.8vw,60px)] font-semibold leading-[1.05] tracking-[-0.03em] text-white">
-                {copy.plans.title}
-              </h1>
-              <p className="max-w-[620px] text-base leading-[1.7] text-[#d5d4cb]">
-                {copy.plans.subtitle}
-              </p>
-            </div>
+        <div className="relative z-10 mx-auto grid min-h-[min(680px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,1.05fr)] lg:gap-8 lg:px-12 lg:py-14 xl:px-16">
+          <div className="nc-fade-swap max-w-[760px]">
+            <p className="text-xs font-semibold tracking-[0.04em] text-[#f6b23d]">
+              {copy.plans.eyebrow}
+            </p>
+            <h1 className="font-display nc-prototype-inner-title text-white">
+              {copy.plans.title}
+            </h1>
+            <p className="nc-lead max-w-[620px] text-[#d5d4cb]">
+              {copy.plans.subtitle}
+            </p>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Monthly / Yearly Toggle */}
-              <div
-                className="inline-flex rounded-xl border border-white/15 bg-[#181715]/85 p-1 backdrop-blur-md"
-                role="group"
-                aria-label="Billing cycle"
-              >
-                <button
-                  type="button"
-                  onClick={() => setBillingCycle("monthly")}
-                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-colors ${
-                    billingCycle === "monthly"
-                      ? "bg-[#f5b33f] text-[#141213]"
-                      : "text-[#d5d4cb] hover:text-white"
-                  }`}
+          <div
+            role="group"
+            aria-label="Plan capacity comparison and pricing options"
+            data-guide-avoid
+            className="mx-auto w-full max-w-[560px] rounded-2xl border border-white/65 bg-[#F8F5F0]/95 p-4 text-[#141213] shadow-[0_24px_64px_-32px_rgba(0,0,0,0.7)] sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4ded2] pb-3">
+              <span className="text-[11px] font-semibold tracking-[0.04em] text-[#504C4A]">
+                Plan capacity
+              </span>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <div
+                  className="inline-flex rounded-xl border border-[#d8d1c5] bg-[#eee9e0] p-1"
+                  role="group"
+                  aria-label="Billing cycle"
                 >
-                  {copy.plans.monthlyLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBillingCycle("yearly")}
-                  className={`nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3.5 font-semibold transition-colors ${
-                    billingCycle === "yearly"
-                      ? "bg-[#f5b33f] text-[#141213]"
-                      : "text-[#d5d4cb] hover:text-white"
-                  }`}
-                >
-                  {copy.plans.yearlyLabel}
-                </button>
-              </div>
-
-              {/* BDT / USD Toggle */}
-              <div
-                className="inline-flex rounded-xl border border-white/15 bg-[#181715]/85 p-1 backdrop-blur-md"
-                role="group"
-                aria-label="Plan currency"
-              >
-                {ACTIVE_CURRENCIES.map((code) => (
                   <button
-                    key={code}
                     type="button"
-                    onClick={() => setCurrency(code)}
-                    className={`font-mono-num nc-text-xs min-h-9 whitespace-nowrap rounded-lg px-3 font-semibold transition-colors ${
-                      currency === code
+                    onClick={() => setBillingCycle("monthly")}
+                    className={`nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
+                      billingCycle === "monthly"
                         ? "bg-[#f5b33f] text-[#141213]"
-                        : "text-[#d5d4cb] hover:text-white"
+                        : "text-[#504C4A] hover:text-[#141213]"
                     }`}
                   >
-                    {code}
+                    {copy.plans.monthlyLabel}
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("yearly")}
+                    className={`nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
+                      billingCycle === "yearly"
+                        ? "bg-[#f5b33f] text-[#141213]"
+                        : "text-[#504C4A] hover:text-[#141213]"
+                    }`}
+                  >
+                    {copy.plans.yearlyLabel}
+                  </button>
+                </div>
+                <div
+                  className="inline-flex rounded-xl border border-[#d8d1c5] bg-[#eee9e0] p-1"
+                  role="group"
+                  aria-label="Plan currency"
+                >
+                  {ACTIVE_CURRENCIES.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setCurrency(code)}
+                      className={`font-mono-num nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
+                        currency === code
+                          ? "bg-[#f5b33f] text-[#141213]"
+                          : "text-[#504C4A] hover:text-[#141213]"
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
               </div>
+            </div>
+
+            <div aria-hidden="true">
+              <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)] items-end gap-x-3 border-b border-[#e4ded2] pb-3">
+                <span />
+                <div
+                  className="grid gap-1 text-center text-[clamp(9px,0.8vw,11px)] font-semibold leading-tight text-[#504C4A]"
+                  style={{ gridTemplateColumns: `repeat(${Math.max(1, planTiers.length)}, minmax(0, 1fr))` }}
+                >
+                  {planTiers.map((tier) => (
+                    <span key={tier.id} title={tier.name} className="break-words">
+                      {tier.id === "Professional" ? "Pro" : tier.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {comparisonMetrics.map(({ label, Icon }, metricIndex) => (
+                <div
+                  key={label}
+                  className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-3 border-b border-[#e4ded2] py-3 last:border-0 last:pb-1"
+                >
+                  <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#504C4A] sm:text-xs">
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#9E5700]" strokeWidth={1.8} />
+                    {label}
+                  </span>
+                  <div
+                    className="grid items-center gap-1"
+                    style={{ gridTemplateColumns: `repeat(${Math.max(1, planTiers.length)}, minmax(0, 1fr))` }}
+                  >
+                    {planTiers.map((tier, tierIndex) => (
+                      <span key={tier.id} className="flex justify-center gap-1">
+                        {planTiers.map((markerTier, markerIndex) => (
+                          <span
+                            key={markerTier.id}
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              markerIndex <= tierIndex ? "bg-[#E3A833]" : "bg-[#d6d1c9]"
+                            } ${markerIndex <= tierIndex ? "nc-plan-capacity-marker" : ""}`}
+                            style={
+                              markerIndex <= tierIndex
+                                ? { animationDelay: `${metricIndex * 180 + tierIndex * 100 + markerIndex * 45}ms` }
+                                : undefined
+                            }
+                          />
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
+        <a
+          href="https://unsplash.com/photos/ly8fl2H-q_E"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Bangladesh urban skyline photograph by Towfiqu barbhuiya on Unsplash"
+          className="absolute bottom-3 left-4 z-20 rounded-md bg-black/45 px-2.5 py-1 text-[10px] font-medium text-white/90 underline decoration-white/40 underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f6b23d]"
+        >
+          Photo: Towfiqu barbhuiya · Unsplash
+        </a>
       </section>
 
       <section id="plans" className="border-t border-[#dedbd2] bg-[#f4f1e9] nc-section">
