@@ -92,8 +92,10 @@ export function AboutUsSection({
                 <img
                   src="/images/sa-corp-executive.jpg"
                   alt="NineCube Digital regional business leadership and client partners"
-                  width={1408}
-                  height={768}
+                  width={1280}
+                  height={720}
+                  decoding="async"
+                  fetchPriority="high"
                   className="nc-kb-zoom-in h-full w-full object-cover object-center"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120F10]/85 via-transparent to-transparent" />

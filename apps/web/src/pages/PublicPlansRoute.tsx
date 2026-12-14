@@ -42,101 +42,66 @@ export function PublicPlansRoute({
 
   return (
     <>
-      <section className="relative min-h-[min(680px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
+      <section className="relative min-h-[min(620px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
         <img
-          src="/images/bangladesh-urban-skyline.jpg"
-          alt=""
-          aria-hidden="true"
-          className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-60"
+          src="/images/plans_hero_dhaka_1797242389970.jpg"
+          alt="Sunlit Bangladeshi corporate planning lounge overlooking modern city greenery"
+          decoding="async"
+          fetchPriority="high"
+          referrerPolicy="no-referrer"
+          className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_48%] opacity-42"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/86 via-[#22231F]/66 to-[#22231F]/40"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/58"
         />
-        <div className="relative z-10 mx-auto grid min-h-[min(680px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,1.05fr)] lg:gap-8 lg:px-12 lg:py-14 xl:px-16">
-          <div className="nc-fade-swap max-w-[760px]">
-            <p className="text-xs font-semibold tracking-[0.04em] text-[#f6b23d]">
+        <div className="relative z-10 mx-auto grid min-h-[min(620px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,1fr)] lg:gap-12 lg:px-12 lg:py-14 xl:px-16">
+          <div className="max-w-[720px]">
+            <p
+              className="nc-hero-copy-enter font-sans text-xs font-semibold uppercase tracking-[0.1em] text-[#f6b23d]"
+              style={{ animationDelay: "0ms" }}
+            >
               {copy.plans.eyebrow}
             </p>
-            <h1 className="font-display nc-prototype-inner-title text-white">
+            <h1
+              className="font-display nc-prototype-inner-title nc-hero-copy-enter text-white"
+              style={{ animationDelay: "70ms" }}
+            >
               {copy.plans.title}
             </h1>
-            <p className="nc-lead max-w-[620px] text-[#d5d4cb]">
+            <p
+              className="nc-hero-copy-enter font-sans max-w-[560px] text-base leading-[1.7] text-[#d5d4cb]"
+              style={{ animationDelay: "140ms" }}
+            >
               {copy.plans.subtitle}
             </p>
           </div>
 
           <div
             role="group"
-            aria-label="Plan capacity comparison and pricing options"
+            aria-label="Plan capacity comparison"
             data-guide-avoid
-            className="mx-auto w-full max-w-[560px] rounded-2xl border border-white/65 bg-[#F8F5F0]/95 p-4 text-[#141213] shadow-[0_24px_64px_-32px_rgba(0,0,0,0.7)] sm:p-5"
+            className="nc-hero-copy-enter mx-auto w-full max-w-[560px] rounded-2xl border border-white/65 bg-[#F8F5F0]/95 p-5 text-[#141213] shadow-[0_24px_64px_-28px_rgba(0,0,0,0.65)] sm:p-6 lg:mr-0"
+            style={{ animationDelay: "140ms" }}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4ded2] pb-3">
-              <span className="text-[11px] font-semibold tracking-[0.04em] text-[#504C4A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4ded2] pb-3.5">
+              <span className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-[#22231f]">
                 Plan capacity
               </span>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <div
-                  className="inline-flex rounded-xl border border-[#d8d1c5] bg-[#eee9e0] p-1"
-                  role="group"
-                  aria-label="Billing cycle"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("monthly")}
-                    className={`nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
-                      billingCycle === "monthly"
-                        ? "bg-[#f5b33f] text-[#141213]"
-                        : "text-[#504C4A] hover:text-[#141213]"
-                    }`}
-                  >
-                    {copy.plans.monthlyLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle("yearly")}
-                    className={`nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
-                      billingCycle === "yearly"
-                        ? "bg-[#f5b33f] text-[#141213]"
-                        : "text-[#504C4A] hover:text-[#141213]"
-                    }`}
-                  >
-                    {copy.plans.yearlyLabel}
-                  </button>
-                </div>
-                <div
-                  className="inline-flex rounded-xl border border-[#d8d1c5] bg-[#eee9e0] p-1"
-                  role="group"
-                  aria-label="Plan currency"
-                >
-                  {ACTIVE_CURRENCIES.map((code) => (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => setCurrency(code)}
-                      className={`font-mono-num nc-text-xs min-h-8 whitespace-nowrap rounded-lg px-2.5 font-semibold transition-colors ${
-                        currency === code
-                          ? "bg-[#f5b33f] text-[#141213]"
-                          : "text-[#504C4A] hover:text-[#141213]"
-                      }`}
-                    >
-                      {code}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <span className="font-mono-num rounded-lg border border-[#ded7c8] bg-[#eee9e0] px-2.5 py-1 text-[11px] font-semibold text-[#504C4A]">
+                {billingCycle === "yearly" ? copy.plans.yearlyLabel : copy.plans.monthlyLabel} · {currency}
+              </span>
             </div>
 
             <div aria-hidden="true">
-              <div className="mt-3 grid grid-cols-[72px_minmax(0,1fr)] items-end gap-x-3 border-b border-[#e4ded2] pb-3">
+              <div className="mt-3.5 grid grid-cols-[100px_minmax(0,1fr)] items-end gap-x-3 border-b border-[#e4ded2] pb-3 sm:grid-cols-[112px_minmax(0,1fr)]">
                 <span />
                 <div
-                  className="grid gap-1 text-center text-[clamp(9px,0.8vw,11px)] font-semibold leading-tight text-[#504C4A]"
+                  className="grid gap-1 text-center font-sans text-[clamp(10px,0.85vw,12px)] font-semibold leading-tight text-[#504C4A]"
                   style={{ gridTemplateColumns: `repeat(${Math.max(1, planTiers.length)}, minmax(0, 1fr))` }}
                 >
                   {planTiers.map((tier) => (
-                    <span key={tier.id} title={tier.name} className="break-words">
+                    <span key={tier.id} title={tier.name} className="whitespace-nowrap">
                       {tier.id === "Professional" ? "Pro" : tier.name}
                     </span>
                   ))}
@@ -146,9 +111,9 @@ export function PublicPlansRoute({
               {comparisonMetrics.map(({ label, Icon }, metricIndex) => (
                 <div
                   key={label}
-                  className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-3 border-b border-[#e4ded2] py-3 last:border-0 last:pb-1"
+                  className="grid grid-cols-[100px_minmax(0,1fr)] items-center gap-x-3 border-b border-[#e4ded2] py-3.5 last:border-0 last:pb-1 sm:grid-cols-[112px_minmax(0,1fr)]"
                 >
-                  <span className="flex items-center gap-1.5 text-[10px] font-medium text-[#504C4A] sm:text-xs">
+                  <span className="flex items-center gap-2 whitespace-nowrap font-sans text-[12px] font-medium text-[#504C4A] sm:text-[13px]">
                     <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#9E5700]" strokeWidth={1.8} />
                     {label}
                   </span>
@@ -179,21 +144,87 @@ export function PublicPlansRoute({
             </div>
           </div>
         </div>
-        <a
-          href="https://unsplash.com/photos/ly8fl2H-q_E"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Bangladesh urban skyline photograph by Towfiqu barbhuiya on Unsplash"
-          className="absolute bottom-3 left-4 z-20 rounded-md bg-black/45 px-2.5 py-1 text-[10px] font-medium text-white/90 underline decoration-white/40 underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f6b23d]"
-        >
-          Photo: Towfiqu barbhuiya · Unsplash
-        </a>
       </section>
 
       <section id="plans" className="border-t border-[#dedbd2] bg-[#f4f1e9] nc-section">
         <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
+          <div className="flex flex-col justify-between gap-4 border-b border-[#dedbd2] pb-6 lg:flex-row lg:items-end">
+            <div>
+              <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9E5700]">
+                Transparent pricing
+              </div>
+              <h2 className="font-display mt-2 text-[clamp(26px,2.6vw,34px)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#141213]">
+                Choose your operating plan
+              </h2>
+            </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="flex flex-wrap items-end gap-3.5">
+              <div>
+                <div className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#504C4A]">
+                  Billing cycle
+                </div>
+                <div
+                  className="inline-flex rounded-xl border border-[#d6d0c4] bg-[#eae5db] p-1"
+                  role="group"
+                  aria-label="Billing cycle"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("monthly")}
+                    aria-pressed={billingCycle === "monthly"}
+                    className={`nc-transition min-h-9 whitespace-nowrap rounded-lg px-3.5 font-sans text-xs font-semibold ${
+                      billingCycle === "monthly"
+                        ? "nc-neu-accent text-[#141213]"
+                        : "text-[#504C4A] hover:text-[#141213]"
+                    }`}
+                  >
+                    {copy.plans.monthlyLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle("yearly")}
+                    aria-pressed={billingCycle === "yearly"}
+                    className={`nc-transition min-h-9 whitespace-nowrap rounded-lg px-3.5 font-sans text-xs font-semibold ${
+                      billingCycle === "yearly"
+                        ? "nc-neu-accent text-[#141213]"
+                        : "text-[#504C4A] hover:text-[#141213]"
+                    }`}
+                  >
+                    {copy.plans.yearlyLabel}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-[#504C4A]">
+                  Currency
+                </div>
+                <div
+                  className="inline-flex rounded-xl border border-[#d6d0c4] bg-[#eae5db] p-1"
+                  role="group"
+                  aria-label="Plan currency"
+                >
+                  {ACTIVE_CURRENCIES.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setCurrency(code)}
+                      aria-pressed={currency === code}
+                      className={`font-mono-num nc-transition min-h-9 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold ${
+                        currency === code
+                          ? "nc-neu-accent text-[#141213]"
+                          : "text-[#504C4A] hover:text-[#141213]"
+                      }`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {planTiers.map((tier) => {
               const featured = tier.id === "Professional";
               const displayPrice = getTierMonthlyPrice(tier, billingCycle);

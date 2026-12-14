@@ -92,14 +92,15 @@ export function guestWelcome(): GuideMsg {
     role: "bot",
     welcome: true,
     text:
-      "Hi — I'm the NineCube Guide. I can explain the 8 SaaS modules, 14 done-for-you services, the 4-layer CMP, bundled pricing and the Merchant Club.",
+      "Welcome to NineCube Digital. I can guide you through our bundled BDT & USD plans, the 4-layer platform architecture, Layer 3 connectors & outgoing webhooks, 14 enablement services, and the Merchant Club.",
     actions: [
       { label: "View plans", route: "#plans" },
-      { label: "Explore the platform", route: "#platform" }
+      { label: "Explore the platform", route: "#platform" },
+      { label: "Launch 24h sandbox", route: "sandbox" }
     ],
     suggestions: [
       "What plans do you offer?",
-      "How does Layer 3 sync work?",
+      "How do connectors & webhooks work?",
       "Explain the Merchant Club",
       "Book a walkthrough"
     ]
@@ -109,18 +110,19 @@ export function guestWelcome(): GuideMsg {
 export function workspaceWelcome(role: Role, tenantName: string): GuideMsg {
   const text =
     role === "Owner"
-      ? `I can see live stock, overdue invoices, orders, connectors and CMP metrics for ${tenantName}. Ask for a check or jump straight to a screen.`
+      ? `Connected to live stock, overdue invoices, orders, outgoing webhooks, and CMP metrics for ${tenantName}. Run a check or jump directly to any module.`
       : role === "Inventory"
-        ? `I can see live SKU balances and reorder alerts for ${tenantName}. Ask for a check or jump straight to the shop.`
+        ? `Connected to live SKU balances and reorder thresholds for ${tenantName}. Run a check or open the shop ledger below.`
         : role === "Customer"
-          ? "I can help you track orders, view your invoices and reach support."
-          : `I can see live stock, orders, invoices and support tickets for ${tenantName}. Ask for a check or jump straight to a screen.`;
+          ? `Connected to your orders, invoices, and support history with ${tenantName}.`
+          : `Connected to live stock, orders, invoices, and support tickets for ${tenantName}. Run a check or jump directly to a screen.`;
 
   const actions: GuideAction[] =
     role === "Owner"
       ? [
           { label: "Open CMP Cockpit", route: "cmp" },
-          { label: "Low stock", route: "store" }
+          { label: "Check Webhooks", route: "connectors" },
+          { label: "Check Stock", route: "store" }
         ]
       : role === "Inventory"
         ? [{ label: "Open My Online Shop", route: "store" }]
@@ -139,7 +141,7 @@ export function workspaceWelcome(role: Role, tenantName: string): GuideMsg {
 
 export function guidePrompts(role?: Role | null): string[] {
   if (role === "Owner") {
-    return ["Which SKUs are low on stock?", "Check overdue invoices", "Explain 3-way reconciliation", "Open Merchant Club"];
+    return ["Which SKUs are low on stock?", "Check overdue invoices", "How do outgoing webhooks work?", "Open Merchant Club"];
   }
   if (role === "Inventory") {
     return [
@@ -155,101 +157,110 @@ export function guidePrompts(role?: Role | null): string[] {
   if (role === "Staff") {
     return ["Which SKUs are low on stock?", "Check overdue invoices", "How do I book Steadfast?", "Explain Merchant Club"];
   }
-  return ["What plans do you offer?", "How does Layer 3 sync work?", "Explain the Merchant Club", "Book a walkthrough"];
+  return ["What plans do you offer?", "How do connectors & webhooks work?", "Explain the Merchant Club", "Book a walkthrough"];
 }
 
 /**
  * Offline fallback for the public widget if /api/guide/public is unreachable.
- * Deliberately concise but factually aligned with the live catalog.
+ * Deliberately concise but factually aligned with the live catalog and backend engine.
  */
 export function fallbackGuestReply(text: string): { text: string; actions: GuideAction[]; suggestions: string[] } {
   const t = text.toLowerCase();
 
-  if (/plan|pricing|price|tier|starter|growth|professional|enterprise|cost/.test(t)) {
+  if (/plan|pricing|price|tier|starter|growth|professional|enterprise|cost|yearly|annual|monthly|discount/.test(t)) {
     return {
       text:
-        "NineCube Digital offers four bundled tiers: Starter (৳5,000/mo), Growth (৳12,500/mo), Professional (৳24,000/mo with Executive Cockpit and Merchant Club) and Enterprise (৳48,000/mo with custom ERP and dedicated onboarding). Prices are available in BDT and USD.",
+        "NineCube Digital offers four bundled tiers with Monthly or Yearly billing (20% annual savings) in BDT and USD:\n\n" +
+        "• Starter — ৳5,000/mo · 1 online store, 100 SKUs, 3 staff seats\n" +
+        "• Growth — ৳12,500/mo · 2 online stores, 1,000 SKUs, 10 staff seats\n" +
+        "• Professional — ৳24,000/mo · 5 stores, 10,000 SKUs, unlimited staff, CMP Cockpit & Merchant Club\n" +
+        "• Enterprise — ৳48,000/mo · unlimited entities, custom webhooks & dedicated SLA",
       actions: [
-        { label: "View bundled plans", route: "#plans" },
-        { label: "Enlist your business", route: "#contact" }
+        { label: "Compare plans in BDT & USD", route: "#plans" },
+        { label: "Discuss a project", route: "#contact" }
       ],
-      suggestions: ["What is included in Professional?", "Is Merchant Club included?", "Can I start with a free trial?"]
+      suggestions: ["What is included in Professional?", "Is Merchant Club included?", "Launch a 24h sandbox"]
     };
   }
   if (/club|supplier|wholesale|export|b2b|sourcing|directory/.test(t)) {
     return {
       text:
-        "The Merchant Club is NineCube Digital's verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal — included in Professional.",
+        "Merchant Club is NineCube Digital's verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal — included in Professional.",
       actions: [
-        { label: "Explore Merchant Club", route: "#club" },
-        { label: "Enlist your business", route: "#contact" }
+        { label: "See Professional + Club", route: "#plans" },
+        { label: "Apply for membership", route: "#contact" }
       ],
-      suggestions: ["Who is in the directory?", "What does membership cost?", "How do I apply?"]
+      suggestions: ["What plans include Merchant Club?", "How does BDT & USD billing work?", "Book a walkthrough"]
     };
   }
-  if (/connect|woo|shopify|stripe|ssl|bkash|sync|integration|layer 3/.test(t)) {
+  if (/webhook|hmac|connect|woo|shopify|stripe|ssl|bkash|nagad|sync|integration|layer 3/.test(t)) {
     return {
       text:
-        "Layer 3 CCE v1 connects WooCommerce, Stripe, SSLCommerz/bKash and Steadfast through signed webhooks and 15-minute scheduled syncs, with idempotent deduplication and an AES-256-GCM token vault. No migration is required.",
+        "Layer 3 CCE v1 connects WooCommerce, Shopify, bKash, Nagad, SSLCommerz, Stripe, and Steadfast via signed webhooks and 15-minute syncs — plus real-time outgoing HMAC-SHA256 webhooks for `order.placed` and `inventory.adjusted` events.",
       actions: [
-        { label: "See the platform layers", route: "#platform" },
-        { label: "Book a walkthrough", route: "#contact" }
+        { label: "Explore platform layers", route: "#platform" },
+        { label: "Launch 24h sandbox", route: "sandbox" }
       ],
-      suggestions: ["Does it support Shopify?", "Can I keep WooCommerce?", "How are payments reconciled?"]
+      suggestions: ["Can I keep my WooCommerce store?", "How does Steadfast courier sync work?", "Book a walkthrough"]
     };
   }
   if (/stock|inventory|sku|reorder|oversell/.test(t)) {
     return {
       text:
-        "The Stock Tracker is an append-only ledger with an atomic stock lock at checkout, so parallel buyers cannot take the same unit. Reorder thresholds flag low SKUs before they run out.",
+        "The Stock Tracker uses an append-only ledger with transactional atomic stock locks at checkout so parallel orders never oversell, plus automated low-SKU reorder alerts.",
       actions: [
-        { label: "See the platform", route: "#platform" },
+        { label: "Explore the platform", route: "#platform" },
         { label: "Book a walkthrough", route: "#contact" }
       ],
-      suggestions: ["How does the stock lock work?", "What happens at the reorder point?", "Can I import my SKUs?"]
+      suggestions: ["How do outgoing webhooks track inventory?", "What plans do you offer?"]
     };
   }
   if (/invoice|bill|payment|overdue|settlement|remind/.test(t)) {
     return {
       text:
-        "Billing & Invoices creates hosted invoices with signed payment links, tracks overdue balances and reconciles gateway, courier and bank figures in one ledger. Money is stored as integer minor units with an explicit currency code.",
+        "Billing & Invoices creates hosted BDT & USD payment links, tracks overdue receivables, and reconciles gateway, courier COD, and bank settlements in integer minor units.",
       actions: [
-        { label: "See the platform", route: "#platform" },
-        { label: "Book a walkthrough", route: "#contact" }
+        { label: "Explore the platform", route: "#platform" },
+        { label: "Compare plans", route: "#plans" }
       ],
-      suggestions: ["Do you support Stripe?", "Can customers pay in USD?", "How does reconciliation work?"]
+      suggestions: ["What gateways are supported?", "Explain 3-way reconciliation"]
     };
   }
   if (/role|rbac|permission|login|sandbox|switch user/.test(t)) {
     return {
       text:
-        "NineCube Digital uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role. You can test them in the demo tenant or launch an isolated 24-hour sandbox.",
+        "NineCube Digital enforces 5 isolated roles: Guest, Customer, Staff, Inventory, and Owner/MD. You can test every role live in the demo tenant or spin up an isolated 24-hour sandbox.",
       actions: [
         { label: "Test the 5 roles", route: "auth" },
         { label: "Launch 24h sandbox", route: "sandbox" }
       ],
-      suggestions: ["How do I switch roles?", "What can Staff see?", "Is the sandbox isolated?"]
+      suggestions: ["What can Staff see?", "View bundled plans"]
     };
   }
-  if (/walkthrough|contact|talk|book|demo|quote|advisor/.test(t)) {
+  if (/walkthrough|contact|talk|book|demo|quote|advisor|discuss/.test(t)) {
     return {
       text:
-        "The fastest next step is a 45-minute working session covering your storefront, stock, invoices, departments, connectors and cross-border trade. You can also launch a 24-hour sandbox first.",
+        "Book a 45-minute working walkthrough with our Dhaka team to map your storefront, stock, invoicing, connectors, and cross-border workflow — or launch a 24-hour sandbox first.",
       actions: [
-        { label: "Book a walkthrough", route: "#contact" },
+        { label: "Discuss a project", route: "#contact" },
         { label: "Launch 24h sandbox", route: "sandbox" }
       ],
-      suggestions: ["What happens in the walkthrough?", "Can I try a sandbox first?", "Do you work outside Bangladesh?"]
+      suggestions: ["What plans do you offer?", "Explore enablement services"]
     };
   }
   return {
     text:
-      "I can help with plans and pricing, the 4-layer platform, Layer 3 connectors, multi-currency storefronts, the 5 roles, the Merchant Club and the live demo. Pick a prompt below or ask in your own words.",
+      "I can help with bundled BDT & USD plans, the 4-layer platform, Layer 3 connectors & outgoing webhooks, the 5 isolated roles, our 14 enablement services, and the Merchant Club.",
     actions: [
       { label: "View plans", route: "#plans" },
       { label: "Explore the platform", route: "#platform" },
-      { label: "Book a walkthrough", route: "#contact" }
+      { label: "Discuss a project", route: "#contact" }
     ],
-    suggestions: ["What plans do you offer?", "How does Layer 3 sync work?", "Explain the Merchant Club", "Book a walkthrough"]
+    suggestions: [
+      "What plans do you offer?",
+      "How do connectors & webhooks work?",
+      "Explain the Merchant Club",
+      "Book a walkthrough"
+    ]
   };
 }

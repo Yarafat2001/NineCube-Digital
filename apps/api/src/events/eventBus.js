@@ -1,6 +1,7 @@
 import { withTransaction, writeAuditLog } from "../db/database.js";
 import { isTransientPostgresError } from "../db/postgres.js";
 import { uid } from "../utils/security.js";
+import { ALLOWED_WEBHOOK_EVENTS, dispatchOutgoingWebhooksForEvent } from "../utils/webhookDispatcher.js";
 
 export async function emitOutboxEvent(dbOrTx, {
   tenantId,
@@ -106,7 +107,7 @@ function canListenerReceiveEvent(listener, event, payload) {
   return false;
 }
 
-export function createEventDispatcher(db, { buildAttentionAlerts }) {
+export function createEventDispatcher(db, { buildAttentionAlerts, webhookFetch = globalThis.fetch }) {
   const listeners = new Map();
   let drainPromise = null;
   let drainScheduled = false;
@@ -300,6 +301,16 @@ export function createEventDispatcher(db, { buildAttentionAlerts }) {
     if (DISPATCH_NOTIFICATION_TYPES.has(event.event_type)) {
       await runIdempotentConsumer(event, "billing_fulfillment_dispatcher", async () => {
         return `Dispatched downstream workflow for ${event.event_type}`;
+      });
+    }
+
+    if (ALLOWED_WEBHOOK_EVENTS.has(event.event_type)) {
+      await runIdempotentConsumer(event, "outgoing_webhook_dispatcher", async () => {
+        const res = await dispatchOutgoingWebhooksForEvent(db, event, payload, { fetchImpl: webhookFetch });
+        if (res.matched === 0) {
+          return `No active webhooks subscribed to ${event.event_type}`;
+        }
+        return `Dispatched ${res.delivered}/${res.matched} outgoing webhook(s)${res.failed ? ` (${res.failed} failed)` : ""}`;
       });
     }
 

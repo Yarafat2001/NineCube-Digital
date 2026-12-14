@@ -55,9 +55,9 @@ export function CorporateNavbar({
           className="nc-cube-brand inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f59e0b]"
         >
           <CubeMark size={26} />
-          <span className="font-display text-[19px] font-bold tracking-[-0.03em] text-[#22231f] sm:text-[21px]">
-            NINECUBE
-            <span className="ml-1.5 font-normal tracking-[-0.01em] text-[#66605C]">DIGITAL</span>
+          <span className="font-sans text-[20px] font-[850] tracking-[-0.06em] text-[#22231f] sm:text-[21px]">
+            NineCube
+            <span className="ml-1 font-[450] tracking-[-0.04em] text-[#77786f]">Digital</span>
           </span>
         </button>
 
@@ -88,14 +88,14 @@ export function CorporateNavbar({
           <button
             type="button"
             onClick={onGoLogin}
-            className="nc-transition whitespace-nowrap py-1 text-[13px] font-semibold text-[#4f504a] hover:text-[#22231f]"
+            className="nc-transition whitespace-nowrap py-1 font-sans text-[13px] font-semibold text-[#4f504a] hover:text-[#22231f]"
           >
             Sign in
           </button>
           <button
             type="button"
             onClick={onGoSignUp}
-            className="nc-neu-accent nc-transition nc-btn-press inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-semibold text-[#141213]"
+            className="nc-neu-accent nc-transition nc-btn-press inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-4 py-2 font-sans text-[13px] font-semibold text-[#141213]"
           >
             Sign up
           </button>
@@ -107,7 +107,7 @@ export function CorporateNavbar({
           onClick={() => setMobileMenu((v) => !v)}
           aria-label={mobileMenu ? "Close navigation" : "Open navigation"}
           aria-expanded={mobileMenu}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-[3px] border border-[#dedbd2] bg-[#fffefa] text-[#22231f] lg:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#dedbd2] bg-[#fffefa] text-[#22231f] lg:hidden"
         >
           {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

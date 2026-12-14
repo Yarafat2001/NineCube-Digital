@@ -27,7 +27,7 @@ const ROUTE_ROLES = {
 
 export const GUEST_SUGGESTIONS = [
   "What plans do you offer?",
-  "How does Layer 3 sync work?",
+  "How do connectors & webhooks work?",
   "Explain the Merchant Club",
   "Book a walkthrough"
 ];
@@ -36,7 +36,7 @@ export const WORKSPACE_SUGGESTIONS = {
   Owner: [
     "Which SKUs are low on stock?",
     "Check overdue invoices",
-    "Explain 3-way reconciliation",
+    "How do outgoing webhooks work?",
     "Open Merchant Club"
   ],
   Staff: [
@@ -72,19 +72,19 @@ export function classifyGuideIntent(raw) {
   if (/^(bye|goodbye|see you|that'?s all|done)[\s!.,]*$/.test(t)) return "bye";
 
   if (/club|supplier|wholesale|\bexports?\b|\bimports?\b|\bimporters?\b|\bexporters?\b|b2b|sourcing|directory|trade network|partner|apply|membership|\bmembers?\b|\bmarkets?\b|\bregions?\b|\bcountr(y|ies)\b/.test(t)) return "club";
-  if (/plan|pricing|price|tier|starter|growth|professional|enterprise|subscription|how much|cost|bundle/.test(t)) return "plans";
+  if (/plan|pricing|price|tier|starter|growth|professional|enterprise|subscription|how much|cost|bundle|yearly|annual|monthly|discount/.test(t)) return "plans";
   if (/cmp|cockpit|layer 4|reconcil|margin|profit|revenue|dashboard|owner'?s overview|needs attention/.test(t)) return "cmp";
   if (/stock|inventory|sku|reorder|warehouse|oversell|restock/.test(t)) return "stock";
   if (/invoice|bill|overdue|payment link|settlement|receivable|remind|accounts receivable/.test(t)) return "invoice";
-  if (/connect|connector|woocommerce|woo\b|shopify|stripe|sslcommerz|bkash|sync|integration|layer 3|erp|api/.test(t)) return "connectors";
+  if (/webhook|hmac|connect|connector|woocommerce|woo\b|shopify|stripe|sslcommerz|bkash|nagad|sync|integration|layer 3|erp|api/.test(t)) return "connectors";
   if (/ticket|help desk|support queue|complaint|return request/.test(t)) return "tickets";
-  if (/order|courier|steadfast|dhl|fedex|carrier|ship|deliver|parcel|rto|fulfil|dispatch|tracking/.test(t)) return "orders";
+  if (/order|courier|steadfast|pathao|dhl|fedex|carrier|ship|deliver|parcel|rto|fulfil|dispatch|tracking/.test(t)) return "orders";
   if (/role|rbac|permission|access control|login|sandbox|switch user|\b(staff|inventory|customer|owner|md)\b/.test(t)) return "roles";
-  if (/service|brand|logo|photo|ads|marketing|seo|social|marketplace|training|consult|accounting|custom (build|website|software)|website build/.test(t)) return "services";
+  if (/enablement|service|brand|logo|photo|ads|marketing|seo|social|marketplace|training|consult|accounting|custom (build|website|software)|website build/.test(t)) return "services";
   if (/storefront|website|online shop|my shop|product page|checkout|multi-currency|currenc|\bdemo\b|live demo|demo store/.test(t)) return "storefront";
   if (/audit|immutable|secure|security|recordable|ledger|compliance|tenant isolat|data isolat/.test(t)) return "security";
   if (/department|team|budget|kpi|project/.test(t)) return "departments";
-  if (/walkthrough|talk to|speak to|contact|book (a|an)? ?(call|demo|walkthrough)|request a quote|advisor|sales/.test(t)) return "contact";
+  if (/walkthrough|talk to|speak to|contact|book (a|an)? ?(call|demo|walkthrough)|request a quote|advisor|sales|discuss/.test(t)) return "contact";
   if (/help|what can you do|how can you help|capabilities|what is ninecube|who are you|getting started|how does it work/.test(t)) return "help";
 
   return "fallback";
@@ -116,10 +116,12 @@ export function buildPublicGuideReply(raw) {
     case "greeting":
       return {
         ...base,
-        text: "Hi — I'm the NineCube Guide. I can explain the 8 SaaS modules, 14 done-for-you services, the 4-layer CMP, bundled pricing and the Merchant Club. What would you like to explore?",
+        text:
+          "Welcome to NineCube Digital. I can walk you through our 4-layer commerce platform, bundled BDT & USD plans, 14 enablement services, Layer 3 connectors and webhooks, or the South Asia Merchant Club.\n\nWhat would you like to review first?",
         actions: [
           { label: "View plans", route: "#plans" },
-          { label: "Explore the platform", route: "#platform" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "Explore enablement", route: "#enablement" }
         ]
       };
 
@@ -127,21 +129,21 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube Digital has four bundled tiers, billed monthly in BDT and USD:\n\n" +
-          "• Starter — ৳5,000/mo · 1 storefront, 100 SKUs, 3 staff, BDT & USD checkout\n" +
-          "• Growth — ৳12,500/mo · 2 storefronts, 1,000 SKUs, 10 staff, Steadfast + WooCommerce\n" +
-          "• Professional — ৳24,000/mo · 5 storefronts, 10,000 SKUs, unlimited staff, BDT & USD, Layer 4 CMP and Merchant Club\n" +
-          "• Enterprise — ৳48,000/mo · unlimited entities, dedicated SLA, custom APIs and training\n\n" +
-          "Every tier includes the storefront, atomic stock ledger and hosted invoicing.",
+          "NineCube Digital offers four bundled plans with Monthly or Yearly billing (20% annual savings), priced clearly in BDT and USD:\n\n" +
+          "• Starter — ৳5,000/mo · 1 online store, 100 SKUs, 3 staff seats, BDT & USD checkout\n" +
+          "• Growth — ৳12,500/mo · 2 online stores, 1,000 SKUs, 10 staff seats, Steadfast & WooCommerce sync\n" +
+          "• Professional — ৳24,000/mo · 5 online stores, 10,000 SKUs, unlimited staff, Layer 4 CMP Cockpit & Merchant Club\n" +
+          "• Enterprise — ৳48,000/mo · unlimited branches, custom ERP webhooks, SLA & dedicated onboarding\n\n" +
+          "Every tier includes the atomic stock ledger, hosted payment links, and immutable audit trail.",
         actions: [
-          { label: "View bundled plans", route: "#plans" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Compare plans in BDT & USD", route: "#plans" },
+          { label: "Discuss a project", route: "#contact" }
         ],
         suggestions: [
           "What is included in Professional?",
           "Is Merchant Club included?",
-          "Can I start with a sandbox?",
-          "How many currencies are supported?"
+          "Launch a 24h sandbox",
+          "How do connectors & webhooks work?"
         ]
       };
 
@@ -149,17 +151,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Merchant Club is NineCube Digital's verified South Asia B2B network — ৳2,500/month or regional equivalent, and included in Professional.\n\n" +
-          "Members include manufacturers, suppliers, distributors, importers/exporters and trade advisors across five zones: Bangladesh, India, Sri Lanka, Pakistan and Nepal. Filter the directory by zone, and contact details are shared only after business verification.",
+          "Merchant Club is NineCube Digital's verified South Asia B2B network connecting manufacturers, wholesale hubs, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal.\n\n" +
+          "• Access — Included inside the Professional plan, or ৳2,500/month standalone\n" +
+          "• Verification — Business credentials are reviewed before contact details are shared\n" +
+          "• Cross-border ready — Supports both local BDT orders and USD export invoicing",
         actions: [
-          { label: "Explore Merchant Club", route: "#club" },
-          { label: "Apply to the Club", route: "#contact" }
+          { label: "See Professional + Club", route: "#plans" },
+          { label: "Apply for membership", route: "#contact" }
         ],
         suggestions: [
-          "Who is in the directory?",
-          "What does membership cost?",
-          "How do I apply?",
-          "Which markets are covered?"
+          "What plans include Merchant Club?",
+          "How does BDT & USD billing work?",
+          "Book a walkthrough"
         ]
       };
 
@@ -167,17 +170,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Layer 4 is the executive CMP cockpit. It consolidates revenue, orders, average order value, channel share, a 12-week trend and net margin, then runs 3-way settlement reconciliation and raises Needs Attention alerts.\n\n" +
-          "Every transition is written to an immutable audit log, so the number you see can be traced back to the record that produced it.",
+          "Layer 4 is the Owner-only CMP Cockpit. It consolidates showroom and online revenue, order velocity, channel share, 12-week trends, and net margin into one executive view:\n\n" +
+          "• 3-Way Reconciliation — Matches storefront orders against courier COD collections and bank settlements\n" +
+          "• Needs Attention — Surfaces low-stock SKUs, overdue receivables, and budget overruns automatically\n" +
+          "• Immutable Traceability — Every figure links back to timestamped ledger and audit entries",
         actions: [
-          { label: "See the CMP cockpit", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "Launch 24h sandbox", route: "sandbox" }
         ],
         suggestions: [
           "What is 3-way reconciliation?",
-          "Is there an audit log?",
           "Which roles can see the cockpit?",
-          "How is net margin calculated?"
+          "How do connectors & webhooks work?"
         ]
       };
 
@@ -185,16 +189,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "The Stock Tracker is an append-only ledger. Checkout runs inside an atomic stock lock, so parallel buyers cannot take the same unit. Reorder thresholds flag low SKUs before they run out, and every adjustment is recorded against the SKU with actor and timestamp.",
+          "NineCube's Stock Tracker uses an append-only inventory ledger built to prevent overselling across showroom counters and online storefronts:\n\n" +
+          "• Atomic Stock Lock — Concurrent checkouts lock inventory transactionally so two buyers never claim the final unit\n" +
+          "• Early Reorder Alerts — Low-SKU thresholds warn Inventory and Owner teams before stockouts occur\n" +
+          "• Full Ledger Trace — Every sale, restock, and return logs actor, role, quantity delta, and reference ID",
         actions: [
-          { label: "See the platform", route: "#platform" },
+          { label: "Explore the platform", route: "#platform" },
           { label: "Book a walkthrough", route: "#contact" }
         ],
         suggestions: [
-          "How does the stock lock work?",
-          "What happens at the reorder point?",
-          "Can I import my SKUs?",
-          "Does it support multiple warehouses?"
+          "How do outgoing webhooks track inventory?",
+          "Can I keep WooCommerce?",
+          "What plans do you offer?"
         ]
       };
 
@@ -202,17 +208,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Billing & Invoices creates hosted invoices with signed payment links, tracks overdue balances, records settlements and reconciles gateway, courier and bank figures in one ledger.\n\n" +
-          "Money is stored as integer minor units with an explicit currency code — never floating point — so BDT and USD totals stay exact.",
+          "Billing & Invoices unifies customer billing, wholesale payment links, and settlement tracking on one ledger:\n\n" +
+          "• Hosted Payment Links — Send signed links where buyers pay in BDT or USD via bKash, Nagad, SSLCommerz, or Stripe\n" +
+          "• Integer Minor Units — Monetary totals are stored as exact integer minor units with explicit currency codes\n" +
+          "• Automated Status — Settled invoices clear overdue queues and update the Owner profit summary immediately",
         actions: [
-          { label: "See the platform", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "Compare plans", route: "#plans" }
         ],
         suggestions: [
-          "Do you support Stripe?",
-          "Can customers pay in USD?",
-          "How does reconciliation work?",
-          "Can I send payment reminders?"
+          "What gateways are supported?",
+          "Explain 3-way reconciliation",
+          "Book a walkthrough"
         ]
       };
 
@@ -220,17 +227,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Layer 3 CCE v1 connects what you already run. It ingests signed webhooks and 15-minute scheduled syncs from WooCommerce, Stripe, SSLCommerz/bKash and Steadfast, deduplicates events idempotently and seals tokens in an AES-256-GCM vault.\n\n" +
-          "There is no risky migration — you can disconnect any connector at any time.",
+          "Layer 3 CCE v1 connects your existing commerce stack with zero forced migration:\n\n" +
+          "• Storefronts & Gateways — Sync WooCommerce, Shopify, bKash, Nagad, SSLCommerz, Stripe, and Steadfast via signed webhooks and 15-minute scheduled syncs\n" +
+          "• Outgoing Webhooks — Subscribe external ERPs or fulfillment tools to real-time `order.placed` and `inventory.adjusted` events signed with `X-NineCube-Signature` (HMAC-SHA256)\n" +
+          "• Security — Credentials sit in an AES-256-GCM vault with idempotent event deduplication and HTTPS/SSRF protection",
         actions: [
-          { label: "See the platform layers", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Explore platform layers", route: "#platform" },
+          { label: "Launch 24h sandbox", route: "sandbox" }
         ],
         suggestions: [
-          "Does it support Shopify?",
-          "Can I keep WooCommerce?",
-          "How are payments reconciled?",
-          "Is there an API?"
+          "Can I keep my WooCommerce store?",
+          "How does Steadfast courier sync work?",
+          "Book a walkthrough"
         ]
       };
 
@@ -238,17 +246,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Orders flow from checkout to packing slip, Steadfast booking, tracking and settlement. Returns and RTO are tracked against the original order, and courier status is pulled back into the same record.\n\n" +
-          "You can see the full flow running on the Dhaka Thread & Co. demo storefront.",
+          "Every order moves cleanly from checkout through packing slip, courier dispatch, and cash reconciliation:\n\n" +
+          "• One-Click Dispatch — Book Steadfast pickups directly from your storefront order queue\n" +
+          "• Return & RTO Tracking — Returns and Cash-on-Delivery exceptions reconcile back to the original order ledger\n" +
+          "• Live Demo — Test the complete storefront and checkout journey on Dhaka Thread & Co.",
         actions: [
-          { label: "Open the live demo", route: "/shop/dhaka-thread" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Open live demo store", route: "/shop/dhaka-thread" },
+          { label: "See how it works", route: "#how" }
         ],
         suggestions: [
-          "Can I book Steadfast in one click?",
-          "How is RTO tracked?",
-          "Show me a live order",
-          "Does it support DHL?"
+          "How does Layer 3 sync work?",
+          "Explain 3-way reconciliation",
+          "Launch 24h sandbox"
         ]
       };
 
@@ -256,17 +265,20 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube Digital uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role, so a Staff member cannot open owner-only CMP or finance pages.\n\n" +
-          "You can test the roles in the demo tenant or launch an isolated 24-hour sandbox.",
+          "NineCube Digital enforces strict 5-role access control across both UI navigation and backend API endpoints:\n\n" +
+          "• Owner / MD — Full access to CMP Cockpit, Money & Profit, Connectors, Webhooks, and Audit Logs\n" +
+          "• Staff — Daily orders, invoicing, department tasks, support tickets, and Merchant Club\n" +
+          "• Inventory — Focused shop and stock ledger controls without financial exposure\n" +
+          "• Customer & Guest — Scoped order tracking, invoices, and public storefront access\n\n" +
+          "You can switch between live demo roles immediately or spin up an isolated 24-hour sandbox.",
         actions: [
           { label: "Test the 5 roles", route: "auth" },
           { label: "Launch 24h sandbox", route: "sandbox" }
         ],
         suggestions: [
-          "How do I switch roles?",
           "What can Staff see?",
-          "Is the sandbox isolated?",
-          "Can I invite my team?"
+          "View bundled plans",
+          "Book a walkthrough"
         ]
       };
 
@@ -274,17 +286,19 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "NineCube Digital's 14 done-for-you services cover growth planning, brand and logo design, product photography, ads, social media, SEO, marketplace setup, payments/delivery integration, custom software, ERP integration, staff training, process consulting, custom websites and full accounting.\n\n" +
-          "Each engagement is scoped with a written quote, and the work lands in the same workspace and ledger as your software.",
+          "Alongside the software platform, NineCube Digital delivers 14 scoped enablement services for growing businesses:\n\n" +
+          "• Digital Foundations — Business websites, custom e-commerce storefronts, and catalog setup\n" +
+          "• Commerce Integration — bKash, Nagad, SSLCommerz, Stripe, Pathao/Steadfast courier, and ERP connections\n" +
+          "• Growth & Operations — Brand design, product photography, SEO, paid ads, staff training, and full accounting\n\n" +
+          "Every engagement receives a clear written scope and connects directly into your NineCube workspace.",
         actions: [
-          { label: "See all 14 services", route: "#solutions" },
-          { label: "Request a scope", route: "#contact" }
+          { label: "Explore enablement", route: "#enablement" },
+          { label: "Discuss a project", route: "#contact" }
         ],
         suggestions: [
           "Do you build custom websites?",
-          "Can you run our ads?",
-          "Do you integrate ERP?",
-          "Can you train our staff?"
+          "What plans do you offer?",
+          "See how an engagement works"
         ]
       };
 
@@ -292,17 +306,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "The Online Shop is a BDT & USD storefront with atomic checkout, customer order history and a sales/channel summary from one unified ledger.\n\n" +
-          "Everything stays isolated per business tenant with clean accounting.",
+          "NineCube's Online Shop provides a fast, mobile-ready BDT & USD storefront backed by your live inventory and billing ledger:\n\n" +
+          "• Atomic Checkout — Reserves stock immediately to prevent overselling during peak campaigns\n" +
+          "• Dual Currency — Switch seamlessly between Bangladeshi Taka (৳) and US Dollars ($)\n" +
+          "• Tenant Isolation — Clean multi-tenant separation across catalogs, orders, and settlements",
         actions: [
-          { label: "Open the live demo", route: "/shop/dhaka-thread" },
+          { label: "Open live demo store", route: "/shop/dhaka-thread" },
           { label: "View plans", route: "#plans" }
         ],
         suggestions: [
-          "Is the demo a real store?",
-          "How many currencies?",
-          "Can I use my own domain?",
-          "Does it work on mobile?"
+          "Can I keep my WooCommerce store?",
+          "What plans do you offer?",
+          "Launch 24h sandbox"
         ]
       };
 
@@ -310,17 +325,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Every SKU edit, stock movement, order, invoice, settlement, courier scan, expense and instruction is written to immutable audit logs with actor, role and timestamp.\n\n" +
-          "Tenant data is isolated, money is stored as integer minor units per currency, and owner-only views are protected by role checks.",
+          "Operational integrity is built into every transaction on NineCube Digital:\n\n" +
+          "• Immutable Audit Logs — Every SKU edit, stock movement, invoice settlement, void, and webhook rotation records actor, role, and timestamp\n" +
+          "• Exact Ledger Math — Money is stored as integer minor units per currency code — never floating point\n" +
+          "• Transport & Vault Security — AES-256-GCM connector vault, HMAC-SHA256 webhook signatures, and SSRF-hardened delivery",
         actions: [
-          { label: "See the recordable guarantee", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "Launch 24h sandbox", route: "sandbox" }
         ],
         suggestions: [
-          "Who can see audit logs?",
-          "Is my data isolated?",
-          "How long is history kept?",
-          "Can I export my records?"
+          "Test the 5 roles",
+          "How do outgoing webhooks work?",
+          "Book a walkthrough"
         ]
       };
 
@@ -328,17 +344,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "Teams & Budgets runs the 7 departments — leadership, operations, sales, marketing, inventory, finance and customer care — with budgets, spent-to-date, KPI targets and project boards.\n\n" +
-          "The CMP rolls those results into the owner's consolidated view, so team performance and company performance are the same conversation.",
+          "Teams & Budgets coordinates all 7 core departments — Leadership, Operations, Sales, Marketing, Inventory, Finance, and Customer Care — inside one shared operating rhythm:\n\n" +
+          "• Department Budgets — Track allocated limits, spent-to-date, and variance\n" +
+          "• KPI & Project Alignment — Link daily orders and dispatches straight to team goals\n" +
+          "• Owner Rollup — Consolidated automatically inside the Layer 4 CMP Cockpit",
         actions: [
-          { label: "See the platform", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "See how it works", route: "#how" }
         ],
         suggestions: [
-          "How many departments?",
-          "Can I set budgets?",
-          "How are KPIs tracked?",
-          "Does the owner see everything?"
+          "How does the CMP cockpit work?",
+          "Test the 5 roles",
+          "What plans do you offer?"
         ]
       };
 
@@ -346,17 +363,18 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "The Customer Help Desk keeps every question, return request and complaint tracked until it is resolved. Tickets can be linked to an order, and the first-reply SLA is measured automatically.\n\n" +
-          "Support history stays with the customer record, so context is never lost between conversations.",
+          "The Customer Help Desk connects every buyer inquiry, return request, and delivery issue straight to the underlying order and invoice record:\n\n" +
+          "• Order-Linked Context — Staff see customer history and dispatch status without switching tabs\n" +
+          "• Measured First-Reply SLA — Track response speed across your Customer Care team\n" +
+          "• Full Ownership Trail — Clear assignment and resolution logging",
         actions: [
-          { label: "See the platform", route: "#platform" },
+          { label: "Explore the platform", route: "#platform" },
           { label: "Book a walkthrough", route: "#contact" }
         ],
         suggestions: [
-          "Can tickets link to orders?",
-          "Is there an SLA?",
-          "Can customers open tickets?",
-          "Does it replace email support?"
+          "Test the 5 roles",
+          "How does courier dispatch work?",
+          "What plans do you offer?"
         ]
       };
 
@@ -364,17 +382,16 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "The fastest next step is a 45-minute working session. We map your storefront, stock, invoices, departments, connectors and cross-border trade, then give you a clear scope and honest pricing.\n\n" +
-          "You can also launch a 24-hour sandbox first and test the system with your own data.",
+          "We recommend a focused 45-minute working walkthrough with our Dhaka team. We review your current storefront, payment gateways, courier workflows, inventory structure, and cross-border goals — then deliver a clear scope and transparent pricing.\n\n" +
+          "You can also launch an isolated 24-hour sandbox right now to test the full system live.",
         actions: [
-          { label: "Book a walkthrough", route: "#contact" },
+          { label: "Discuss a project", route: "#contact" },
           { label: "Launch 24h sandbox", route: "sandbox" }
         ],
         suggestions: [
-          "What happens in the walkthrough?",
-          "Can I try a sandbox first?",
-          "Do you work outside Bangladesh?",
-          "How long does setup take?"
+          "What plans do you offer?",
+          "Explore enablement services",
+          "Test the 5 roles"
         ]
       };
 
@@ -382,11 +399,15 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "I can help with plans and pricing, the 4-layer platform, Layer 3 connectors, multi-currency storefronts, the 5 roles, the Merchant Club and the live demo.\n\n" +
-          "Ask in plain words, or pick one of the prompts below.",
+          "I'm the NineCube Guide. Ask me anything about:\n\n" +
+          "• Bundled Plans — Monthly & yearly pricing in BDT and USD\n" +
+          "• 4-Layer Platform — Storefront, Inventory & Billing, Layer 3 Connectors & HMAC Webhooks, Layer 4 CMP Cockpit\n" +
+          "• Enablement Services — 14 done-for-you websites, integrations, and growth services\n" +
+          "• Live Access — 5-role demo tenant, 24-hour sandbox, or Merchant Club",
         actions: [
           { label: "View plans", route: "#plans" },
-          { label: "Explore the platform", route: "#platform" }
+          { label: "Explore the platform", route: "#platform" },
+          { label: "Explore enablement", route: "#enablement" }
         ],
         suggestions: GUEST_SUGGESTIONS
       };
@@ -394,19 +415,20 @@ export function buildPublicGuideReply(raw) {
     case "thanks":
       return {
         ...base,
-        text: "You're welcome. If you want, I can point you to pricing, the live demo storefront or the Merchant Club.",
+        text: "You're very welcome. Whenever you're ready, you can compare plans, test the live demo store, or launch a 24-hour sandbox.",
         actions: [
           { label: "View plans", route: "#plans" },
-          { label: "Open the live demo", route: "/shop/dhaka-thread" }
+          { label: "Open live demo store", route: "/shop/dhaka-thread" },
+          { label: "Launch 24h sandbox", route: "sandbox" }
         ],
-        suggestions: ["What plans do you offer?", "Explain the Merchant Club", "Book a walkthrough"]
+        suggestions: GUEST_SUGGESTIONS
       };
 
     case "bye":
       return {
         ...base,
-        text: "Thanks for stopping by. You can reopen the Guide any time, or book a walkthrough when you're ready.",
-        actions: [{ label: "Book a walkthrough", route: "#contact" }],
+        text: "Thank you for visiting NineCube Digital. Reopen this Guide anytime, or start a conversation with our team whenever you're ready.",
+        actions: [{ label: "Discuss a project", route: "#contact" }],
         suggestions: ["View plans", "Explore the platform"]
       };
 
@@ -414,12 +436,11 @@ export function buildPublicGuideReply(raw) {
       return {
         ...base,
         text:
-          "I can help with plans and pricing, the 4-layer platform, Layer 3 connectors, multi-currency storefronts, the 5 roles, the Merchant Club and the live demo.\n\n" +
-          "Pick a prompt below or ask in your own words.",
+          "I can help you explore NineCube Digital's bundled BDT & USD plans, the 4-layer platform architecture, Layer 3 connectors & outgoing webhooks, our 14 enablement services, or the Merchant Club.\n\nSelect a topic below or ask your question directly.",
         actions: [
           { label: "View plans", route: "#plans" },
           { label: "Explore the platform", route: "#platform" },
-          { label: "Book a walkthrough", route: "#contact" }
+          { label: "Discuss a project", route: "#contact" }
         ],
         suggestions: GUEST_SUGGESTIONS
       };
@@ -432,7 +453,7 @@ export function buildPublicGuideReply(raw) {
 
 function stockListText(lowStockSkus) {
   const rows = lowStockSkus.slice(0, 6).map((s) => `• ${s.sku} — ${s.name}: ${s.stock_qty} left`);
-  const more = lowStockSkus.length > 6 ? `\n…and ${lowStockSkus.length - 6} more.` : "";
+  const more = lowStockSkus.length > 6 ? `\n• …and ${lowStockSkus.length - 6} more SKUs below threshold` : "";
   return rows.join("\n") + more;
 }
 
@@ -480,8 +501,10 @@ export function buildWorkspaceGuideReply(ctx) {
   ) {
     return reply({
       text:
-        "That area is managed by the store team. As a customer you can browse the shop, view your own invoices, track an order or open a support ticket.\n\n" +
-        "If you need something specific, the help desk will route it to the right person.",
+        "That operational view is restricted to the merchant team. With your Customer account, you can:\n\n" +
+        "• Track Orders — Monitor dispatch progress and Steadfast courier status\n" +
+        "• Review Invoices — View and settle your issued bills\n" +
+        "• Contact Support — Open a ticket linked directly to your order",
       actions: [
         { label: "Open My Online Shop", route: "store" },
         { label: "Open Billing & Invoices", route: "billing" },
@@ -492,7 +515,7 @@ export function buildWorkspaceGuideReply(ctx) {
 
   if (isCustomer && intent === "greeting") {
     return reply({
-      text: `Hi ${firstName} — I can help you track orders, view your invoices and reach support. What do you need?`,
+      text: `Hello ${firstName} — I can help you track active orders, review invoices, or raise a support ticket with ${place}. How can I assist?`,
       actions: [
         { label: "Track orders", route: "store" },
         { label: "Open invoices", route: "billing" },
@@ -504,7 +527,7 @@ export function buildWorkspaceGuideReply(ctx) {
   if (isCustomer && intent === "contact") {
     return reply({
       text:
-        "Open the support desk to raise a ticket. It is linked to your orders and invoices, so the team has the full context before they reply.",
+        "Open the Support desk to create a ticket. Your order and invoice references attach automatically so the team can respond with full context.",
       actions: [
         { label: "Open Support", route: "tickets" },
         { label: "Open My Online Shop", route: "store" }
@@ -515,7 +538,7 @@ export function buildWorkspaceGuideReply(ctx) {
   if (isCustomer && (intent === "help" || intent === "fallback")) {
     return reply({
       text:
-        "I can help you track orders, view your invoices, browse the shop and open a support ticket. Ask in plain words or pick a prompt below.",
+        "I can help you check order status, view your invoices, browse products, or reach customer support. Select a shortcut below or ask a question.",
       actions: [
         { label: "Track orders", route: "store" },
         { label: "Open invoices", route: "billing" },
@@ -530,17 +553,17 @@ export function buildWorkspaceGuideReply(ctx) {
     ["cmp", "invoice", "connectors", "departments", "plans", "club", "services", "tickets", "contact", "help", "fallback"].includes(intent)
   ) {
     const inventoryText = {
-      cmp: "The executive CMP cockpit is owner-only. You can continue working from the shop and stock ledger.",
-      invoice: "Invoice and settlement controls are limited to owner and staff roles. You can continue working from the shop and stock ledger.",
-      connectors: "Connectors are configured by the owner. You can continue working from the shop and stock ledger.",
-      departments: "Department budgets are visible to owner and staff roles. You can continue working from the shop and stock ledger.",
-      plans: "Plan changes are handled by the owner. You can continue working from the shop and stock ledger.",
-      club: "Merchant Club is a business membership managed by the owner. You can continue working from the shop and stock ledger.",
-      services: "Done-for-you services are scoped with the owner or staff lead. You can continue working from the shop and stock ledger.",
-      tickets: "The Customer Help Desk is handled by staff and customer roles. You can continue working from the shop and stock ledger.",
-      contact: "For onboarding, upgrades or custom scoping, ask the account owner. You can continue working from the shop and stock ledger.",
-      help: `I'm the NineCube Guide for ${place}. I can check live SKU balances and reorder alerts, and jump you to the shop. You are signed in as Inventory.`,
-      fallback: `I can check live SKU balances and reorder alerts for ${place}, or take you to the shop. Pick a quick action below.`
+      cmp: "The executive CMP Cockpit is limited to Owner accounts. You can continue managing SKU balances, reorder thresholds, and stock movements inside My Online Shop.",
+      invoice: "Billing and settlement controls are limited to Owner and Staff accounts. You can continue managing stock levels inside My Online Shop.",
+      connectors: "Channel connectors and outgoing webhooks are configured by the Owner. You can continue managing stock movements inside My Online Shop.",
+      departments: "Department budgets are visible to Owner and Staff accounts. You can continue working from the SKU ledger in My Online Shop.",
+      plans: "Subscription and plan upgrades are managed by the Owner. You can continue working from the stock ledger.",
+      club: "Merchant Club membership is managed by the Owner and Staff leads. You can continue managing inventory inside My Online Shop.",
+      services: "Done-for-you service scopes are coordinated by the Owner or Staff lead. You can continue working from the stock ledger.",
+      tickets: "The Customer Help Desk is handled by Staff. You can continue managing warehouse stock inside My Online Shop.",
+      contact: "For plan changes or onboarding requests, please coordinate with your workspace Owner.",
+      help: `I'm the NineCube Guide for ${place} (Inventory role). I can run live checks on SKU balances and reorder alerts, or jump you straight to the shop ledger.`,
+      fallback: `I can check live SKU stock counts and low-inventory alerts for ${place}. Ask about a check or open My Online Shop below.`
     };
     return reply({
       text: inventoryText[intent],
@@ -552,12 +575,12 @@ export function buildWorkspaceGuideReply(ctx) {
     case "greeting":
       return reply({
         text: isOwner
-          ? `Hi ${firstName} — I can see live stock, invoices, orders, connectors and CMP metrics for ${place}. What should we check?`
+          ? `Hello ${firstName} — I have live visibility into ${place}'s stock ledger, overdue invoices, courier dispatches, Layer 3 webhooks, and CMP metrics.\n\nWhat would you like to inspect?`
           : role === "Inventory"
-            ? `Hi ${firstName} — I can see live SKU balances and reorder alerts for ${place}. What should we check?`
-            : `Hi ${firstName} — I can see live stock, orders, invoices and support tickets for ${place}. What should we check?`,
+            ? `Hello ${firstName} — I have live visibility into SKU balances and reorder alerts for ${place}. What should we check?`
+            : `Hello ${firstName} — I have live visibility into ${place}'s stock levels, orders, invoices, and support queue. What should we check?`,
         actions: isOwner
-          ? [{ label: "Open CMP Cockpit", route: "cmp" }, { label: "Low stock", route: "store" }]
+          ? [{ label: "Open CMP Cockpit", route: "cmp" }, { label: "Check Inventory", route: "store" }]
           : role === "Inventory"
             ? [{ label: "Open My Online Shop", route: "store" }]
             : [{ label: "Open My Online Shop", route: "store" }, { label: "Open Billing", route: "billing" }]
@@ -566,19 +589,23 @@ export function buildWorkspaceGuideReply(ctx) {
     case "plans":
       return reply({
         text:
-          `Your workspace is on the ${planTier} tier. Bundled tiers are Starter (৳5,000/mo), Growth (৳12,500/mo), Professional (৳24,000/mo with Layer 4 CMP and Merchant Club) and Enterprise (৳48,000/mo with custom ERP and a dedicated lead).\n\n` +
-          "Open Find tools & services to compare limits, or book a walkthrough to scope an upgrade.",
+          `${place} is currently operating on the ${planTier} tier.\n\n` +
+          "• Starter — ৳5,000/mo · 1 store, 100 SKUs, 3 staff\n" +
+          "• Growth — ৳12,500/mo · 2 stores, 1,000 SKUs, 10 staff, Steadfast & WooCommerce\n" +
+          "• Professional — ৳24,000/mo · 5 stores, 10,000 SKUs, unlimited staff, Layer 4 CMP & Merchant Club\n" +
+          "• Enterprise — ৳48,000/mo · unlimited entities, custom ERP webhooks & dedicated SLA\n\n" +
+          "Annual billing includes 20% savings across every tier in BDT or USD.",
         actions: [
           { label: "Find tools & services", route: "solutions" },
-          { label: "Explain Merchant Club", route: "club" }
+          { label: "Open Merchant Club", route: "club" }
         ]
       });
 
     case "club":
       return reply({
         text:
-          "Merchant Club is the verified South Asia B2B network: manufacturers, suppliers, distributors, importers/exporters and trade advisors across Bangladesh, India, Sri Lanka, Pakistan and Nepal.\n\n" +
-          "Open Merchant Club to browse the directory by zone, or ask the team about a cross-border introduction.",
+          "Merchant Club connects verified South Asia manufacturers, wholesalers, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal.\n\n" +
+          "Open the directory to filter partners by trade zone or submit verification details for cross-border introductions.",
         actions: [
           { label: "Open Merchant Club", route: "club" },
           { label: "Find tools & services", route: "solutions" }
@@ -588,8 +615,11 @@ export function buildWorkspaceGuideReply(ctx) {
     case "cmp":
       return reply({
         text: isOwner
-          ? "The CMP cockpit reconciles settled invoices, storefront sales, connector events and 7-department budgets in real time. It shows revenue, orders, AOV, channel share, a 12-week trend, net margin and Needs Attention alerts.\n\nEvery figure is traceable to the immutable audit log."
-          : "The executive CMP cockpit is owner-only. Your role can still work from the shop, invoices, team budgets and support queue.",
+          ? "The Executive CMP Cockpit consolidates revenue, orders, average order value, channel share, 12-week trends, and net margin in real time:\n\n" +
+            "• 3-Way Reconciliation — Compares storefront orders against courier collections and bank payouts\n" +
+            "• Needs Attention — Flags low SKUs, overdue receivables, and budget pressure immediately\n" +
+            "• Audit Trace — Every figure traces back to an immutable audit entry"
+          : "The executive CMP Cockpit is restricted to the Owner role. Your account can still manage daily orders, billing, department budgets, and support tickets.",
         actions: isOwner
           ? [{ label: "Open CMP Cockpit", route: "cmp" }, { label: "Open Money & Profit", route: "finance" }]
           : [{ label: "Open Teams & Budgets", route: "departments" }, { label: "Open My Online Shop", route: "store" }]
@@ -598,34 +628,34 @@ export function buildWorkspaceGuideReply(ctx) {
     case "stock":
       if (!canSeeStock) {
         return reply({
-          text: "Stock levels are managed by the store team. You can browse the shop or open a support ticket if an item looks wrong.",
+          text: "Stock levels are managed by the store and inventory team.",
           actions: [{ label: "Open My Online Shop", route: "store" }, { label: "Open Support", route: "tickets" }]
         });
       }
       return reply({
         text: lowStockSkus.length
-          ? `Live check: ${plural(lowStockSkus.length, "SKU is", "SKUs are")} below the reorder threshold.\n\n${stockListText(lowStockSkus)}\n\nEvery adjustment writes to the immutable stock ledger. Open My Online Shop to restock or raise a purchase order.`
-          : "Live check: all current SKUs are above their reorder thresholds. Open My Online Shop to add products or log a restock — every movement is written to the immutable ledger.",
+          ? `Live Inventory Check: ${plural(lowStockSkus.length, "SKU is", "SKUs are")} currently at or below reorder point:\n\n${stockListText(lowStockSkus)}\n\nOpen My Online Shop to log a restock — each adjustment updates the immutable stock ledger and emits real-time \`inventory.adjusted\` webhook events.`
+          : `Live Inventory Check: All active SKUs for ${place} are currently above their reorder thresholds. Every sale, restock, and adjustment is recorded on the immutable stock ledger.`,
         actions: [
           { label: "Open My Online Shop", route: "store" },
-          ...(isOwner ? [{ label: "Open CMP Cockpit", route: "cmp" }] : [])
+          ...(isOwner ? [{ label: "Check Webhooks", route: "connectors" }] : [])
         ]
       });
 
     case "invoice":
       if (!canSeeMoney) {
         return reply({
-          text: "Invoice and settlement controls are limited to owner and staff roles. You can open your own billing view or the support desk.",
+          text: "Invoice and settlement controls are limited to Owner and Staff roles.",
           actions: [{ label: "Open Billing & Invoices", route: "billing" }, { label: "Open Support", route: "tickets" }]
         });
       }
       return reply({
         text:
           (overdueCount === 0
-            ? "Live check: no overdue invoices right now. "
-            : `Live check: ${plural(overdueCount, "overdue invoice", "overdue invoices")}. `) +
-          "Billing & Invoices creates hosted payment links, sends reminders and records each settlement against the ledger.\n\n" +
-          "Reconciliation compares gateway, courier and bank figures so mismatches surface the same day, not at month end.",
+            ? `Live Receivables Check: ${place} has zero overdue invoices right now.\n\n`
+            : `Live Receivables Check: ${plural(overdueCount, "overdue invoice needs", "overdue invoices need")} follow-up.\n\n`) +
+          "• Hosted Pay Links — Issue signed links in BDT or USD for instant buyer settlement\n" +
+          "• Ledger Reconciliation — Compares gateway, courier COD, and bank receipts in integer minor units",
         actions: [
           { label: "Open Billing & Invoices", route: "billing" },
           ...(isOwner ? [{ label: "Open CMP Cockpit", route: "cmp" }] : [])
@@ -635,29 +665,33 @@ export function buildWorkspaceGuideReply(ctx) {
     case "connectors":
       return reply({
         text: isOwner
-          ? "Connectors Hub (Layer 3 CCE v1) syncs WooCommerce orders, Stripe/SSLCommerz settlements and Steadfast tracking into the CMP cockpit with signed webhooks, 15-minute scheduled syncs and idempotent deduplication.\n\nTokens are sealed in an AES-256-GCM vault, and any connector can be disconnected without a migration."
-          : "Connectors are configured by the owner. Your role can still work from the shop, invoices and support queue.",
+          ? "Layer 3 Connectors Hub manages both inbound channel syncs and real-time outgoing webhooks:\n\n" +
+            "• Inbound Channels — WooCommerce, Shopify, bKash/SSLCommerz, Stripe, and Steadfast with idempotent deduplication and AES-256-GCM credential storage\n" +
+            "• Outgoing Webhooks — Subscribe HTTPS endpoints to `order.placed` and `inventory.adjusted` events signed with `X-NineCube-Signature` (HMAC-SHA256), with test pings, delivery status, and one-click secret rotation"
+          : "Connectors and outgoing webhooks are configured by the Owner. Your role can continue working across orders, invoices, and support.",
         actions: isOwner
-          ? [{ label: "Open Connectors Hub", route: "connectors" }, { label: "Open CMP Cockpit", route: "cmp" }]
+          ? [{ label: "Open Connectors & Webhooks", route: "connectors" }, { label: "Open CMP Cockpit", route: "cmp" }]
           : [{ label: "Open My Online Shop", route: "store" }, { label: "Open Support", route: "tickets" }]
       });
 
     case "orders":
       return reply({
         text:
-          "Orders from your SSR storefront or a connected channel can be dispatched through Steadfast in one click inside My Online Shop. Tracking numbers, courier scans and SLA days are recorded back on the order.\n\n" +
-          "Returns and RTO stay linked to the original order so the settlement view is always complete.",
+          "Orders move straight from checkout into fulfillment and courier tracking:\n\n" +
+          "• Steadfast Dispatch — Book parcels in one click from My Online Shop with automatic tracking updates\n" +
+          "• Real-Time Webhooks — Every `order.placed` event pushes signed updates to subscribed external endpoints\n" +
+          "• RTO & Returns — Courier exceptions reconcile cleanly back to the original order ledger",
         actions: [
-          { label: "Dispatch Orders", route: "store" },
-          ...(isOwner ? [{ label: "Check Connectors", route: "connectors" }] : [{ label: "Open Support", route: "tickets" }])
+          { label: "Manage & Dispatch Orders", route: "store" },
+          ...(isOwner ? [{ label: "Open Connectors Hub", route: "connectors" }] : [{ label: "Open Support", route: "tickets" }])
         ]
       });
 
     case "roles":
       return reply({
         text:
-          "This workspace uses 5 isolated roles: Guest, Customer, Staff, Inventory and Owner/MD. Navigation and API actions are checked per role.\n\n" +
-          `You are signed in as ${role}. You can review your access or ask the owner to adjust your membership.`,
+          "This workspace enforces 5 isolated roles (Guest, Customer, Staff, Inventory, and Owner/MD) across navigation and every API endpoint.\n\n" +
+          `You are currently signed in as ${role} on ${place}.`,
         actions: [
           { label: "Open Account", route: "account" },
           { label: "Open Overview", route: "home" }
@@ -667,8 +701,8 @@ export function buildWorkspaceGuideReply(ctx) {
     case "services":
       return reply({
         text:
-          "Find tools & services lists the 8 ready-made modules and 14 done-for-you services — brand, photography, ads, SEO, marketplace setup, payments, custom builds, ERP integration, training, consulting, custom websites and full accounting.\n\n" +
-          "Each service is scoped with a written quote and lands in the same workspace.",
+          "Solutions catalogs 8 modular software tools and 14 done-for-you enablement services — covering custom websites, branding, product photography, paid ads, payment/courier setup, ERP integration, staff training, and accounting.\n\n" +
+          "Every scoped service connects directly into your workspace.",
         actions: [
           { label: "Find tools & services", route: "solutions" },
           { label: "Open Merchant Club", route: "club" }
@@ -678,16 +712,16 @@ export function buildWorkspaceGuideReply(ctx) {
     case "storefront":
       return reply({
         text:
-          "My Online Shop is the multi-currency storefront: products, SKUs, atomic checkout, customer order history and a sales/channel summary. Six currencies are supported from one BDT ledger.\n\n" +
-          "Every product edit and stock movement is recorded against your tenant.",
+          "My Online Shop manages products, SKUs, atomic checkout, customer orders, and multi-currency BDT & USD totals from one unified ledger.\n\n" +
+          "Every product update and stock movement is logged with actor and timestamp.",
         actions: [{ label: "Open My Online Shop", route: "store" }]
       });
 
     case "security":
       return reply({
         text: isOwner
-          ? "Every operational change, stock lock, payment settlement, void and RBAC login is written to the immutable audit log with actor, role and timestamp. Owner-only views are protected by role checks."
-          : "The audit log is owner-only. Your actions are still recorded with your role and timestamp, and the owner can review them.",
+          ? "Every stock adjustment, invoice settlement, void, RBAC login, and webhook change is recorded in the immutable audit log with actor, role, and timestamp."
+          : "All workspace actions are recorded with your role and timestamp. Full audit log inspection is restricted to the Owner role.",
         actions: isOwner
           ? [{ label: "Open Audit Logs", route: "audit" }, { label: "Open CMP Cockpit", route: "cmp" }]
           : [{ label: "Open Account", route: "account" }, { label: "Open Overview", route: "home" }]
@@ -696,8 +730,8 @@ export function buildWorkspaceGuideReply(ctx) {
     case "departments":
       return reply({
         text: canSeeOps
-          ? "Teams & Budgets runs the 7 departments with budgets, spent-to-date, KPI targets and project boards. The CMP rolls those results into the owner's consolidated view."
-          : "Department budgets are visible to owner and staff roles. You can still open your shop, invoices or support queue.",
+          ? "Teams & Budgets coordinates all 7 business departments with budget caps, spent-to-date tracking, KPIs, and project boards — rolling straight into the Owner CMP Cockpit."
+          : "Department budgets are visible to Owner and Staff roles.",
         actions: canSeeOps
           ? [{ label: "Open Teams & Budgets", route: "departments" }, { label: "Open CMP Cockpit", route: "cmp" }]
           : [{ label: "Open My Online Shop", route: "store" }, { label: "Open Support", route: "tickets" }]
@@ -706,14 +740,14 @@ export function buildWorkspaceGuideReply(ctx) {
     case "tickets":
       return reply({
         text:
-          "The Customer Help Desk keeps every question, return request and complaint tracked until it is resolved. Tickets can be linked to an order, and the first-reply SLA is measured automatically.",
+          "The Customer Help Desk tracks every buyer inquiry, return request, and complaint alongside its linked order and measured first-reply SLA.",
         actions: [{ label: "Open Support", route: "tickets" }]
       });
 
     case "contact":
       return reply({
         text:
-          "For onboarding, upgrades or custom scoping, open Find tools & services and submit a request, or raise a support ticket. A NineCube Digital advisor will pick it up with the context already attached.",
+          "Open Find tools & services to request a scoped implementation or upgrade, or raise a Support ticket with your workspace context already attached.",
         actions: [
           { label: "Find tools & services", route: "solutions" },
           { label: "Open Support", route: "tickets" }
@@ -723,28 +757,28 @@ export function buildWorkspaceGuideReply(ctx) {
     case "help":
       return reply({
         text: isOwner
-          ? `I'm the NineCube Guide for ${place}. I can check live stock, overdue invoices, orders, connectors, team budgets and CMP metrics, and I can jump you straight to the right screen.\n\nYou are signed in as ${role}. Ask in plain words or pick a prompt below.`
-          : `I'm the NineCube Guide for ${place}. I can check live stock, overdue invoices, orders and support tickets, and I can jump you straight to the right screen.\n\nYou are signed in as ${role}. Ask in plain words or pick a prompt below.`,
+          ? `I'm the NineCube Guide for ${place} (Owner). I can run live checks on stock, overdue invoices, orders, outgoing webhooks, team budgets, and CMP metrics, and jump you straight to any screen.`
+          : `I'm the NineCube Guide for ${place} (${role}). I can run live checks on stock, overdue invoices, orders, and support tickets, and jump you directly to the right screen.`,
         actions: [{ label: "Open Overview", route: "home" }]
       });
 
     case "thanks":
       return reply({
-        text: "You're welcome. I'm here whenever you need a live check or a shortcut.",
+        text: "You're welcome. Reach out anytime you need a live operational check or workspace shortcut.",
         actions: [{ label: "Open Overview", route: "home" }]
       });
 
     case "bye":
       return reply({
-        text: "Done. Your conversation is saved, so you can pick it up later.",
+        text: "Done — your conversation history is saved cleanly so you can resume whenever needed.",
         actions: [{ label: "Open Overview", route: "home" }]
       });
 
     default:
       return reply({
         text: isOwner
-          ? `I checked the workspace for ${place}. I can run live checks on stock, overdue invoices, orders, connectors, budgets and CMP metrics, or take you straight to a screen.\n\nPick a quick action below, or ask in your own words.`
-          : `I checked the workspace for ${place}. I can run live checks on stock, overdue invoices, orders and support tickets, or take you straight to a screen.\n\nPick a quick action below, or ask in your own words.`,
+          ? `I checked the ${place} workspace. I can run live diagnostics on low stock, overdue invoices, orders, connectors & outgoing webhooks, department budgets, and CMP metrics.\n\nSelect a prompt below or ask a specific question.`
+          : `I checked the ${place} workspace. I can run live diagnostics on low stock, overdue invoices, orders, and support tickets.\n\nSelect a prompt below or ask a specific question.`,
         actions: [
           { label: "Open Overview", route: "home" },
           ...(isOwner ? [{ label: "Open CMP Cockpit", route: "cmp" }] : [{ label: "Open My Online Shop", route: "store" }])

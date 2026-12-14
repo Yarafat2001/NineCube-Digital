@@ -387,3 +387,187 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   assert.equal(cmpProjected.json().projectionMeta?.source, "cqrs_projection");
   assert.ok(cmpProjected.json().projectionMeta?.eventSeq >= 1);
 });
+
+test("Outgoing webhooks: RBAC, HTTPS/SSRF validation, HMAC signing & real-time order/inventory dispatch", async (t) => {
+  const capturedDeliveries = [];
+  const mockWebhookFetch = async (url, init) => {
+    capturedDeliveries.push({
+      url,
+      method: init.method,
+      headers: init.headers,
+      body: JSON.parse(init.body),
+      rawBody: init.body,
+      redirect: init.redirect
+    });
+    return new Response(JSON.stringify({ received: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  const { app } = await buildApp({
+    dbPath: ":memory:",
+    startEventWorker: false,
+    webhookFetch: mockWebhookFetch
+  });
+  t.after(async () => {
+    await app.close();
+  });
+
+  const staffLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Staff" } });
+  const staffToken = staffLogin.json().token;
+  const ownerLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Owner" } });
+  const ownerToken = ownerLogin.json().token;
+
+  // RBAC: Guest & Staff rejected
+  const guestGet = await app.inject({ method: "GET", url: "/api/connectors/webhooks" });
+  assert.equal(guestGet.statusCode, 401);
+  const staffGet = await app.inject({
+    method: "GET",
+    url: "/api/connectors/webhooks",
+    headers: { authorization: `Bearer ${staffToken}` }
+  });
+  assert.equal(staffGet.statusCode, 403);
+
+  // SSRF & protocol validation
+  for (const badUrl of [
+    "http://hooks.example.com/orders",
+    "https://localhost/webhook",
+    "https://127.0.0.1/webhook",
+    "https://169.254.169.254/latest/meta-data",
+    "https://10.0.0.5/internal",
+    "https://192.168.1.25/hook"
+  ]) {
+    const badRes = await app.inject({
+      method: "POST",
+      url: "/api/connectors/webhooks",
+      headers: { authorization: `Bearer ${ownerToken}` },
+      payload: {
+        name: "Unsafe Hook",
+        targetUrl: badUrl,
+        events: ["order.placed"]
+      }
+    });
+    assert.equal(badRes.statusCode, 400, `Expected 400 for unsafe URL ${badUrl}`);
+  }
+
+  // Create valid outgoing webhook
+  const createRes = await app.inject({
+    method: "POST",
+    url: "/api/connectors/webhooks",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {
+      name: "ERP Order & Stock Listener",
+      targetUrl: "https://hooks.merchant-erp.example/ninecube",
+      events: ["order.placed", "inventory.adjusted"]
+    }
+  });
+  assert.equal(createRes.statusCode, 201);
+  const createdBody = createRes.json();
+  assert.ok(createdBody.signingSecret.startsWith("whsec_"));
+  assert.equal(createdBody.webhook.name, "ERP Order & Stock Listener");
+  assert.deepEqual(createdBody.webhook.events, ["order.placed", "inventory.adjusted"]);
+  const webhookId = createdBody.webhook.id;
+  const initialSecret = createdBody.signingSecret;
+
+  // GET must mask signing secret and never leak plaintext
+  const listRes = await app.inject({
+    method: "GET",
+    url: "/api/connectors/webhooks",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(listRes.statusCode, 200);
+  const listedHook = listRes.json().webhooks.find((w) => w.id === webhookId);
+  assert.ok(listedHook);
+  assert.equal(listedHook.signingSecret, undefined);
+  assert.ok(listedHook.secretPreview.startsWith("whsec_••••"));
+
+  // Test ping delivery & HMAC-SHA256 verification
+  const testPing = await app.inject({
+    method: "POST",
+    url: `/api/connectors/webhooks/${webhookId}/test`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { eventType: "order.placed" }
+  });
+  assert.equal(testPing.statusCode, 200);
+  assert.equal(testPing.json().delivery.status, "delivered");
+  assert.equal(testPing.json().delivery.isTest, true);
+  assert.equal(capturedDeliveries.length, 1);
+
+  const crypto = await import("node:crypto");
+  const pingReq = capturedDeliveries[0];
+  assert.equal(pingReq.redirect, "error");
+  assert.equal(pingReq.headers["X-NineCube-Event"], "order.placed");
+  assert.equal(pingReq.body.test, true);
+  const sigMatch = pingReq.headers["X-NineCube-Signature"].match(/^t=(\d+),v1=([a-f0-9]+)$/);
+  assert.ok(sigMatch, "Signature header must match t=<ts>,v1=<hex>");
+  const expectedSig = crypto
+    .createHmac("sha256", initialSecret)
+    .update(`${sigMatch[1]}.${pingReq.rawBody}`)
+    .digest("hex");
+  assert.equal(sigMatch[2], expectedSig);
+
+  // Live order placement & inventory adjustment trigger real-time deliveries via outbox
+  const prodsRes = await app.inject({
+    method: "GET",
+    url: "/api/store/products",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  const firstProd = prodsRes.json().products[0];
+
+  const orderRes = await app.inject({
+    method: "POST",
+    url: "/api/storefront/dhaka-thread/checkout",
+    payload: {
+      customerName: "Webhook Buyer",
+      customerEmail: "wh-buyer@example.com",
+      customerPhone: "+880 1711 112233",
+      currency: "BDT",
+      gateway: "SSLCommerz",
+      items: [{ productId: firstProd.id, qty: 1 }]
+    }
+  });
+  assert.equal(orderRes.statusCode, 201);
+
+  const adjRes = await app.inject({
+    method: "POST",
+    url: `/api/store/products/${firstProd.id}/adjust`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { deltaQty: 3, reason: "restock", referenceId: "PO-WH-1" }
+  });
+  assert.equal(adjRes.statusCode, 200);
+
+  const flushRes = await app.inject({
+    method: "POST",
+    url: "/api/events/outbox/flush",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {}
+  });
+  assert.equal(flushRes.statusCode, 200);
+
+  const liveEventTypes = capturedDeliveries.slice(1).map((d) => d.headers["X-NineCube-Event"]);
+  assert.ok(liveEventTypes.includes("order.placed"), "Subscribed webhook must receive order.placed");
+  assert.ok(liveEventTypes.includes("inventory.adjusted"), "Subscribed webhook must receive inventory.adjusted");
+
+  // Rotate secret & pause
+  const rotateRes = await app.inject({
+    method: "PATCH",
+    url: `/api/connectors/webhooks/${webhookId}`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { rotateSecret: true, isActive: false }
+  });
+  assert.equal(rotateRes.statusCode, 200);
+  assert.ok(rotateRes.json().signingSecret);
+  assert.notEqual(rotateRes.json().signingSecret, initialSecret);
+  assert.equal(rotateRes.json().webhook.isActive, false);
+
+  // Delete webhook
+  const delRes = await app.inject({
+    method: "DELETE",
+    url: `/api/connectors/webhooks/${webhookId}`,
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(delRes.statusCode, 200);
+  assert.equal(delRes.json().ok, true);
+});
+

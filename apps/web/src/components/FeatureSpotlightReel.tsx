@@ -329,8 +329,9 @@ export function FeatureSpotlightReel({
             key={current.id}
             src={current.photoSrc}
             alt={current.photoAlt}
-            width={1408}
-            height={768}
+            width={1280}
+            height={720}
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed((prev) => ({ ...prev, [current.photoSrc]: true }))}
             className={`h-full w-full object-cover object-center transition-transform duration-[2500ms] ease-in-out ${

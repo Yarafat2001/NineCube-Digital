@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { api, AuthUser, cachedApi, CurrencyCode, formatDate, formatMoney, getCachedData } from "../lib/api";
 import { ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+import { OutgoingWebhooksPanel } from "../components/OutgoingWebhooksPanel";
 import {
   CmpCockpitSkeleton,
   ConnectorsSkeleton,
@@ -1221,6 +1222,8 @@ export function ConnectorsPage({ onToast }: { onToast: (msg: string) => void }) 
           );
         })}
       </div>
+
+      <OutgoingWebhooksPanel onToast={onToast} />
 
       <div className="nc-neu-card nc-card-pad rounded-2xl">
         <h2 className="nc-card-title">Recent CCE v1 ingestion log (idempotent)</h2>

@@ -4,6 +4,19 @@ import { DYNAMIC_WORKFLOW_SCENES, DynamicWorkflowVisual } from "./DynamicWorkflo
 
 const REEL_SCENES = DYNAMIC_WORKFLOW_SCENES;
 const DWELL_MS = 6200;
+const WARMED_ASSETS = new Set<string>();
+
+function warmAsset(url?: string, isVideo = false) {
+  if (!url || WARMED_ASSETS.has(url)) return;
+  WARMED_ASSETS.add(url);
+  if (isVideo) {
+    void fetch(url).catch(() => {});
+  } else {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+  }
+}
 
 /**
  * Home showcase reel.
@@ -43,6 +56,17 @@ export function HomeShowcaseReel({ onTrySandbox }: { onTrySandbox: () => void })
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  // Pre-warm the next scene's poster and video so tab switches are immediate.
+  useEffect(() => {
+    if (!inView) return;
+    const nextScene = REEL_SCENES[(sceneIdx + 1) % REEL_SCENES.length];
+    warmAsset(nextScene.posterSrc || nextScene.image, false);
+    const t = window.setTimeout(() => {
+      warmAsset(nextScene.videoSrc, true);
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [inView, sceneIdx]);
 
   useEffect(() => {
     if (paused || reducedMotion) return;

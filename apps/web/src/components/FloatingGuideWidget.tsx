@@ -28,6 +28,7 @@ import {
   workspaceWelcome
 } from "../lib/guide";
 import { CubeMark } from "./CubeMark";
+import { GuideMessageBody } from "./GuideMessageBody";
 
 const GUEST_STORAGE_KEY = "nc_guide_guest_v1";
 const GUIDE_POS_KEY = "nc_guide_pos_v1";
@@ -541,9 +542,12 @@ export function FloatingGuideWidget({
     }
     if (route.startsWith("#")) {
       setOpen(false);
-      const el = document.querySelector(route);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-      else window.location.hash = route;
+      window.location.hash = route;
+      window.setTimeout(() => {
+        const el = document.querySelector(route);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 40);
       return;
     }
     if (route.startsWith("/")) {
@@ -600,10 +604,10 @@ export function FloatingGuideWidget({
           role="dialog"
           aria-modal={expanded || undefined}
           aria-label="NineCube Guide assistant"
-          className={`nc-glass-light relative z-10 flex flex-col overflow-hidden shadow-2xl ${
+          className={`font-sans relative z-10 flex flex-col overflow-hidden border border-[#CFC9BE] bg-[#F8F5F0] shadow-[0_28px_72px_-20px_rgba(20,18,19,0.55)] ${
             expanded
               ? "h-full w-full max-w-[1120px] rounded-none sm:rounded-2xl"
-              : "h-[min(600px,calc(100dvh-6.5rem))] w-[min(392px,calc(100vw-1.5rem))] rounded-2xl"
+              : "h-[min(620px,calc(100dvh-6.5rem))] w-[min(410px,calc(100vw-1.5rem))] rounded-2xl"
           }`}
         >
           {/* Header — drag handle while floating, static while full screen */}
@@ -613,7 +617,7 @@ export function FloatingGuideWidget({
             onPointerUp={expanded ? undefined : endDrag}
             onPointerCancel={expanded ? undefined : endDrag}
             title={expanded ? undefined : "Drag to move"}
-            className={`nc-glass-dark flex select-none items-center justify-between gap-2 border-b-2 border-[#F59626] text-[#F3EFEA] ${
+            className={`flex select-none items-center justify-between gap-2 border-b-2 border-[#f59e0b] bg-[#22231F] text-[#F3EFEA] ${
               expanded
                 ? "px-4 py-3 sm:px-5"
                 : "cursor-grab touch-none px-3.5 py-3 active:cursor-grabbing"
@@ -624,13 +628,13 @@ export function FloatingGuideWidget({
                 <span
                   data-drag-handle
                   aria-hidden="true"
-                  className="flex h-9 w-4 shrink-0 cursor-grab items-center justify-center text-[#7A736C] active:cursor-grabbing"
+                  className="flex h-9 w-4 shrink-0 cursor-grab items-center justify-center text-[#8D8A7E] active:cursor-grabbing"
                 >
                   <GripVertical className="h-4 w-4" strokeWidth={2} />
                 </span>
               )}
               <span
-                className={`flex shrink-0 items-center justify-center rounded-xl bg-[#262122] ${
+                className={`flex shrink-0 items-center justify-center rounded-xl border border-[#3f4038] bg-[#2a2b25] ${
                   expanded ? "h-10 w-10" : "h-9 w-9"
                 }`}
               >
@@ -638,28 +642,28 @@ export function FloatingGuideWidget({
               </span>
               <div className="min-w-0">
                 <div
-                  className={`truncate font-semibold leading-tight ${
+                  className={`font-display truncate font-semibold leading-tight tracking-[-0.02em] ${
                     expanded ? "text-[15px]" : "text-[14px]"
                   }`}
                 >
                   NineCube Guide
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#B5AEA7]">
+                <div className="mt-0.5 flex items-center gap-1.5 font-sans text-[11px] text-[#c7c5bb]">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CC38A]" />
                   <span className="truncate">
-                    {user ? `${user.role} · ${user.businessName}` : "Platform & onboarding assistant"}
-                    {expanded ? " · full screen" : ""}
+                    {user ? `${user.role} · ${user.businessName}` : "Platform & commerce advisor"}
+                    {expanded ? " · Full screen" : ""}
                   </span>
                 </div>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 aria-label={expanded ? "Exit full screen" : "Open full screen"}
                 title={expanded ? "Exit full screen (Esc)" : "Open full screen"}
-                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+                className="nc-transition flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
               >
                 {expanded ? (
                   <Minimize2 className="h-4 w-4" strokeWidth={1.75} />
@@ -677,7 +681,7 @@ export function FloatingGuideWidget({
                   }}
                   aria-label="Open the full Guide page"
                   title="Open the dedicated Guide page"
-                  className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+                  className="nc-transition flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
                 >
                   <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
                 </button>
@@ -688,7 +692,7 @@ export function FloatingGuideWidget({
                 disabled={!canClear}
                 aria-label="Clear conversation"
                 title={canClear ? "Clear conversation" : "No conversation to clear"}
-                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                className="nc-transition flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -699,7 +703,7 @@ export function FloatingGuideWidget({
                   setExpanded(false);
                 }}
                 aria-label="Close Guide"
-                className="nc-transition flex h-9 w-9 items-center justify-center rounded-lg text-[#B5AEA7] hover:bg-[#262122] hover:text-white"
+                className="nc-transition flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -720,20 +724,20 @@ export function FloatingGuideWidget({
           <div
             ref={scrollRef}
             aria-live="polite"
-            className={`nc-thin-scroll flex-1 overflow-y-auto ${
-              expanded ? "px-4 py-5 sm:px-8" : "px-3 py-3"
+            className={`nc-thin-scroll flex-1 overflow-y-auto bg-[#F8F5F0] ${
+              expanded ? "px-4 py-5 sm:px-8" : "px-3.5 py-3.5"
             }`}
           >
-            <div className={`space-y-3 ${expanded ? "mx-auto w-full max-w-[860px]" : ""}`}>
+            <div className={`space-y-3.5 ${expanded ? "mx-auto w-full max-w-[860px]" : ""}`}>
             {loadingHistory && (
               <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-[12px] text-[#8E8780]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your conversation…
+                <div className="flex items-center gap-2 font-sans text-[12px] text-[#66605C]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9E5700]" /> Loading your conversation…
                 </div>
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="h-14 animate-pulse rounded-xl border border-[#E3E0DB] bg-white/70"
+                    className="h-14 animate-pulse rounded-xl border border-[#E0DCD4] bg-white"
                     style={{ width: i === 1 ? "72%" : "86%" }}
                   />
                 ))}
@@ -748,40 +752,53 @@ export function FloatingGuideWidget({
                 );
                 return (
                   <React.Fragment key={m.id || `${m.role}-${idx}`}>
-                    <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`nc-stage-fade flex items-end gap-2 ${
+                        m.role === "user" ? "justify-end" : "justify-start"
+                      }`}
+                    >
                       {m.role === "bot" && (
-                        <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#141112]">
-                          <CubeMark size={14} darkPanel />
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#3f4038] bg-[#22231F]">
+                          <CubeMark size={15} darkPanel />
                         </span>
                       )}
                       <div
-                        className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[12.8px] leading-relaxed ${
+                        className={`max-w-[86%] rounded-2xl px-3.5 py-3 font-sans text-[13px] ${
                           m.role === "user"
-                            ? "rounded-br-md bg-[#1E1B1C] text-white"
+                            ? "rounded-br-md bg-[#22231F] text-[#F8F5F0] shadow-sm"
                             : m.error
-                              ? "rounded-bl-md border border-[#C24444]/25 bg-[#FCEBEB] text-[#7A2323]"
+                              ? "rounded-bl-md border border-[#C24444]/30 bg-[#FCEBEB] text-[#7A2323]"
                               : m.welcome
-                                ? "rounded-bl-md border border-[#F59626]/35 bg-[#FFF8EF] text-[#1E1B1C]"
-                                : "rounded-bl-md border border-[#E3E0DB] bg-white text-[#1E1B1C]"
+                                ? "rounded-bl-md border border-[#f59e0b]/40 bg-[#FFF8EF] text-[#141213] shadow-[0_2px_12px_-6px_rgba(168,95,0,0.2)]"
+                                : "rounded-bl-md border border-[#E0DCD4] bg-white text-[#141213] shadow-[0_2px_10px_-4px_rgba(20,18,19,0.06)]"
                         }`}
                       >
                         {m.welcome && (
-                          <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A85F00]">
-                            <Sparkles className="h-3 w-3" /> Guide
+                          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#f59e0b]/25 pb-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9E5700]">
+                              <Sparkles className="h-3 w-3" /> {user ? `${user.role} brief` : "Executive guide"}
+                            </span>
+                            <span className="font-mono-num text-[10px] font-medium text-[#66605C]">
+                              Live
+                            </span>
                           </div>
                         )}
-                        <p className="m-0 whitespace-pre-wrap">{m.text}</p>
+                        <GuideMessageBody text={m.text} tone={m.error ? "error" : m.role} />
 
                         {actions.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {actions.map((a) => (
+                          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#ECE7DE] pt-2.5">
+                            {actions.map((a, aIdx) => (
                               <button
                                 key={`${a.label}-${a.route}`}
                                 type="button"
                                 onClick={() => handleAction(a)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#FFF3E3] px-2.5 text-[11.5px] font-semibold text-[#A85F00] transition-colors hover:bg-[#FFE6C2]"
+                                className={`nc-transition inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 font-sans text-[11.5px] font-semibold ${
+                                  aIdx === 0 && !m.error
+                                    ? "nc-neu-accent text-[#141213]"
+                                    : "border border-[#ded7c8] bg-[#F8F5F0] text-[#141213] hover:border-[#f59e0b] hover:bg-white"
+                                }`}
                               >
-                                {a.label}
+                                <span>{a.label}</span>
                                 <ArrowRight className="h-3 w-3" strokeWidth={2} />
                               </button>
                             ))}
@@ -789,27 +806,31 @@ export function FloatingGuideWidget({
                         )}
 
                         {m.createdAt && !m.welcome && (
-                          <div className="mt-1 flex items-center justify-end gap-1 text-[9.5px] text-[#B5AEA7]">
-                            {m.role === "user" && <CheckCheck className="h-2.5 w-2.5" />}
+                          <div
+                            className={`font-mono-num mt-1.5 flex items-center justify-end gap-1 text-[10px] ${
+                              m.role === "user" ? "text-[#B5AEA7]" : "text-[#8E8780]"
+                            }`}
+                          >
+                            {m.role === "user" && <CheckCheck className="h-2.5 w-2.5 text-[#f6b23d]" />}
                             {formatGuideTime(m.createdAt)}
                           </div>
                         )}
                       </div>
                       {m.role === "user" && (
-                        <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#EAE5DC] text-[9.5px] font-semibold text-[#55514F]">
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#ded7c8] bg-[#EAE5DC] font-sans text-[10px] font-semibold text-[#141213]">
                           {initials(user?.fullName)}
                         </span>
                       )}
                     </div>
 
                     {isLastBot && !busy && m.suggestions && m.suggestions.length > 0 && (
-                      <div className="ml-8 flex flex-wrap gap-1.5">
+                      <div className="ml-9 flex flex-wrap gap-1.5">
                         {m.suggestions.slice(0, 4).map((s) => (
                           <button
                             key={s}
                             type="button"
                             onClick={() => void handleSend(s)}
-                            className="rounded-full border border-[#E3E0DB] bg-white/80 px-2.5 py-1 text-[10.8px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C]"
+                            className="nc-transition rounded-xl border border-[#ded7c8] bg-white px-2.5 py-1.5 font-sans text-[11px] font-medium text-[#504C4A] hover:border-[#f59e0b] hover:bg-[#FFF4E4] hover:text-[#141213]"
                           >
                             {s}
                           </button>
@@ -822,17 +843,17 @@ export function FloatingGuideWidget({
 
             {busy && (
               <div className="flex items-end gap-2">
-                <span className="mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#141112]">
-                  <CubeMark size={14} darkPanel />
+                <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#3f4038] bg-[#22231F]">
+                  <CubeMark size={15} darkPanel />
                 </span>
-                <div className="rounded-2xl rounded-bl-md border border-[#E3E0DB] bg-white px-3.5 py-3">
+                <div className="rounded-2xl rounded-bl-md border border-[#E0DCD4] bg-white px-3.5 py-3">
                   <TypingDots />
                 </div>
               </div>
             )}
 
             {error && !loadingHistory && (
-              <div className="rounded-lg border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 text-[11.5px] text-[#7A2323]">
+              <div className="rounded-xl border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 font-sans text-[11.5px] text-[#7A2323]">
                 {error}
               </div>
             )}
@@ -842,7 +863,7 @@ export function FloatingGuideWidget({
           {/* Quick prompts — hidden when the latest reply already offers suggestions */}
           {showQuickPrompts && (
             <div
-              className={`nc-no-scrollbar overflow-x-auto border-t border-[#E3E0DB] bg-white/70 ${
+              className={`nc-no-scrollbar overflow-x-auto border-t border-[#E0DCD4] bg-[#F2EEE6] ${
                 expanded ? "px-4 py-2.5 sm:px-8" : "px-3 py-2"
               }`}
             >
@@ -853,7 +874,7 @@ export function FloatingGuideWidget({
                     type="button"
                     onClick={() => void handleSend(q)}
                     disabled={busy || clearing}
-                    className="shrink-0 rounded-md border border-[#E3E0DB] bg-[#F7F5F2] px-2.5 py-1.5 text-[10.8px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C] disabled:opacity-50"
+                    className="nc-transition shrink-0 rounded-xl border border-[#ded7c8] bg-white px-2.5 py-1.5 font-sans text-[11px] font-medium text-[#504C4A] hover:border-[#f59e0b] hover:bg-[#FFF4E4] hover:text-[#141213] disabled:opacity-50"
                   >
                     {q}
                   </button>
@@ -868,10 +889,10 @@ export function FloatingGuideWidget({
               e.preventDefault();
               void handleSend(input);
             }}
-            className="border-t border-[#E3E0DB] bg-white p-2.5"
+            className="border-t border-[#E0DCD4] bg-white p-2.5"
           >
             <div className={expanded ? "mx-auto w-full max-w-[860px]" : ""}>
-            <div className="flex items-end gap-2 rounded-xl border border-[#D9D5D0] bg-white px-2.5 py-1.5 transition-colors focus-within:border-[#F59626]">
+            <div className="flex items-end gap-2 rounded-xl border border-[#CFC9BE] bg-[#FBF9F5] px-2.5 py-1.5 transition-colors focus-within:border-[#f59e0b] focus-within:bg-white">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -888,17 +909,17 @@ export function FloatingGuideWidget({
                   user
                     ? user.role === "Customer"
                       ? "Ask about orders, invoices or support…"
-                      : "Ask about stock, invoices, orders…"
-                    : "Ask about plans, connectors, the Club…"
+                      : "Ask about stock, invoices, orders, webhooks…"
+                    : "Ask about plans, enablement, webhooks…"
                 }
                 aria-label="Ask NineCube Guide"
-                className="max-h-24 min-h-[30px] flex-1 resize-none bg-transparent py-1 text-[13px] leading-relaxed outline-none placeholder:text-[#A8A29B]"
+                className="max-h-24 min-h-[30px] flex-1 resize-none bg-transparent py-1 font-sans text-[13px] leading-relaxed text-[#141213] outline-none placeholder:text-[#8E8780]"
               />
               <button
                 type="submit"
                 disabled={busy || clearing || !input.trim()}
                 aria-label="Send message"
-                className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F59626] text-[#1E1B1C] transition-colors hover:bg-[#D97E0F] disabled:cursor-not-allowed disabled:opacity-45"
+                className="nc-neu-accent mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#141213] transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.9} />
@@ -907,9 +928,9 @@ export function FloatingGuideWidget({
                 )}
               </button>
             </div>
-            <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-[#8E8780]">
+            <div className="mt-1.5 flex items-center justify-between px-1 font-sans text-[10px] text-[#6E6966]">
               <span className="flex items-center gap-1">
-                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for a new line
+                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for new line
               </span>
               {input.length > GUIDE_MAX_LENGTH * 0.8 && (
                 <span className="font-mono-num">
@@ -939,27 +960,29 @@ export function FloatingGuideWidget({
           onPointerCancel={endDrag}
           aria-label="Open NineCube Guide assistant"
           title="Click to open · drag the grip to move"
-          className="nc-glass-dark nc-transition nc-btn-press nc-text-sm flex min-h-12 items-center gap-2 rounded-xl px-3.5 font-medium text-[#F3EFEA] hover:border-[#F59626] sm:gap-2.5 sm:px-4"
+          className="nc-transition nc-btn-press flex min-h-12 items-center gap-2.5 rounded-xl border border-[#3f4038] bg-[#22231F] px-3.5 font-sans text-[13px] font-medium text-[#F3EFEA] shadow-[0_18px_38px_-14px_rgba(20,18,19,0.58)] hover:border-[#f59e0b] sm:px-4"
         >
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-[#F59626] text-[#141112]">
+          <span className="nc-neu-accent relative flex h-8 w-8 items-center justify-center rounded-lg text-[#141213]">
             <MessageSquare className="h-4 w-4" strokeWidth={2} />
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#4CC38A] ring-2 ring-[#141112]" />
+            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#4CC38A] ring-2 ring-[#22231F]" />
           </span>
           <span className="flex flex-col items-start leading-none">
-            <span className="nc-text-sm font-semibold">Ask Guide</span>
-            <span className="mt-1 hidden text-[10px] font-normal text-[#8E8780] sm:block">
+            <span className="font-display text-[13px] font-semibold tracking-[-0.01em] text-white">
+              Ask Guide
+            </span>
+            <span className="mt-1 hidden font-sans text-[10.5px] font-normal text-[#c7c5bb] sm:block">
               {user
                 ? user.role === "Customer"
                   ? "Orders · invoices · support"
                   : "Stock · invoices · live checks"
-                : "Plans · platform · onboarding"}
+                : "Plans · platform · webhooks"}
             </span>
           </span>
           <span
             data-drag-handle
             aria-hidden="true"
             title="Drag to move"
-            className="ml-0.5 flex h-8 w-5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-[#6B6661] active:cursor-grabbing"
+            className="ml-0.5 flex h-8 w-5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-[#8D8A7E] active:cursor-grabbing"
           >
             <GripVertical className="h-4 w-4" strokeWidth={2} />
           </span>

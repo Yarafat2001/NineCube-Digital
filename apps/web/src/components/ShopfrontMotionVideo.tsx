@@ -186,6 +186,7 @@ function ShopfrontThemeViewport({
                     <img
                       src="/images/product-satchel.jpg"
                       alt="Heritage Leather Satchel product photo"
+                      decoding="async"
                       className="h-24 w-full object-cover sm:h-28"
                       referrerPolicy="no-referrer"
                     />
@@ -210,6 +211,7 @@ function ShopfrontThemeViewport({
                     <img
                       src="/images/product-shawl.jpg"
                       alt="Handwoven Merino Shawl product photo"
+                      decoding="async"
                       className="h-24 w-full object-cover sm:h-28"
                       referrerPolicy="no-referrer"
                     />
@@ -278,6 +280,7 @@ function ShopfrontThemeViewport({
                 <img
                   src="/images/product-tote.jpg"
                   alt="Classic Tan Tote leather handbag"
+                  decoding="async"
                   className="h-28 w-24 shrink-0 rounded-lg object-cover sm:h-32 sm:w-28"
                   referrerPolicy="no-referrer"
                 />
@@ -425,6 +428,7 @@ function ShopfrontThemeViewport({
                 <img
                   src="/images/product-satchel.jpg"
                   alt="Packed item preview"
+                  decoding="async"
                   className="h-14 w-14 shrink-0 rounded-md object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -486,6 +490,7 @@ function ShopfrontThemeViewport({
                 <img
                   src="/images/product-weekender.jpg"
                   alt="Weekender Leather Bag shelf item"
+                  decoding="async"
                   className="h-16 w-16 shrink-0 rounded-lg object-cover"
                   referrerPolicy="no-referrer"
                 />
@@ -854,6 +859,7 @@ export function ShopfrontMotionVideo({
                   alt={current.photoAlt}
                   width={1200}
                   height={800}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() =>
                     setImgFailed((prev) => ({ ...prev, [current.photoSrc]: true }))

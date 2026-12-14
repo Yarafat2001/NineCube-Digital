@@ -87,7 +87,7 @@ export function invalidateApiPrefix(prefixes: string | string[]): void {
 export function invalidateForEventType(eventType: string): void {
   if (!eventType) return;
   if (eventType.startsWith("order.") || eventType.startsWith("inventory.") || eventType.startsWith("product.") || eventType.startsWith("shipment.")) {
-    invalidateApiPrefix(["/api/store/", "/api/invoices", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+    invalidateApiPrefix(["/api/store/", "/api/invoices", "/api/cmp/overview", "/api/connectors", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (eventType.startsWith("invoice.")) {

@@ -45,7 +45,7 @@ export const DYNAMIC_WORKFLOW_SCENES: DynamicWorkflowScene[] = [
     subtitle: "Keep the showroom. Add the reach.",
     image: "/images/sa-corp-commerce.jpg",
     videoSrc: "/demos/stage-02-online-storefront.mp4",
-    posterSrc: "/demos/stage-02-poster.png",
+    posterSrc: "/demos/stage-02-poster.webp",
     alt: "Business team coordinating showroom and online store sales together",
     motionClass: "nc-kb-zoom-in",
     outcome: "1 shared stock",
@@ -62,7 +62,7 @@ export const DYNAMIC_WORKFLOW_SCENES: DynamicWorkflowScene[] = [
     subtitle: "Zero manual re-typing or missing parcels.",
     image: "/images/sa-corp-fulfillment.jpg",
     videoSrc: "/demos/layer-02-inventory-billing.mp4",
-    posterSrc: "/demos/layer-02-poster.png",
+    posterSrc: "/demos/layer-02-poster.webp",
     alt: "Warehouse specialist scanning and preparing outbound parcels",
     motionClass: "nc-kb-pan-left",
     outcome: "Tracked dispatch",
@@ -79,7 +79,7 @@ export const DYNAMIC_WORKFLOW_SCENES: DynamicWorkflowScene[] = [
     subtitle: "Connect mills, wholesale dealers, and overseas buyers.",
     image: "/images/sa-corp-trade.jpg",
     videoSrc: "/demos/layer-03-channel-connectors.mp4",
-    posterSrc: "/demos/layer-03-poster.png",
+    posterSrc: "/demos/layer-03-poster.webp",
     alt: "Textile and export leaders reviewing fabric swatches together",
     motionClass: "nc-kb-zoom-in",
     outcome: "Regional & export",
@@ -96,7 +96,7 @@ export const DYNAMIC_WORKFLOW_SCENES: DynamicWorkflowScene[] = [
     subtitle: "Sales, expenses, and courier payouts matched clearly.",
     image: "/images/sa-corp-executive.jpg",
     videoSrc: "/demos/layer-04-executive-dashboard.mp4",
-    posterSrc: "/demos/layer-04-poster.png",
+    posterSrc: "/demos/layer-04-poster.webp",
     alt: "Business leadership reviewing clear daily profit margins",
     motionClass: "nc-kb-pan-right",
     outcome: "Clear daily profit",
@@ -143,6 +143,7 @@ export function DynamicWorkflowVisual({
 }) {
   const [imgFailed, setImgFailed] = useState<Record<string, boolean>>({});
   const [videoFailed, setVideoFailed] = useState<Record<string, boolean>>({});
+  const [videoReady, setVideoReady] = useState<Record<string, boolean>>({});
   const [activeNodeIdx, setActiveNodeIdx] = useState(0);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
 
@@ -172,42 +173,60 @@ export function DynamicWorkflowVisual({
   }, [paused, scene.videoSrc]);
 
   const useVideo = Boolean(scene.videoSrc && !videoFailed[scene.videoSrc]);
-  const isFailed = imgFailed[scene.image];
+  const isVideoReady = Boolean(scene.videoSrc && videoReady[scene.videoSrc]);
+  const baseImageSrc = scene.posterSrc || scene.image;
+  const isFailed = imgFailed[baseImageSrc] && imgFailed[scene.image];
 
   return (
     <div className={`relative w-full overflow-hidden rounded-xl bg-[#161314] ${aspectClass}`}>
-      {/* Video / Authentic Corporate Photography Layer */}
-      {useVideo ? (
+      {/* Instant Still Backdrop Layer — eliminates blank flash while video buffers */}
+      {!isFailed && (
+        <img
+          key={`backdrop-${scene.id}`}
+          src={imgFailed[baseImageSrc] ? scene.image : baseImageSrc}
+          alt={useVideo ? "" : scene.alt}
+          aria-hidden={useVideo || undefined}
+          width={1280}
+          height={720}
+          decoding="async"
+          fetchPriority="high"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed((prev) => ({ ...prev, [baseImageSrc]: true }))}
+          className={`${!useVideo || !isVideoReady ? scene.motionClass : ""} absolute inset-0 h-full w-full object-cover object-center ${
+            paused ? "nc-motion-paused" : ""
+          }`}
+        />
+      )}
+
+      {/* Video Layer — crossfades in once first frame is decoded */}
+      {useVideo && (
         <video
           ref={videoRef}
           key={scene.videoSrc}
           src={scene.videoSrc}
-          poster={scene.posterSrc || scene.image}
+          poster={baseImageSrc}
           autoPlay={!paused}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-label={scene.alt}
+          onLoadedData={() =>
+            scene.videoSrc && setVideoReady((prev) => ({ ...prev, [scene.videoSrc!]: true }))
+          }
+          onCanPlay={() =>
+            scene.videoSrc && setVideoReady((prev) => ({ ...prev, [scene.videoSrc!]: true }))
+          }
           onError={() =>
             scene.videoSrc && setVideoFailed((prev) => ({ ...prev, [scene.videoSrc!]: true }))
           }
-          className="nc-stage-fade h-full w-full object-cover object-center"
-        />
-      ) : !isFailed ? (
-        <img
-          key={scene.id}
-          src={scene.image}
-          alt={scene.alt}
-          width={1408}
-          height={768}
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed((prev) => ({ ...prev, [scene.image]: true }))}
-          className={`${scene.motionClass} nc-stage-fade h-full w-full object-cover object-center ${
-            paused ? "nc-motion-paused" : ""
+          className={`relative z-[1] h-full w-full object-cover object-center transition-opacity duration-300 ${
+            isVideoReady ? "opacity-100" : "opacity-0"
           }`}
         />
-      ) : (
+      )}
+
+      {isFailed && !useVideo && (
         <div className="flex h-full w-full items-center justify-center bg-[#211D1E] p-6 text-[#F3EFEA]">
           <span className="font-display nc-h3">{scene.label}</span>
         </div>

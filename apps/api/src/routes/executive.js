@@ -6,6 +6,16 @@ import { MERCHANT_CLUB_DIRECTORY } from "../shared/catalog.js";
 import { buildWorkspaceGuideReply } from "../shared/guide.js";
 import { toCsv, uid } from "../utils/security.js";
 import { emitOutboxEvent } from "../events/eventBus.js";
+import {
+  ALLOWED_WEBHOOK_EVENTS,
+  WEBHOOK_EVENT_CATALOG,
+  buildSampleEventData,
+  deliverSingleWebhook,
+  generateWebhookSecret,
+  maskWebhookSecret,
+  serializeWebhookRow,
+  validateWebhookUrl
+} from "../utils/webhookDispatcher.js";
 
 const txnSchema = z.object({
   entryType: z.enum(["income", "expense"]),
@@ -29,6 +39,29 @@ const asyncIngestSchema = z.object({
   eventType: z.string().trim().min(1).max(80).optional(),
   simulateOrder: z.boolean().optional(),
   payload: z.record(z.unknown()).optional()
+}).optional();
+
+const webhookEventEnum = z.string().trim().refine((val) => ALLOWED_WEBHOOK_EVENTS.has(val), {
+  message: "Unsupported webhook event type"
+});
+
+const webhookCreateSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  targetUrl: z.string().trim().min(10).max(500),
+  events: z.array(webhookEventEnum).min(1, "Select at least one order or inventory event").max(20),
+  isActive: z.boolean().optional().default(true)
+});
+
+const webhookUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  targetUrl: z.string().trim().min(10).max(500).optional(),
+  events: z.array(webhookEventEnum).min(1, "Select at least one order or inventory event").max(20).optional(),
+  isActive: z.boolean().optional(),
+  rotateSecret: z.boolean().optional()
+});
+
+const webhookTestSchema = z.object({
+  eventType: webhookEventEnum.optional()
 }).optional();
 
 export async function buildAttentionAlerts(db, tenantId, precomputedDepts = null) {
@@ -74,7 +107,8 @@ export async function buildAttentionAlerts(db, tenantId, precomputedDepts = null
   return alerts;
 }
 
-export function registerExecutiveRoutes(app, db, eventBus = null) {
+export function registerExecutiveRoutes(app, db, eventBus = null, options = {}) {
+  const webhookFetch = options.webhookFetch || globalThis.fetch;
   // ---------- MONEY & PROFIT (Owner-only!) ----------
   app.get("/api/finance/summary", { preHandler: requireRole(["Owner"]) }, async (req) => {
     const tid = req.auth.tenantId;
@@ -336,6 +370,234 @@ export function registerExecutiveRoutes(app, db, eventBus = null) {
       payload: { provider: row.provider }
     });
     return { ok: true, status: "Disconnected" };
+  });
+
+  // ---------- OUTGOING MERCHANT WEBHOOKS (Owner-only) ----------
+  app.get("/api/connectors/webhooks", { preHandler: requireRole(["Owner"]) }, async (req) => {
+    const tid = req.auth.tenantId;
+    const [hooks, deliveries] = await Promise.all([
+      db.prepare("SELECT * FROM outgoing_webhooks WHERE tenant_id = ? ORDER BY created_at DESC").all(tid),
+      db.prepare(`
+        SELECT d.*, w.name AS webhook_name, w.target_url AS target_url
+        FROM webhook_deliveries d
+        JOIN outgoing_webhooks w ON w.id = d.webhook_id
+        WHERE d.tenant_id = ?
+        ORDER BY d.created_at DESC
+        LIMIT 30
+      `).all(tid)
+    ]);
+
+    return {
+      eventCatalog: WEBHOOK_EVENT_CATALOG,
+      webhooks: hooks.map(serializeWebhookRow),
+      deliveries: deliveries.map((d) => ({
+        id: d.id,
+        webhookId: d.webhook_id,
+        webhookName: d.webhook_name,
+        targetUrl: d.target_url,
+        outboxEventId: d.outbox_event_id || null,
+        eventType: d.event_type,
+        status: d.status,
+        httpStatus: d.http_status != null ? Number(d.http_status) : null,
+        durationMs: Number(d.duration_ms || 0),
+        responseExcerpt: d.response_excerpt || "",
+        isTest: Boolean(d.is_test),
+        createdAt: d.created_at
+      }))
+    };
+  });
+
+  app.post("/api/connectors/webhooks", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = webhookCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: parsed.error.issues[0]?.message || "Invalid webhook subscription fields",
+        issues: parsed.error.flatten()
+      });
+    }
+
+    const urlCheck = validateWebhookUrl(parsed.data.targetUrl);
+    if (!urlCheck.ok) {
+      return reply.code(400).send({ error: urlCheck.error });
+    }
+
+    const existingCountRow = await db.prepare("SELECT COUNT(*) AS c FROM outgoing_webhooks WHERE tenant_id = ?").get(req.auth.tenantId);
+    if (Number(existingCountRow?.c || 0) >= 25) {
+      return reply.code(400).send({ error: "Maximum of 25 outgoing webhook endpoints reached for this workspace." });
+    }
+
+    const uniqueEvents = Array.from(new Set(parsed.data.events));
+    const signingSecret = generateWebhookSecret();
+    const secretPreview = maskWebhookSecret(signingSecret);
+    const id = uid("whk");
+    const now = new Date().toISOString();
+
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        INSERT INTO outgoing_webhooks (
+          id, tenant_id, name, target_url, events_json, signing_secret, secret_preview,
+          is_active, created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        req.auth.tenantId,
+        parsed.data.name,
+        urlCheck.normalizedUrl,
+        JSON.stringify(uniqueEvents),
+        signingSecret,
+        secretPreview,
+        parsed.data.isActive ? 1 : 0,
+        now,
+        now
+      );
+
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "connector.webhook_created",
+        entityType: "outgoing_webhook",
+        entityId: id,
+        after: { name: parsed.data.name, targetUrl: urlCheck.normalizedUrl, events: uniqueEvents, isActive: parsed.data.isActive }
+      });
+    });
+
+    const created = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(id, req.auth.tenantId);
+    return reply.code(201).send({
+      webhook: serializeWebhookRow(created),
+      signingSecret
+    });
+  });
+
+  app.patch("/api/connectors/webhooks/:id", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = webhookUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: parsed.error.issues[0]?.message || "Invalid webhook update fields",
+        issues: parsed.error.flatten()
+      });
+    }
+
+    const existing = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!existing) {
+      return reply.code(404).send({ error: "Webhook endpoint not found" });
+    }
+
+    const d = parsed.data;
+    let nextUrl = existing.target_url;
+    if (d.targetUrl !== undefined) {
+      const urlCheck = validateWebhookUrl(d.targetUrl);
+      if (!urlCheck.ok) {
+        return reply.code(400).send({ error: urlCheck.error });
+      }
+      nextUrl = urlCheck.normalizedUrl;
+    }
+
+    const nextName = d.name !== undefined ? d.name : existing.name;
+    const nextEventsJson = d.events !== undefined
+      ? JSON.stringify(Array.from(new Set(d.events)))
+      : existing.events_json;
+    const nextIsActive = d.isActive !== undefined ? (d.isActive ? 1 : 0) : existing.is_active;
+
+    let rotatedSecret = null;
+    let nextSecret = existing.signing_secret;
+    let nextPreview = existing.secret_preview;
+    if (d.rotateSecret) {
+      rotatedSecret = generateWebhookSecret();
+      nextSecret = rotatedSecret;
+      nextPreview = maskWebhookSecret(rotatedSecret);
+    }
+
+    const now = new Date().toISOString();
+    await withTransaction(db, async (tx) => {
+      await tx.prepare(`
+        UPDATE outgoing_webhooks
+        SET name = ?, target_url = ?, events_json = ?, signing_secret = ?, secret_preview = ?, is_active = ?, updated_at = ?
+        WHERE id = ? AND tenant_id = ?
+      `).run(nextName, nextUrl, nextEventsJson, nextSecret, nextPreview, nextIsActive, now, existing.id, req.auth.tenantId);
+
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: d.rotateSecret ? "connector.webhook_secret_rotated" : "connector.webhook_updated",
+        entityType: "outgoing_webhook",
+        entityId: existing.id,
+        before: { name: existing.name, targetUrl: existing.target_url, isActive: Boolean(existing.is_active) },
+        after: { name: nextName, targetUrl: nextUrl, isActive: Boolean(nextIsActive), rotatedSecret: Boolean(d.rotateSecret) }
+      });
+    });
+
+    const updated = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(existing.id, req.auth.tenantId);
+    return {
+      webhook: serializeWebhookRow(updated),
+      ...(rotatedSecret ? { signingSecret: rotatedSecret } : {})
+    };
+  });
+
+  app.delete("/api/connectors/webhooks/:id", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const existing = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!existing) {
+      return reply.code(404).send({ error: "Webhook endpoint not found" });
+    }
+
+    await withTransaction(db, async (tx) => {
+      await tx.prepare("DELETE FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").run(existing.id, req.auth.tenantId);
+      await writeAuditLog(tx, {
+        tenantId: req.auth.tenantId,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role,
+        action: "connector.webhook_deleted",
+        entityType: "outgoing_webhook",
+        entityId: existing.id,
+        before: { name: existing.name, targetUrl: existing.target_url }
+      });
+    });
+
+    return { ok: true, id: existing.id };
+  });
+
+  app.post("/api/connectors/webhooks/:id/test", { preHandler: requireRole(["Owner"]) }, async (req, reply) => {
+    const parsed = webhookTestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Invalid test event type" });
+    }
+
+    const webhook = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId);
+    if (!webhook) {
+      return reply.code(404).send({ error: "Webhook endpoint not found" });
+    }
+
+    let subscribed = [];
+    try {
+      subscribed = JSON.parse(webhook.events_json || "[]");
+    } catch {
+      subscribed = [];
+    }
+    const eventType = parsed.data?.eventType || subscribed[0] || "order.placed";
+    const sampleData = buildSampleEventData(eventType);
+
+    const delivery = await deliverSingleWebhook(db, webhook, eventType, sampleData, {
+      isTest: true,
+      fetchImpl: webhookFetch
+    });
+
+    await writeAuditLog(db, {
+      tenantId: req.auth.tenantId,
+      actorUserId: req.auth.userId,
+      actorRole: req.auth.role,
+      action: "connector.webhook_tested",
+      entityType: "outgoing_webhook",
+      entityId: webhook.id,
+      after: { eventType, status: delivery.status, httpStatus: delivery.httpStatus }
+    });
+
+    const updated = await db.prepare("SELECT * FROM outgoing_webhooks WHERE id = ? AND tenant_id = ?").get(webhook.id, req.auth.tenantId);
+    return {
+      delivery,
+      webhook: serializeWebhookRow(updated)
+    };
   });
 
   // ---------- LAYER 4 CMP EXECUTIVE COCKPIT (Owner-only) ----------

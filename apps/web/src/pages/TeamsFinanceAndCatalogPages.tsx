@@ -36,6 +36,7 @@ import {
   workspaceWelcome
 } from "../lib/guide";
 import { CubeMark, ModalDialog, PlainWordsCallout } from "../components/CubeMark";
+import { GuideMessageBody } from "../components/GuideMessageBody";
 import {
   DepartmentDetailSkeleton,
   ListRowsSkeleton,
@@ -722,7 +723,7 @@ const GUIDE_QUICK_ACTIONS: { label: string; route: string; hint: string; icon: L
   { label: "Low stock", route: "store", hint: "SKUs below reorder", icon: PackageSearch },
   { label: "Invoices", route: "billing", hint: "Overdue & settlements", icon: Receipt },
   { label: "Support queue", route: "tickets", hint: "Tickets & first-reply SLA", icon: Ticket },
-  { label: "Connectors", route: "connectors", hint: "WooCommerce, Stripe", icon: Plug },
+  { label: "Connectors", route: "connectors", hint: "Channels & HMAC webhooks", icon: Plug },
   { label: "Merchant Club", route: "club", hint: "Verified B2B directory", icon: Globe2 },
   { label: "Money & profit", route: "finance", hint: "SQL margin view", icon: Wallet }
 ];
@@ -732,7 +733,7 @@ const GUIDE_CAPABILITIES: { label: string; route: string; icon: LucideIcon }[] =
   { label: "SKU balances and reorder alerts", route: "store", icon: PackageSearch },
   { label: "Overdue invoices and settlement status", route: "billing", icon: Receipt },
   { label: "CMP revenue, margin and Needs Attention", route: "cmp", icon: Gauge },
-  { label: "Connector sync health", route: "connectors", icon: Plug },
+  { label: "Channel sync & outgoing webhook deliveries", route: "connectors", icon: Plug },
   { label: "Support queue and first-reply SLA", route: "tickets", icon: Ticket }
 ];
 
@@ -931,17 +932,17 @@ export function AskGuidePage({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Chat surface */}
-        <section className="nc-neu-card flex h-[62dvh] min-h-[380px] flex-col overflow-hidden rounded-2xl sm:h-[68dvh] lg:col-span-8 lg:h-[min(680px,calc(100dvh-13rem))]">
-          <div ref={scrollRef} aria-live="polite" className="nc-thin-scroll flex-1 space-y-3 overflow-y-auto p-4">
+        <section className="nc-neu-card flex h-[62dvh] min-h-[380px] flex-col overflow-hidden rounded-2xl bg-[#F8F5F0] font-sans sm:h-[68dvh] lg:col-span-8 lg:h-[min(680px,calc(100dvh-13rem))]">
+          <div ref={scrollRef} aria-live="polite" className="nc-thin-scroll flex-1 space-y-3.5 overflow-y-auto p-4 sm:p-5">
             {loading && (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[12px] text-[#8E8780]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your conversation…
+                <div className="flex items-center gap-2 font-sans text-[12px] text-[#66605C]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9E5700]" /> Loading your conversation…
                 </div>
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className="h-16 animate-pulse rounded-xl border border-[#E3E0DB] bg-white/70"
+                    className="h-16 animate-pulse rounded-xl border border-[#E0DCD4] bg-white"
                     style={{ width: i === 1 ? "70%" : "84%" }}
                   />
                 ))}
@@ -949,23 +950,25 @@ export function AskGuidePage({
             )}
 
             {!loading && messages.length === 0 && (
-              <div className="mx-auto max-w-[420px] rounded-2xl border border-[#E3E0DB] bg-white p-5 text-center">
-                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF3E3] text-[#A85F00]">
+              <div className="mx-auto max-w-[440px] rounded-2xl border border-[#E0DCD4] bg-white p-5 text-center">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFF4E4] text-[#9E5700]">
                   <Compass className="h-5 w-5" strokeWidth={1.7} />
                 </span>
-                <h2 className="mt-3 text-[15px] font-semibold">Start with a live check</h2>
-                <p className="mt-1 text-[12.5px] text-[#55514F]">
+                <h2 className="font-display mt-3 text-[15px] font-semibold text-[#141213]">
+                  Start with a live check
+                </h2>
+                <p className="mt-1 font-sans text-[12.5px] text-[#504C4A]">
                   {user.role === "Inventory"
                     ? "Ask about SKU balances, reorder points or the stock ledger."
-                    : "Ask about stock, invoices, orders, connectors or team budgets."}
+                    : "Ask about stock, invoices, orders, outgoing webhooks or team budgets."}
                 </p>
-                <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                <div className="mt-3.5 flex flex-wrap justify-center gap-1.5">
                   {prompts.map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => void ask(p)}
-                      className="rounded-full border border-[#E3E0DB] bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-medium text-[#55514F] hover:border-[#F59626]"
+                      className="nc-transition rounded-xl border border-[#ded7c8] bg-[#F8F5F0] px-2.5 py-1.5 font-sans text-[11px] font-medium text-[#504C4A] hover:border-[#f59e0b] hover:bg-[#FFF4E4] hover:text-[#141213]"
                     >
                       {p}
                     </button>
@@ -982,40 +985,53 @@ export function AskGuidePage({
                 );
                 return (
                   <React.Fragment key={m.id || `${m.role}-${idx}`}>
-                    <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`nc-stage-fade flex items-end gap-2 ${
+                        m.role === "user" ? "justify-end" : "justify-start"
+                      }`}
+                    >
                       {m.role === "bot" && (
-                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141112]">
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#3f4038] bg-[#22231F]">
                           <CubeMark size={16} darkPanel />
                         </span>
                       )}
                       <div
-                        className={`max-w-[82%] rounded-2xl px-4 py-3 text-[13.5px] leading-relaxed ${
+                        className={`max-w-[84%] rounded-2xl px-4 py-3 font-sans text-[13.5px] ${
                           m.role === "user"
-                            ? "rounded-br-md bg-[#1E1B1C] text-white"
+                            ? "rounded-br-md bg-[#22231F] text-[#F8F5F0] shadow-sm"
                             : m.error
-                              ? "rounded-bl-md border border-[#C24444]/25 bg-[#FCEBEB] text-[#7A2323]"
+                              ? "rounded-bl-md border border-[#C24444]/30 bg-[#FCEBEB] text-[#7A2323]"
                               : m.welcome
-                                ? "rounded-bl-md border border-[#F59626]/35 bg-[#FFF8EF] text-[#1E1B1C]"
-                                : "rounded-bl-md border border-[#E3E0DB] bg-white text-[#1E1B1C]"
+                                ? "rounded-bl-md border border-[#f59e0b]/40 bg-[#FFF8EF] text-[#141213]"
+                                : "rounded-bl-md border border-[#E0DCD4] bg-white text-[#141213] shadow-[0_2px_10px_-4px_rgba(20,18,19,0.06)]"
                         }`}
                       >
                         {m.welcome && (
-                          <div className="mb-1.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#A85F00]">
-                            <Sparkles className="h-3 w-3" /> Guide
+                          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#f59e0b]/25 pb-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9E5700]">
+                              <Sparkles className="h-3 w-3" /> {user.role} brief
+                            </span>
+                            <span className="font-mono-num text-[10px] font-medium text-[#66605C]">
+                              Live
+                            </span>
                           </div>
                         )}
-                        <p className="m-0 whitespace-pre-wrap">{m.text}</p>
+                        <GuideMessageBody text={m.text} tone={m.error ? "error" : m.role} />
 
                         {actions.length > 0 && (
-                          <div className="mt-2.5 flex flex-wrap gap-2">
-                            {actions.map((a) => (
+                          <div className="mt-3 flex flex-wrap gap-2 border-t border-[#ECE7DE] pt-2.5">
+                            {actions.map((a, aIdx) => (
                               <button
                                 key={`${a.label}-${a.route}`}
                                 type="button"
                                 onClick={() => handleAction(a)}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#FFF3E3] px-2.5 text-[11.5px] font-semibold text-[#A85F00] transition-colors hover:bg-[#FFE6C2]"
+                                className={`nc-transition inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 font-sans text-[11.5px] font-semibold ${
+                                  aIdx === 0 && !m.error
+                                    ? "nc-neu-accent text-[#141213]"
+                                    : "border border-[#ded7c8] bg-[#F8F5F0] text-[#141213] hover:border-[#f59e0b] hover:bg-white"
+                                }`}
                               >
-                                {a.label}
+                                <span>{a.label}</span>
                                 <ArrowRight className="h-3 w-3" strokeWidth={2} />
                               </button>
                             ))}
@@ -1023,13 +1039,17 @@ export function AskGuidePage({
                         )}
 
                         {m.createdAt && !m.welcome && (
-                          <div className="mt-1 text-right text-[9.5px] text-[#B5AEA7]">
+                          <div
+                            className={`font-mono-num mt-1.5 text-right text-[10px] ${
+                              m.role === "user" ? "text-[#B5AEA7]" : "text-[#8E8780]"
+                            }`}
+                          >
                             {formatGuideTime(m.createdAt)}
                           </div>
                         )}
                       </div>
                       {m.role === "user" && (
-                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAE5DC] text-[10px] font-semibold text-[#55514F]">
+                        <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#ded7c8] bg-[#EAE5DC] font-sans text-[10px] font-semibold text-[#141213]">
                           {userInitials}
                         </span>
                       )}
@@ -1042,7 +1062,7 @@ export function AskGuidePage({
                             key={s}
                             type="button"
                             onClick={() => void ask(s)}
-                            className="rounded-full border border-[#E3E0DB] bg-white px-2.5 py-1 text-[11px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C]"
+                            className="nc-transition rounded-xl border border-[#ded7c8] bg-white px-2.5 py-1.5 font-sans text-[11px] font-medium text-[#504C4A] hover:border-[#f59e0b] hover:bg-[#FFF4E4] hover:text-[#141213]"
                           >
                             {s}
                           </button>
@@ -1055,15 +1075,15 @@ export function AskGuidePage({
 
             {busy && (
               <div className="flex items-end gap-2">
-                <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#141112]">
+                <span className="mb-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#3f4038] bg-[#22231F]">
                   <CubeMark size={16} darkPanel />
                 </span>
-                <div className="rounded-2xl rounded-bl-md border border-[#E3E0DB] bg-white px-4 py-3">
+                <div className="rounded-2xl rounded-bl-md border border-[#E0DCD4] bg-white px-4 py-3">
                   <span className="flex items-center gap-1" aria-label="Guide is typing">
                     {[0, 1, 2].map((i) => (
                       <span
                         key={i}
-                        className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#A85F00]"
+                        className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#9E5700]"
                         style={{ animationDelay: `${i * 140}ms`, animationDuration: "900ms" }}
                       />
                     ))}
@@ -1073,12 +1093,12 @@ export function AskGuidePage({
             )}
 
             {error && !loading && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 text-[11.5px] text-[#7A2323]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C24444]/25 bg-[#FCEBEB] px-3 py-2 font-sans text-[11.5px] text-[#7A2323]">
                 <span>{error}</span>
                 <button
                   type="button"
                   onClick={() => void load()}
-                  className="inline-flex min-h-7 items-center gap-1 rounded-md bg-white px-2 font-semibold text-[#7A2323]"
+                  className="inline-flex min-h-7 items-center gap-1 rounded-lg bg-white px-2.5 font-semibold text-[#7A2323]"
                 >
                   Retry <ArrowRight className="h-3 w-3" />
                 </button>
@@ -1088,14 +1108,14 @@ export function AskGuidePage({
 
           {/* Quick prompts — hidden when the latest reply already offers suggestions */}
           {showQuickPrompts && (
-            <div className="flex flex-wrap gap-1.5 border-t border-[#E3E0DB] bg-[#FAF8F5] px-3 py-2.5">
+            <div className="flex flex-wrap gap-1.5 border-t border-[#E0DCD4] bg-[#F2EEE6] px-3 py-2.5">
               {prompts.map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => void ask(p)}
                   disabled={busy || clearing}
-                  className="rounded-md border border-[#E3E0DB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#55514F] transition-colors hover:border-[#F59626] hover:text-[#1E1B1C] disabled:opacity-50"
+                  className="nc-transition rounded-xl border border-[#ded7c8] bg-white px-2.5 py-1.5 font-sans text-[11px] font-medium text-[#504C4A] hover:border-[#f59e0b] hover:bg-[#FFF4E4] hover:text-[#141213] disabled:opacity-50"
                 >
                   {p}
                 </button>
@@ -1109,9 +1129,9 @@ export function AskGuidePage({
               e.preventDefault();
               void ask(input);
             }}
-            className="border-t border-[#E3E0DB] bg-white p-3"
+            className="border-t border-[#E0DCD4] bg-white p-3"
           >
-            <div className="flex items-end gap-2 rounded-xl border border-[#D9D5D0] bg-white px-3 py-2 transition-colors focus-within:border-[#F59626]">
+            <div className="flex items-end gap-2 rounded-xl border border-[#CFC9BE] bg-[#FBF9F5] px-3 py-2 transition-colors focus-within:border-[#f59e0b] focus-within:bg-white">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -1127,16 +1147,16 @@ export function AskGuidePage({
                 placeholder={
                   user.role === "Inventory"
                     ? "Ask about SKU balances or reorder points…"
-                    : "Ask about stock, invoices, orders or the CMP…"
+                    : "Ask about stock, invoices, orders, webhooks or the CMP…"
                 }
                 aria-label="Ask the guide"
-                className="max-h-28 min-h-[34px] flex-1 resize-none bg-transparent py-1 text-[13.5px] leading-relaxed outline-none placeholder:text-[#A8A29B]"
+                className="max-h-28 min-h-[34px] flex-1 resize-none bg-transparent py-1 font-sans text-[13.5px] leading-relaxed text-[#141213] outline-none placeholder:text-[#8E8780]"
               />
               <button
                 type="submit"
                 disabled={busy || clearing || !input.trim()}
                 aria-label="Send message"
-                className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F59626] text-[#1E1B1C] transition-colors hover:bg-[#D97E0F] disabled:cursor-not-allowed disabled:opacity-45"
+                className="nc-neu-accent mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#141213] transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.9} />
@@ -1145,9 +1165,9 @@ export function AskGuidePage({
                 )}
               </button>
             </div>
-            <div className="mt-1.5 flex items-center justify-between px-1 text-[10.5px] text-[#8E8780]">
+            <div className="mt-1.5 flex items-center justify-between px-1 font-sans text-[10.5px] text-[#6E6966]">
               <span className="flex items-center gap-1">
-                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for a new line
+                <CornerDownLeft className="h-3 w-3" /> Enter to send · Shift+Enter for new line
               </span>
               <span className="font-mono-num">
                 {input.length}/{GUIDE_MAX_LENGTH}

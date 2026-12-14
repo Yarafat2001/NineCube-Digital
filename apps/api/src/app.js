@@ -64,14 +64,17 @@ export async function buildApp(options = {}) {
 
   attachAuth(app, db);
 
-  const eventBus = createEventDispatcher(db, { buildAttentionAlerts });
+  const eventBus = createEventDispatcher(db, {
+    buildAttentionAlerts,
+    webhookFetch: options.webhookFetch
+  });
 
   app.get("/api/health", async () => ({ ok: true, service: "ninecube-hub-api", runtime: process.version }));
 
   registerAuthRoutes(app, db, eventBus);
   registerPublicSsrRoutes(app, db, eventBus);
   registerOpsRoutes(app, db, eventBus);
-  registerExecutiveRoutes(app, db, eventBus);
+  registerExecutiveRoutes(app, db, eventBus, { webhookFetch: options.webhookFetch });
 
   if (options.startEventWorker !== false) {
     eventBus.start();
