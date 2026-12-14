@@ -29,7 +29,7 @@ export const BUNDLED_TIERS = [
     tagline: "Complete Owner Profit Overview + BDT & USD",
     monthlyMinorBDT: 24000,
     limits: "5 online stores · 10,000 items · Unlimited staff · BDT & USD",
-    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Merchant Club Included"]
+    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Layer 3 Connectors & Outgoing Webhooks"]
   },
   {
     id: "Enterprise",

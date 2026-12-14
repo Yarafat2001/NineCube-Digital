@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withTransaction, writeAuditLog } from "../db/database.js";
 import { formatMoney } from "../middleware/auth.js";
-import { CURRENCIES } from "../shared/catalog.js";
+import { BUNDLED_TIERS, CURRENCIES, CUSTOM_SERVICES, SAAS_MODULES } from "../shared/catalog.js";
 import { buildPublicGuideReply } from "../shared/guide.js";
 import {
   BUSINESS_STAGES,
@@ -139,13 +139,27 @@ export function registerPublicSsrRoutes(app, db, eventBus = null) {
     });
   });
 
-  // Public Ask the Guide (catalog knowledge, no auth, no tenant data)
+  // Public Ask the Guide (real catalog knowledge + safe aggregate counts, no tenant data)
   app.post("/api/guide/public", async (req, reply) => {
     const parsed = guideSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Please enter a question between 1 and 1,000 characters." });
     }
-    const payload = buildPublicGuideReply(parsed.data.text);
+    const [tenantRow, orderRow, shipmentRow] = await Promise.all([
+      db.prepare("SELECT COUNT(*) AS c FROM tenants").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM orders").get(),
+      db.prepare("SELECT COUNT(*) AS c FROM shipments").get()
+    ]);
+    const payload = buildPublicGuideReply(parsed.data.text, {
+      bundles: BUNDLED_TIERS,
+      saas: SAAS_MODULES,
+      custom: CUSTOM_SERVICES,
+      currencies: CURRENCIES,
+      publicMetrics: {
+        registeredBusinesses: Number(tenantRow?.c || 0),
+        ordersFulfilled: Number(orderRow?.c || 0) + Number(shipmentRow?.c || 0)
+      }
+    });
     return {
       ok: true,
       reply: {

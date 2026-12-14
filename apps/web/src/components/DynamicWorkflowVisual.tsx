@@ -237,17 +237,6 @@ export function DynamicWorkflowVisual({
 
       {/* Dynamic Animated Business Flow Simulation Overlay */}
       <div className="absolute inset-x-4 bottom-4 z-20 sm:inset-x-6 sm:bottom-5">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="font-display text-sm font-medium leading-snug text-white sm:text-base">
-              {scene.caption}
-            </p>
-            <p className="mt-0.5 text-xs text-[#D5CFC6]">{scene.subtitle}</p>
-          </div>
-          <span className="font-mono-num rounded-md border border-white/15 bg-[#141112]/80 px-2.5 py-1 text-[11px] font-medium text-[#F59626]">
-            {scene.outcome}
-          </span>
-        </div>
 
         {/* 3-Node Dynamic Diagram Bar */}
         <div className="rounded-xl border border-white/12 bg-[#141112]/85 px-3 py-2.5 backdrop-blur-md sm:px-4">

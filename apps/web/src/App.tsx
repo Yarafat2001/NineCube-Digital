@@ -146,6 +146,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function requirePublicSignUp() {
+    setAuthMode("register");
+    window.location.hash = "#/login";
+    setView("auth");
+    toast("Please sign up or sign in to access the workspace.");
+  }
+
   return (
     <ServiceConfigurationProvider>
       {view === "loading" && <AppBootSkeleton />}
@@ -154,7 +161,7 @@ export function App() {
         <PublicLanding
           onGoLogin={() => { setAuthMode("roles"); window.location.hash = "#/login"; setView("auth"); }}
           onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={trySandbox}
+          onTrySandbox={requirePublicSignUp}
           onToast={toast}
         />
       )}
@@ -221,8 +228,9 @@ export function App() {
         <FloatingGuideWidget
           user={view === "app" ? user : null}
           onNavigateWorkspace={navigate}
-          onGoAuth={() => { window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={trySandbox}
+          onGoAuth={() => { setAuthMode("login"); window.location.hash = "#/login"; setView("auth"); }}
+          onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
+          onTrySandbox={view === "app" ? trySandbox : requirePublicSignUp}
           onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
           onToast={toast}
         />

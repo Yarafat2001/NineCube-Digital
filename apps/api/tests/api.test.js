@@ -571,3 +571,167 @@ test("Outgoing webhooks: RBAC, HTTPS/SSRF validation, HMAC signing & real-time o
   assert.equal(delRes.json().ok, true);
 });
 
+test("Guide chatbots: public auth boundary & live role-scoped operational SQL telemetry", async (t) => {
+  const { app } = await buildApp({ dbPath: ":memory:" });
+  t.after(async () => {
+    await app.close();
+  });
+
+  // 1. Public guide requires no auth for public catalog Q&A, never exposes unauthenticated sandbox/club
+  const guestWorkspaceChat = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    payload: { text: "Give me a live business summary" }
+  });
+  assert.equal(guestWorkspaceChat.statusCode, 401);
+
+  const pubHello = await app.inject({
+    method: "POST",
+    url: "/api/guide/public",
+    payload: { text: "Hello" }
+  });
+  assert.equal(pubHello.statusCode, 200);
+  const pubHelloReply = pubHello.json().reply;
+  assert.equal(/Merchant Club/i.test(pubHelloReply.text), false);
+  assert.equal(pubHelloReply.actions.some((a) => a.route === "sandbox"), false);
+  assert.ok(pubHelloReply.actions.some((a) => a.route === "signup"));
+  assert.ok(pubHelloReply.actions.some((a) => a.route === "auth"));
+
+  const pubClub = await app.inject({
+    method: "POST",
+    url: "/api/guide/public",
+    payload: { text: "Explain the Merchant Club" }
+  });
+  assert.equal(pubClub.statusCode, 200);
+  assert.match(pubClub.json().reply.text, /no public Merchant Club/i);
+  assert.ok(pubClub.json().reply.actions.some((a) => a.route === "signup"));
+
+  const pubPlans = await app.inject({
+    method: "POST",
+    url: "/api/guide/public",
+    payload: { text: "What plans do you offer?" }
+  });
+  assert.equal(pubPlans.statusCode, 200);
+  assert.match(pubPlans.json().reply.text, /5,000/);
+  assert.match(pubPlans.json().reply.text, /24,000/);
+  assert.equal(pubPlans.json().reply.actions.some((a) => a.route === "sandbox"), false);
+
+  // 2. Authenticate Owner, Inventory, and Customer
+  const [ownerLogin, invLogin, custLogin] = await Promise.all([
+    app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Owner" } }),
+    app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Inventory" } }),
+    app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Customer" } })
+  ]);
+  const ownerToken = ownerLogin.json().token;
+  const invToken = invLogin.json().token;
+  const custToken = custLogin.json().token;
+
+  // Create an outgoing webhook so Owner connector telemetry picks up live webhook state
+  const createHook = await app.inject({
+    method: "POST",
+    url: "/api/connectors/webhooks",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {
+      name: "Guide Live Hook",
+      targetUrl: "https://hooks.merchant-erp.example/guide-test",
+      events: ["order.placed", "inventory.adjusted"]
+    }
+  });
+  assert.equal(createHook.statusCode, 201);
+
+  // Owner live summary includes real SQL financials, stock, invoices, and webhooks
+  const ownerSummary = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { text: "Give me a live business summary" }
+  });
+  assert.equal(ownerSummary.statusCode, 200);
+  const summaryText = ownerSummary.json().reply.text;
+  assert.match(summaryText, /Profit & Ledger/i);
+  assert.match(summaryText, /1 active outgoing webhook/i);
+
+  const ownerConnectors = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { text: "Check connectors & webhooks" }
+  });
+  assert.equal(ownerConnectors.statusCode, 200);
+  assert.match(ownerConnectors.json().reply.text, /Guide Live Hook/);
+  assert.match(ownerConnectors.json().reply.text, /WooCommerce/);
+
+  const ownerInvoices = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { text: "Check overdue invoices" }
+  });
+  assert.equal(ownerInvoices.statusCode, 200);
+  assert.match(ownerInvoices.json().reply.text, /INV-1003/);
+
+  // Real Merchant Club state transitions from Not applied -> Pending verification
+  const clubBefore = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { text: "What is our Merchant Club status?" }
+  });
+  assert.equal(clubBefore.statusCode, 200);
+  assert.match(clubBefore.json().reply.text, /Not applied/i);
+
+  const applyClub = await app.inject({
+    method: "POST",
+    url: "/api/club/apply",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: {
+      businessName: "Dhaka Thread Export Unit",
+      tradeRole: "Importer / Exporter",
+      marketFocus: "EU & GCC",
+      primaryInterest: "Export wholesale buyers",
+      annualVolume: "$250k"
+    }
+  });
+  assert.equal(applyClub.statusCode, 200);
+
+  const clubAfter = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { text: "What is our Merchant Club status?" }
+  });
+  assert.equal(clubAfter.statusCode, 200);
+  assert.match(clubAfter.json().reply.text, /Pending verification/i);
+  assert.match(clubAfter.json().reply.text, /Dhaka Thread Export Unit/);
+
+  // 3. RBAC isolation: Inventory & Customer never receive Owner P&L or webhooks
+  const invCmp = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${invToken}` },
+    payload: { text: "What is our revenue and profit margin?" }
+  });
+  assert.equal(invCmp.statusCode, 200);
+  assert.match(invCmp.json().reply.text, /limited to Owner/i);
+  assert.equal(invCmp.json().reply.actions.some((a) => a.route === "cmp" || a.route === "finance"), false);
+
+  const custConnectors = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${custToken}` },
+    payload: { text: "Check connectors & webhooks" }
+  });
+  assert.equal(custConnectors.statusCode, 200);
+  assert.match(custConnectors.json().reply.text, /restricted to the merchant team/i);
+  assert.equal(/Guide Live Hook/.test(custConnectors.json().reply.text), false);
+
+  const custOrders = await app.inject({
+    method: "POST",
+    url: "/api/guide/chat",
+    headers: { authorization: `Bearer ${custToken}` },
+    payload: { text: "Track my order" }
+  });
+  assert.equal(custOrders.statusCode, 200);
+  assert.match(custOrders.json().reply.text, /Your Live Orders/i);
+});
+

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { computeDepartments } from "./ops.js";
-import { MERCHANT_CLUB_DIRECTORY } from "../shared/catalog.js";
+import { BUNDLED_TIERS, CUSTOM_SERVICES, MERCHANT_CLUB_DIRECTORY, SAAS_MODULES } from "../shared/catalog.js";
 import { buildWorkspaceGuideReply } from "../shared/guide.js";
 import { toCsv, uid } from "../utils/security.js";
 import { emitOutboxEvent } from "../events/eventBus.js";
@@ -932,24 +932,169 @@ export function registerExecutiveRoutes(app, db, eventBus = null, options = {}) 
     const now = new Date().toISOString();
     const tid = req.auth.tenantId;
     const role = req.auth.role;
+    const userId = req.auth.userId;
+    const userEmail = req.auth.email || "";
 
-    // Only query the live figures the signed-in role is allowed to see.
+    const isOwner = role === "Owner";
+    const isCustomer = role === "Customer";
     const canSeeStock = ["Owner", "Staff", "Inventory"].includes(role);
     const canSeeMoney = ["Owner", "Staff"].includes(role);
-    const [lowStockSkus, overdueRow] = await Promise.all([
+    const canSeeOps = ["Owner", "Staff"].includes(role);
+
+    const [
+      stockSummaryRow,
+      lowStockSkus,
+      orders,
+      shipments,
+      invoices,
+      tickets,
+      ledgerTotals,
+      settledRow,
+      connectors,
+      webhookRows,
+      webhookDeliveries,
+      departments,
+      clubApplication,
+      auditCountRow,
+      latestAuditRow,
+      subCountRow,
+      reqCountRow
+    ] = await Promise.all([
       canSeeStock
-        ? db.prepare("SELECT sku, name, stock_qty FROM products WHERE tenant_id = ? AND stock_qty <= reorder_point ORDER BY stock_qty ASC").all(tid)
+        ? db.prepare(`
+            SELECT COUNT(*) AS sku_count,
+                   COALESCE(SUM(stock_qty), 0) AS total_units,
+                   COALESCE(SUM(CASE WHEN stock_qty = 0 THEN 1 ELSE 0 END), 0) AS out_of_stock_count
+            FROM products
+            WHERE tenant_id = ? AND is_active = 1
+          `).get(tid)
+        : Promise.resolve(null),
+      canSeeStock
+        ? db.prepare(`
+            SELECT sku, name, stock_qty, reorder_point, price_minor
+            FROM products
+            WHERE tenant_id = ? AND is_active = 1 AND stock_qty <= reorder_point
+            ORDER BY stock_qty ASC
+          `).all(tid)
         : Promise.resolve([]),
-      canSeeMoney
-        ? db.prepare("SELECT COUNT(*) AS c FROM invoices WHERE tenant_id = ? AND status = 'Overdue'").get(tid)
-        : Promise.resolve({ c: 0 })
+      isCustomer
+        ? db.prepare(`
+            SELECT id, order_number, customer_name, channel, status, currency_code, total_minor, payment_status, payment_gateway, created_at
+            FROM orders
+            WHERE tenant_id = ? AND (customer_id = ? OR LOWER(customer_email) = LOWER(?))
+            ORDER BY created_at DESC
+          `).all(tid, userId, userEmail)
+        : db.prepare(`
+            SELECT id, order_number, customer_name, channel, status, currency_code, total_minor, payment_status, payment_gateway, created_at
+            FROM orders
+            WHERE tenant_id = ?
+            ORDER BY created_at DESC
+          `).all(tid),
+      isCustomer
+        ? db.prepare(`
+            SELECT s.order_id, s.carrier, s.tracking_code, s.status, s.sla_days
+            FROM shipments s
+            JOIN orders o ON o.id = s.order_id
+            WHERE s.tenant_id = ? AND (o.customer_id = ? OR LOWER(o.customer_email) = LOWER(?))
+          `).all(tid, userId, userEmail)
+        : db.prepare("SELECT order_id, carrier, tracking_code, status, sla_days FROM shipments WHERE tenant_id = ?").all(tid),
+      isCustomer
+        ? db.prepare(`
+            SELECT invoice_number, customer_name, currency_code, total_minor, status, due_date
+            FROM invoices
+            WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?)
+            ORDER BY created_at DESC
+          `).all(tid, userEmail)
+        : canSeeMoney
+          ? db.prepare(`
+              SELECT invoice_number, customer_name, currency_code, total_minor, status, due_date
+              FROM invoices
+              WHERE tenant_id = ?
+              ORDER BY created_at DESC
+            `).all(tid)
+          : Promise.resolve([]),
+      isCustomer
+        ? db.prepare(`
+            SELECT ticket_number, customer_name, order_number, subject, status, assigned_to
+            FROM tickets
+            WHERE tenant_id = ? AND LOWER(customer_email) = LOWER(?)
+            ORDER BY created_at DESC
+          `).all(tid, userEmail)
+        : canSeeOps
+          ? db.prepare(`
+              SELECT ticket_number, customer_name, order_number, subject, status, assigned_to
+              FROM tickets
+              WHERE tenant_id = ?
+              ORDER BY created_at DESC
+            `).all(tid)
+          : Promise.resolve([]),
+      isOwner
+        ? db.prepare("SELECT entry_type, COALESCE(SUM(amount_minor), 0) AS t FROM ledger_entries WHERE tenant_id = ? GROUP BY entry_type").all(tid)
+        : Promise.resolve([]),
+      isOwner
+        ? db.prepare("SELECT COALESCE(SUM(amount_minor), 0) AS t FROM payments WHERE tenant_id = ? AND status = 'Settled'").get(tid)
+        : Promise.resolve(null),
+      isOwner
+        ? db.prepare("SELECT provider, status, account_label, events_synced, last_sync_at FROM connectors WHERE tenant_id = ? ORDER BY provider ASC").all(tid)
+        : Promise.resolve([]),
+      isOwner
+        ? db.prepare("SELECT name, target_url, events_json, is_active FROM outgoing_webhooks WHERE tenant_id = ? ORDER BY created_at DESC").all(tid)
+        : Promise.resolve([]),
+      isOwner
+        ? db.prepare("SELECT status, event_type, created_at FROM webhook_deliveries WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 20").all(tid)
+        : Promise.resolve([]),
+      canSeeOps
+        ? computeDepartments(db, tid)
+        : Promise.resolve([]),
+      canSeeOps
+        ? db.prepare("SELECT * FROM club_applications WHERE tenant_id = ?").get(tid)
+        : Promise.resolve(null),
+      isOwner
+        ? db.prepare("SELECT COUNT(*) AS c FROM audit_logs WHERE tenant_id = ?").get(tid)
+        : Promise.resolve(null),
+      isOwner
+        ? db.prepare("SELECT action, entity_type, actor_role, created_at FROM audit_logs WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 1").get(tid)
+        : Promise.resolve(null),
+      canSeeOps
+        ? db.prepare("SELECT COUNT(*) AS c FROM subscriptions WHERE tenant_id = ?").get(tid)
+        : Promise.resolve(null),
+      canSeeOps
+        ? db.prepare("SELECT COUNT(*) AS c FROM service_requests WHERE tenant_id = ?").get(tid)
+        : Promise.resolve(null)
     ]);
-    const overdueCount = Number(overdueRow?.c || 0);
+
+    let finance = null;
+    let attentionAlerts = [];
+    if (isOwner) {
+      let salesMinor = 0;
+      let expensesMinor = 0;
+      for (const row of ledgerTotals) {
+        if (row.entry_type === "income") salesMinor = Number(row.t || 0);
+        else if (row.entry_type === "expense") expensesMinor = Number(row.t || 0);
+      }
+      const profitMinor = salesMinor - expensesMinor;
+      const marginPct = salesMinor > 0 ? (profitMinor / salesMinor) * 100 : 0;
+      finance = {
+        salesMinor,
+        expensesMinor,
+        profitMinor,
+        marginPct,
+        settledPaymentsMinor: Number(settledRow?.t || 0)
+      };
+      attentionAlerts = await buildAttentionAlerts(db, tid, departments);
+    }
+
+    const webhooks = webhookRows.map((w) => ({
+      name: w.name,
+      targetUrl: w.target_url,
+      events: parseJsonArray(w.events_json),
+      is_active: Boolean(w.is_active)
+    }));
 
     (await db.prepare(`
       INSERT INTO guide_messages (id, tenant_id, user_id, role, text, actions_json, suggestions_json, created_at)
       VALUES (?, ?, ?, 'user', ?, '[]', '[]', ?)
-    `).run(uid("gmsg"), tid, req.auth.userId, text, now));
+    `).run(uid("gmsg"), tid, userId, text, now));
 
     const payload = buildWorkspaceGuideReply({
       text,
@@ -957,15 +1102,42 @@ export function registerExecutiveRoutes(app, db, eventBus = null, options = {}) 
       fullName: req.auth.fullName,
       tenantName: req.auth.businessName,
       planTier: req.auth.planTier,
+      defaultCurrency: req.auth.defaultCurrency,
+      storeStatus: req.auth.storeStatus,
+      isSandbox: req.auth.isSandbox,
+      stockSummary: {
+        skuCount: Number(stockSummaryRow?.sku_count || 0),
+        totalUnits: Number(stockSummaryRow?.total_units || 0),
+        outOfStockCount: Number(stockSummaryRow?.out_of_stock_count || 0)
+      },
       lowStockSkus,
-      overdueCount
+      orders,
+      shipments,
+      invoices,
+      tickets,
+      finance,
+      attentionAlerts,
+      connectors,
+      webhooks,
+      webhookDeliveries,
+      departments,
+      clubApplication: clubApplication || null,
+      clubDirectory: canSeeOps ? MERCHANT_CLUB_DIRECTORY : [],
+      auditStats: isOwner
+        ? { count: Number(auditCountRow?.c || 0), latest: latestAuditRow || null }
+        : null,
+      catalog: canSeeOps
+        ? { bundles: BUNDLED_TIERS, saas: SAAS_MODULES, custom: CUSTOM_SERVICES }
+        : {},
+      subscriptionsCount: Number(subCountRow?.c || 0),
+      serviceRequestsCount: Number(reqCountRow?.c || 0)
     });
 
     const botTime = new Date(Date.now() + 5).toISOString();
     (await db.prepare(`
       INSERT INTO guide_messages (id, tenant_id, user_id, role, text, actions_json, suggestions_json, created_at)
       VALUES (?, ?, ?, 'bot', ?, ?, ?, ?)
-    `).run(uid("gmsg"), tid, req.auth.userId, payload.text, JSON.stringify(payload.actions), JSON.stringify(payload.suggestions), botTime));
+    `).run(uid("gmsg"), tid, userId, payload.text, JSON.stringify(payload.actions), JSON.stringify(payload.suggestions), botTime));
 
     return {
       ok: true,

@@ -170,7 +170,7 @@ export const FALLBACK_BUNDLES: BundledTier[] = [
     tagline: "For growing companies",
     monthlyMinorBDT: 24000,
     limits: "5 online stores · 10,000 items · Unlimited staff seats",
-    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Merchant Club Access"]
+    includes: ["Everything in Growth", "Owner Profit Overview", "Order, Courier & Bank Cash Checks", "Layer 3 Connectors & Outgoing Webhooks"]
   },
   {
     id: "Enterprise",
@@ -264,8 +264,8 @@ export function recommendPlanFit(
     servicePick = fitSetup === "existing-site" ? "Payments & Delivery Integration" : "Business Growth Plan";
     reason =
       fitSetup === "existing-site"
-        ? "Because you already run an external website, Professional gives you Layer 3 channel connectors, 3-way payment/courier settlement checks, the Owner Executive Cockpit, and Merchant Club access."
-        : "Professional gives leadership complete net margin visibility, priority alert monitoring, 5 storefronts, and included Merchant Club access.";
+        ? "Because you already run an external website, Professional gives you Layer 3 channel connectors, outgoing HMAC webhooks, 3-way payment/courier settlement checks, and the Owner Executive Cockpit."
+        : "Professional gives leadership complete net margin visibility, priority alert monitoring, 5 storefronts, and Layer 3 connectors with outgoing webhooks.";
   } else if (fitVolume === "early" && fitPriority === "launch" && fitSetup === "no-site") {
     tierId = "Starter";
     servicePick = "Brand & Logo Design";

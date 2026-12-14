@@ -49,11 +49,11 @@ export function PublicPlansRoute({
           decoding="async"
           fetchPriority="high"
           referrerPolicy="no-referrer"
-          className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_48%] opacity-42"
+          className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_48%] opacity-28"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/58"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/96 via-[#22231F]/90 to-[#22231F]/76"
         />
         <div className="relative z-10 mx-auto grid min-h-[min(620px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,1fr)] lg:gap-12 lg:px-12 lg:py-14 xl:px-16">
           <div className="max-w-[720px]">
@@ -278,8 +278,8 @@ export function PublicPlansRoute({
                     <button
                       type="button"
                       onClick={() => setBuyTier(tier)}
-                      className={`nc-transition nc-btn-press nc-text-sm min-h-11 w-full rounded-xl font-semibold ${
-                        featured ? "nc-neu-accent text-[#141213]" : "bg-[#141213] text-[#F8F5F0] hover:bg-[#272224]"
+                      className={`nc-neu-accent nc-transition nc-btn-press nc-text-sm min-h-11 w-full rounded-xl font-semibold text-[#141213] ${
+                        featured ? "ring-2 ring-[#AF5E04]/50 shadow-md" : ""
                       }`}
                     >
                       {copy.plans.buyNowLabel}

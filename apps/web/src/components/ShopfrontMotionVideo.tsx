@@ -59,39 +59,7 @@ interface ShopfrontMotionVideoProps {
   stepDurationMs?: number;
 }
 
-function MerchantGuideBadge({ speaking }: { speaking: boolean }) {
-  return (
-    <div className="relative h-11 w-11 shrink-0 sm:h-12 sm:w-12">
-      <svg
-        viewBox="0 0 64 64"
-        className="h-full w-full drop-shadow"
-        role="img"
-        aria-label="Shopfront merchant presenter"
-      >
-        <circle cx="32" cy="32" r="30" fill="#FAF6EE" stroke="#F59626" strokeWidth="2.2" />
-        <path d="M12 56c2.5-10 9.5-15 20-15s17.5 5 20 15" fill="#1E3A5F" />
-        <path d="M25 41l7 10 7-10" fill="#FFFFFF" />
-        <rect x="28" y="34" width="8" height="8" rx="3" fill="#E3B087" />
-        <circle cx="32" cy="25" r="11" fill="#ECC09B" />
-        <path d="M21 23c0-7 5-12 11-12s11 5 11 12c-2-4-5.5-5.5-11-5.5s-9 1.5-11 5.5Z" fill="#231D1E" />
-        <circle cx="28" cy="25" r="2.7" fill="none" stroke="#231D1E" strokeWidth="1.2" />
-        <circle cx="36" cy="25" r="2.7" fill="none" stroke="#231D1E" strokeWidth="1.2" />
-        <path d="M30.7 25h2.6" stroke="#231D1E" strokeWidth="1.1" />
-        <circle cx="28" cy="25" r="0.9" fill="#231D1E" />
-        <circle cx="36" cy="25" r="0.9" fill="#231D1E" />
-        <path d="M28.5 30c2 1.8 5 1.8 7 0" fill="none" stroke="#6A341C" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-      {speaking && (
-        <span
-          aria-hidden="true"
-          className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#1E8A5C] text-white ring-2 ring-[#141112]"
-        >
-          <Volume2 className="h-2.5 w-2.5" />
-        </span>
-      )}
-    </div>
-  );
-}
+
 
 function getShowroomBadgeMetric(step: MotionVideoStep, triggered: boolean): {
   counterLabel: string;
@@ -918,27 +886,6 @@ export function ShopfrontMotionVideo({
                   </React.Fragment>
                 );
               })}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Clean Activity Overview Caption & Presenter */}
-        <div className="mt-4 rounded-2xl border border-white/12 bg-[#1D191B] px-3.5 py-2.5 text-white sm:px-4 sm:py-3">
-          <div className="flex items-center gap-3">
-            {mode === "merchant" && <MerchantGuideBadge speaking={voiceOn} />}
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#F59626]">
-                <span>
-                  {current.label} · {current.shortTag}
-                </span>
-                <span className="text-[#B5AEA7]">
-                  {phase === 1 ? "Zoomed Focus" : "Showroom Overview"}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs leading-snug text-[#F8F5F0] sm:text-sm">
-                {current.voiceOver}
-              </p>
             </div>
           </div>
         </div>

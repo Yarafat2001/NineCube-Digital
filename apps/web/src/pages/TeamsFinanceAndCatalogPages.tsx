@@ -19,6 +19,7 @@ import {
   Sparkles,
   Ticket,
   Trash2,
+  Users,
   Wallet,
   type LucideIcon
 } from "lucide-react";
@@ -724,13 +725,13 @@ const GUIDE_QUICK_ACTIONS: { label: string; route: string; hint: string; icon: L
   { label: "Invoices", route: "billing", hint: "Overdue & settlements", icon: Receipt },
   { label: "Support queue", route: "tickets", hint: "Tickets & first-reply SLA", icon: Ticket },
   { label: "Connectors", route: "connectors", hint: "Channels & HMAC webhooks", icon: Plug },
-  { label: "Merchant Club", route: "club", hint: "Verified B2B directory", icon: Globe2 },
+  { label: "Teams & budgets", route: "departments", hint: "Department budgets & KPIs", icon: Users },
   { label: "Money & profit", route: "finance", hint: "SQL margin view", icon: Wallet }
 ];
 
 const GUIDE_CAPABILITIES: { label: string; route: string; icon: LucideIcon }[] = [
   { label: "Checklist, alerts and live KPIs", route: "home", icon: Compass },
-  { label: "SKU balances and reorder alerts", route: "store", icon: PackageSearch },
+  { label: "SKU balances, reorder alerts and orders", route: "store", icon: PackageSearch },
   { label: "Overdue invoices and settlement status", route: "billing", icon: Receipt },
   { label: "CMP revenue, margin and Needs Attention", route: "cmp", icon: Gauge },
   { label: "Channel sync & outgoing webhook deliveries", route: "connectors", icon: Plug },
@@ -906,10 +907,12 @@ export function AskGuidePage({
           <h1 className="nc-page-title mt-1">Ask the Guide</h1>
           <p className="nc-text-sm mt-1 max-w-[72ch] text-[#55514F]">
             {user.role === "Owner"
-              ? "Connected to live stock, overdue invoices, orders, connector health and CMP metrics. Every answer is persisted, and actions are filtered to your Owner role."
+              ? "Connected to live SQL revenue, stock ledger, orders, overdue invoices, outgoing webhooks, team budgets, and CMP alerts. Every answer is persisted, and actions are filtered to your Owner role."
               : user.role === "Inventory"
-                ? "Connected to live SKU balances and reorder alerts. Every answer is persisted, and actions are filtered to your Inventory role."
-                : "Connected to live stock, overdue invoices, orders and support tickets. Every answer is persisted, and actions are filtered to your Staff role."}
+                ? "Connected to live SKU balances, reorder alerts, and fulfillment queues. Every answer is persisted, and actions are filtered to your Inventory role."
+                : user.role === "Customer"
+                  ? "Connected to your live orders, invoices, and support tickets. Every answer is persisted and scoped strictly to your Customer account."
+                  : "Connected to live stock, orders, overdue invoices, team budgets, and support tickets. Every answer is persisted, and actions are filtered to your Staff role."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

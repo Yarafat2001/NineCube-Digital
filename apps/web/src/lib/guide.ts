@@ -51,6 +51,7 @@ export function canAccessWorkspaceRoute(role: Role | null | undefined, route: st
     route.startsWith("/") ||
     route === "sandbox" ||
     route === "auth" ||
+    route === "signup" ||
     route === "retry"
   ) {
     return true;
@@ -92,16 +93,17 @@ export function guestWelcome(): GuideMsg {
     role: "bot",
     welcome: true,
     text:
-      "Welcome to NineCube Digital. I can guide you through our bundled BDT & USD plans, the 4-layer platform architecture, Layer 3 connectors & outgoing webhooks, 14 enablement services, and the Merchant Club.",
+      "Welcome to NineCube Digital. I can guide you through our bundled BDT & USD plans, the 4-layer platform architecture, Layer 3 connectors & outgoing webhooks, and 14 enablement services.\n\nWorkspace tools and live operations require signing up or signing in.",
     actions: [
       { label: "View plans", route: "#plans" },
       { label: "Explore the platform", route: "#platform" },
-      { label: "Launch 24h sandbox", route: "sandbox" }
+      { label: "Sign up", route: "signup" },
+      { label: "Sign in", route: "auth" }
     ],
     suggestions: [
       "What plans do you offer?",
       "How do connectors & webhooks work?",
-      "Explain the Merchant Club",
+      "How do I sign up or sign in?",
       "Book a walkthrough"
     ]
   };
@@ -110,12 +112,12 @@ export function guestWelcome(): GuideMsg {
 export function workspaceWelcome(role: Role, tenantName: string): GuideMsg {
   const text =
     role === "Owner"
-      ? `Connected to live stock, overdue invoices, orders, outgoing webhooks, and CMP metrics for ${tenantName}. Run a check or jump directly to any module.`
+      ? `Connected to live SQL data for ${tenantName} — revenue & net margin, stock ledger, orders, overdue invoices, outgoing webhooks, team budgets, and CMP alerts. Ask for a live summary or jump straight to any module.`
       : role === "Inventory"
-        ? `Connected to live SKU balances and reorder thresholds for ${tenantName}. Run a check or open the shop ledger below.`
+        ? `Connected to live SKU balances, reorder thresholds, and warehouse dispatch queues for ${tenantName}. Run a check or open the shop ledger below.`
         : role === "Customer"
-          ? `Connected to your orders, invoices, and support history with ${tenantName}.`
-          : `Connected to live stock, orders, invoices, and support tickets for ${tenantName}. Run a check or jump directly to a screen.`;
+          ? `Connected to your live orders, courier tracking, invoices, and support tickets with ${tenantName}.`
+          : `Connected to live stock, orders, courier tracking, invoices, team budgets, and support tickets for ${tenantName}. Run a check or jump directly to a screen.`;
 
   const actions: GuideAction[] =
     role === "Owner"
@@ -129,11 +131,13 @@ export function workspaceWelcome(role: Role, tenantName: string): GuideMsg {
         : role === "Customer"
           ? [
               { label: "Track orders", route: "store" },
+              { label: "Open billing", route: "billing" },
               { label: "Open support", route: "tickets" }
             ]
           : [
               { label: "Open My Online Shop", route: "store" },
-              { label: "Open Billing", route: "billing" }
+              { label: "Open Billing", route: "billing" },
+              { label: "Open Support", route: "tickets" }
             ];
 
   return { role: "bot", welcome: true, text, actions, suggestions: guidePrompts(role) };
@@ -141,23 +145,38 @@ export function workspaceWelcome(role: Role, tenantName: string): GuideMsg {
 
 export function guidePrompts(role?: Role | null): string[] {
   if (role === "Owner") {
-    return ["Which SKUs are low on stock?", "Check overdue invoices", "How do outgoing webhooks work?", "Open Merchant Club"];
+    return [
+      "Give me a live business summary",
+      "Which SKUs are low on stock?",
+      "Check overdue invoices",
+      "Check connectors & webhooks"
+    ];
   }
   if (role === "Inventory") {
     return [
       "Which SKUs are low on stock?",
+      "How many orders need dispatch?",
       "What does the stock ledger record?",
-      "How do reorder points work?",
       "How does the atomic stock lock work?"
     ];
   }
   if (role === "Customer") {
-    return ["Track my order", "Open my invoices", "Open a support ticket", "How do I contact support?"];
+    return ["Track my order", "Check my invoices", "Check my support tickets", "How do I contact support?"];
   }
   if (role === "Staff") {
-    return ["Which SKUs are low on stock?", "Check overdue invoices", "How do I book Steadfast?", "Explain Merchant Club"];
+    return [
+      "Give me an operations summary",
+      "Which SKUs are low on stock?",
+      "Check overdue invoices",
+      "Check open support tickets"
+    ];
   }
-  return ["What plans do you offer?", "How do connectors & webhooks work?", "Explain the Merchant Club", "Book a walkthrough"];
+  return [
+    "What plans do you offer?",
+    "How do connectors & webhooks work?",
+    "How do I sign up or sign in?",
+    "Book a walkthrough"
+  ];
 }
 
 /**
@@ -173,24 +192,24 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
         "NineCube Digital offers four bundled tiers with Monthly or Yearly billing (20% annual savings) in BDT and USD:\n\n" +
         "• Starter — ৳5,000/mo · 1 online store, 100 SKUs, 3 staff seats\n" +
         "• Growth — ৳12,500/mo · 2 online stores, 1,000 SKUs, 10 staff seats\n" +
-        "• Professional — ৳24,000/mo · 5 stores, 10,000 SKUs, unlimited staff, CMP Cockpit & Merchant Club\n" +
-        "• Enterprise — ৳48,000/mo · unlimited entities, custom webhooks & dedicated SLA",
+        "• Professional — ৳24,000/mo · 5 stores, 10,000 SKUs, unlimited staff, CMP Cockpit & Layer 3 webhooks\n" +
+        "• Enterprise — ৳48,000/mo · unlimited entities, custom ERP webhooks & dedicated SLA",
       actions: [
         { label: "Compare plans in BDT & USD", route: "#plans" },
-        { label: "Discuss a project", route: "#contact" }
+        { label: "Sign up to start", route: "signup" }
       ],
-      suggestions: ["What is included in Professional?", "Is Merchant Club included?", "Launch a 24h sandbox"]
+      suggestions: ["What is included in Professional?", "How do I sign up or sign in?", "How do connectors & webhooks work?"]
     };
   }
   if (/club|supplier|wholesale|export|b2b|sourcing|directory/.test(t)) {
     return {
       text:
-        "Merchant Club is NineCube Digital's verified South Asia B2B network connecting manufacturers, wholesalers, distributors, importers/exporters, and trade advisors across Bangladesh, India, Sri Lanka, Pakistan, and Nepal — included in Professional.",
+        "There is no public Merchant Club on the public website. All live workspace operations — including B2B partner workflows, inventory, orders, billing, and webhooks — require signing up or signing in.",
       actions: [
-        { label: "See Professional + Club", route: "#plans" },
-        { label: "Apply for membership", route: "#contact" }
+        { label: "Sign up", route: "signup" },
+        { label: "Sign in", route: "auth" }
       ],
-      suggestions: ["What plans include Merchant Club?", "How does BDT & USD billing work?", "Book a walkthrough"]
+      suggestions: ["What plans do you offer?", "How do connectors & webhooks work?", "Book a walkthrough"]
     };
   }
   if (/webhook|hmac|connect|woo|shopify|stripe|ssl|bkash|nagad|sync|integration|layer 3/.test(t)) {
@@ -199,7 +218,7 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
         "Layer 3 CCE v1 connects WooCommerce, Shopify, bKash, Nagad, SSLCommerz, Stripe, and Steadfast via signed webhooks and 15-minute syncs — plus real-time outgoing HMAC-SHA256 webhooks for `order.placed` and `inventory.adjusted` events.",
       actions: [
         { label: "Explore platform layers", route: "#platform" },
-        { label: "Launch 24h sandbox", route: "sandbox" }
+        { label: "Sign up to configure", route: "signup" }
       ],
       suggestions: ["Can I keep my WooCommerce store?", "How does Steadfast courier sync work?", "Book a walkthrough"]
     };
@@ -210,7 +229,7 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
         "The Stock Tracker uses an append-only ledger with transactional atomic stock locks at checkout so parallel orders never oversell, plus automated low-SKU reorder alerts.",
       actions: [
         { label: "Explore the platform", route: "#platform" },
-        { label: "Book a walkthrough", route: "#contact" }
+        { label: "Sign up to inspect", route: "signup" }
       ],
       suggestions: ["How do outgoing webhooks track inventory?", "What plans do you offer?"]
     };
@@ -226,40 +245,41 @@ export function fallbackGuestReply(text: string): { text: string; actions: Guide
       suggestions: ["What gateways are supported?", "Explain 3-way reconciliation"]
     };
   }
-  if (/role|rbac|permission|login|sandbox|switch user/.test(t)) {
+  if (/role|rbac|permission|login|signin|sign in|signup|sign up|sandbox|switch user|account/.test(t)) {
     return {
       text:
-        "NineCube Digital enforces 5 isolated roles: Guest, Customer, Staff, Inventory, and Owner/MD. You can test every role live in the demo tenant or spin up an isolated 24-hour sandbox.",
+        "NineCube Digital enforces 5 isolated roles: Guest, Customer, Staff, Inventory, and Owner/MD. Public visitors must sign up or sign in to access any operational workspace or testing environment.",
       actions: [
-        { label: "Test the 5 roles", route: "auth" },
-        { label: "Launch 24h sandbox", route: "sandbox" }
+        { label: "Sign up", route: "signup" },
+        { label: "Sign in", route: "auth" }
       ],
-      suggestions: ["What can Staff see?", "View bundled plans"]
+      suggestions: ["What plans do you offer?", "Explore enablement services"]
     };
   }
   if (/walkthrough|contact|talk|book|demo|quote|advisor|discuss/.test(t)) {
     return {
       text:
-        "Book a 45-minute working walkthrough with our Dhaka team to map your storefront, stock, invoicing, connectors, and cross-border workflow — or launch a 24-hour sandbox first.",
+        "Book a 45-minute working walkthrough with our Dhaka team to map your storefront, stock, invoicing, connectors, and cross-border workflow — or sign up to create your workspace.",
       actions: [
         { label: "Discuss a project", route: "#contact" },
-        { label: "Launch 24h sandbox", route: "sandbox" }
+        { label: "Sign up", route: "signup" }
       ],
       suggestions: ["What plans do you offer?", "Explore enablement services"]
     };
   }
   return {
     text:
-      "I can help with bundled BDT & USD plans, the 4-layer platform, Layer 3 connectors & outgoing webhooks, the 5 isolated roles, our 14 enablement services, and the Merchant Club.",
+      "I can help with bundled BDT & USD plans, the 4-layer platform, Layer 3 connectors & outgoing webhooks, the 5 isolated roles, and our 14 enablement services. Workspace access requires signing up or signing in.",
     actions: [
       { label: "View plans", route: "#plans" },
       { label: "Explore the platform", route: "#platform" },
-      { label: "Discuss a project", route: "#contact" }
+      { label: "Sign up", route: "signup" },
+      { label: "Sign in", route: "auth" }
     ],
     suggestions: [
       "What plans do you offer?",
       "How do connectors & webhooks work?",
-      "Explain the Merchant Club",
+      "How do I sign up or sign in?",
       "Book a walkthrough"
     ]
   };

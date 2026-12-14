@@ -30,7 +30,7 @@ import {
 import { CubeMark } from "./CubeMark";
 import { GuideMessageBody } from "./GuideMessageBody";
 
-const GUEST_STORAGE_KEY = "nc_guide_guest_v1";
+const GUEST_STORAGE_KEY = "nc_guide_guest_v3";
 const GUIDE_POS_KEY = "nc_guide_pos_v1";
 
 type GuidePos = { x: number; y: number };
@@ -70,10 +70,16 @@ function clampGuidePos(x: number, y: number, width: number, height: number): Gui
 function readGuestMessages(): GuideMsg[] {
   if (typeof window === "undefined") return [];
   try {
+    // Evict old storage keys from previous turns so stale claims are never restored
+    window.sessionStorage.removeItem("nc_guide_guest_v1");
+    window.sessionStorage.removeItem("nc_guide_guest_v2");
     const raw = window.sessionStorage.getItem(GUEST_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(normalizeGuideMessage).filter((m) => m.text) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(normalizeGuideMessage)
+      .filter((m) => m.text && !m.welcome && !/Merchant Club/i.test(m.text));
   } catch {
     return [];
   }
@@ -111,6 +117,7 @@ export function FloatingGuideWidget({
   user,
   onNavigateWorkspace,
   onGoAuth,
+  onGoSignUp,
   onTrySandbox,
   onOpenFullPage,
   onToast
@@ -118,6 +125,7 @@ export function FloatingGuideWidget({
   user: AuthUser | null;
   onNavigateWorkspace?: (page: string) => void;
   onGoAuth?: () => void;
+  onGoSignUp?: () => void;
   onTrySandbox?: () => Promise<void>;
   onOpenFullPage?: () => void;
   onToast?: (msg: string) => void;
@@ -531,8 +539,20 @@ export function FloatingGuideWidget({
     }
     if (route === "sandbox") {
       setOpen(false);
+      if (!user) {
+        if (onGoSignUp) onGoSignUp();
+        else onGoAuth?.();
+        onToast?.("Please sign up or sign in to access a workspace or sandbox.");
+        return;
+      }
       const p = onTrySandbox?.();
       if (p && typeof p.catch === "function") p.catch(() => {});
+      return;
+    }
+    if (route === "signup") {
+      setOpen(false);
+      if (onGoSignUp) onGoSignUp();
+      else onGoAuth?.();
       return;
     }
     if (route === "auth") {
@@ -542,6 +562,10 @@ export function FloatingGuideWidget({
     }
     if (route.startsWith("#")) {
       setOpen(false);
+      if (user) {
+        onToast?.("Switch back to the public site to browse marketing sections.");
+        return;
+      }
       window.location.hash = route;
       window.setTimeout(() => {
         const el = document.querySelector(route);
@@ -559,9 +583,11 @@ export function FloatingGuideWidget({
       onNavigateWorkspace(route);
       return;
     }
-    if (!user && onGoAuth) {
+    if (!user && (onGoSignUp || onGoAuth)) {
       setOpen(false);
-      onGoAuth();
+      if (onGoSignUp) onGoSignUp();
+      else onGoAuth?.();
+      onToast?.("Please sign up or sign in to access this feature.");
       return;
     }
     onToast?.("That action is not available for your current role.");

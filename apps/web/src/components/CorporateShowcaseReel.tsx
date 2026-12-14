@@ -73,7 +73,7 @@ export const REEL_CHAPTERS: ReelChapter[] = [
     num: "05",
     label: "Executive Oversight",
     title: "Give leadership clear margin visibility and verified B2B trade access.",
-    caption: "Reconcile orders, couriers, and payouts in an owner-only dashboard while expanding through the Merchant Club.",
+    caption: "Reconcile orders, couriers, and payouts in an owner-only dashboard with multi-channel connectors and real-time ledger reporting.",
     durationSec: 15,
     image: "/images/enabler-crossborder-logistics.jpg",
     alt: "International cross-border express logistics hub and dispatch bays at golden hour",
@@ -206,9 +206,6 @@ export function CorporateShowcaseReel({
                 <h3 className="font-display text-[clamp(1.05rem,0.92rem+0.8vw,1.5rem)] font-semibold leading-snug tracking-[-0.02em] text-[#F8F5F0]">
                   {chapter.title}
                 </h3>
-                <p className="nc-text-sm mt-1.5 hidden leading-relaxed text-[#D8D2CA] sm:block">
-                  {chapter.caption}
-                </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

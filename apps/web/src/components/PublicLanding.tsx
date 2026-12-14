@@ -1536,16 +1536,16 @@ export function PublicLanding({
           <div>
             <section className="relative min-h-[min(660px,calc(100svh-76px))] overflow-hidden bg-[#242520] text-white">
               <img
-                src="/images/platform_hero_dhaka_1797242390346.jpg"
-                alt="Bangladeshi corporate team reviewing commerce performance in a sunlit Dhaka office"
+                src="/images/sa-corp-commerce.jpg"
+                alt="Bangladeshi corporate team reviewing commerce performance in a modern Dhaka office"
                 decoding="async"
                 fetchPriority="high"
                 referrerPolicy="no-referrer"
-                className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_42%] opacity-42"
+                className="nc-plans-photo-drift pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_42%] opacity-28"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/95 via-[#22231F]/84 to-[#22231F]/58"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#191A16]/96 via-[#22231F]/90 to-[#22231F]/76"
               />
               <div className="relative z-10 mx-auto grid min-h-[min(660px,calc(100svh-76px))] w-full max-w-[1840px] grid-cols-1 items-center gap-6 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,1.05fr)] lg:gap-10 lg:px-12 lg:py-14 xl:px-16">
                 <div className="max-w-[760px]">
@@ -1867,7 +1867,7 @@ export function PublicLanding({
                   <button
                     type="button"
                     onClick={() => go("contact")}
-                    className="nc-transition nc-btn-press mt-6 inline-flex items-center gap-3 rounded-xl bg-[#141213] px-5 py-3.5 text-[13px] font-semibold text-[#F8F5F0] hover:bg-[#272224]"
+                    className="nc-neu-accent nc-transition nc-btn-press mt-6 inline-flex items-center gap-2.5 rounded-xl px-5 py-3.5 font-sans text-[13px] font-semibold text-[#141213]"
                   >
                     <span>Discuss your requirements</span>
                     <span>↗</span>
