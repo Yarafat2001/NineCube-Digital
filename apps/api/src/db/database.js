@@ -376,6 +376,72 @@ export function createDatabase(dbPath = ":memory:") {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS platform_catalog_overrides (
+      item_id TEXT PRIMARY KEY,
+      item_kind TEXT NOT NULL CHECK (item_kind IN ('bundle', 'saas', 'custom')),
+      price_minor INTEGER,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      admin_note TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS merchant_reviews (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      author_user_id TEXT NOT NULL,
+      service_id TEXT,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      title TEXT NOT NULL DEFAULT '',
+      comment TEXT NOT NULL,
+      sentiment TEXT NOT NULL DEFAULT 'neutral',
+      hq_reply TEXT NOT NULL DEFAULT '',
+      replied_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS retention_events (
+      id TEXT PRIMARY KEY,
+      tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+      actor_user_id TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      reason_category TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS catalog_items (
+      id TEXT PRIMARY KEY,
+      item_kind TEXT NOT NULL CHECK (item_kind IN ('bundle', 'saas', 'custom')),
+      category TEXT NOT NULL DEFAULT 'grow',
+      name TEXT NOT NULL,
+      tagline TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      model_label TEXT NOT NULL DEFAULT '',
+      price_minor INTEGER,
+      price_label TEXT NOT NULL DEFAULT '',
+      features_json TEXT NOT NULL DEFAULT '[]',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_deleted INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      id TEXT PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      discount_type TEXT NOT NULL CHECK (discount_type IN ('percent', 'fixed')),
+      discount_value INTEGER NOT NULL CHECK (discount_value > 0),
+      applies_to_tier TEXT NOT NULL DEFAULT 'All',
+      max_uses INTEGER,
+      used_count INTEGER NOT NULL DEFAULT 0,
+      valid_until TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_memberships_user_tenant ON memberships (user_id, tenant_id);
     CREATE INDEX IF NOT EXISTS idx_products_tenant_created ON products (tenant_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_products_tenant_stock ON products (tenant_id, stock_qty, reorder_point);
@@ -412,6 +478,40 @@ export function createDatabase(dbPath = ":memory:") {
     "TEXT NOT NULL DEFAULT 'Retail / E-commerce'"
   );
   ensureSqliteColumn(db, "service_requests", "stage", "TEXT NOT NULL DEFAULT 'Already selling'");
+  ensureSqliteColumn(db, "tenants", "renews_at", "TEXT");
+  ensureSqliteColumn(db, "tenants", "notes", "TEXT NOT NULL DEFAULT ''");
+  ensureSqliteColumn(db, "subscriptions", "billing_cycle", "TEXT NOT NULL DEFAULT 'monthly'");
+  ensureSqliteColumn(db, "subscriptions", "renews_at", "TEXT");
+  ensureSqliteColumn(db, "subscriptions", "last_renewed_at", "TEXT");
+  ensureSqliteColumn(db, "subscriptions", "auto_renew", "INTEGER NOT NULL DEFAULT 1");
+  ensureSqliteColumn(db, "subscriptions", "invoice_id", "TEXT");
+  ensureSqliteColumn(db, "subscriptions", "updated_at", "TEXT");
+
+  // Migration 010 parity columns for offline SQLite dev/test runner
+  ensureSqliteColumn(db, "tenants", "trial_ends_at", "TEXT");
+  ensureSqliteColumn(db, "tenants", "lifecycle_stage", "TEXT NOT NULL DEFAULT 'Active'");
+  ensureSqliteColumn(db, "tenants", "health_score", "INTEGER NOT NULL DEFAULT 80");
+  ensureSqliteColumn(db, "tenants", "retention_status", "TEXT NOT NULL DEFAULT 'Healthy'");
+  ensureSqliteColumn(db, "tenants", "exit_reason", "TEXT");
+  ensureSqliteColumn(db, "tenants", "exit_note", "TEXT");
+
+  ensureSqliteColumn(db, "service_requests", "lead_stage", "TEXT NOT NULL DEFAULT 'New'");
+  ensureSqliteColumn(db, "service_requests", "assigned_to", "TEXT");
+  ensureSqliteColumn(db, "service_requests", "follow_up_at", "TEXT");
+  ensureSqliteColumn(db, "service_requests", "lost_reason", "TEXT");
+
+  ensureSqliteColumn(db, "tickets", "priority", "TEXT NOT NULL DEFAULT 'Normal'");
+  ensureSqliteColumn(db, "tickets", "category", "TEXT NOT NULL DEFAULT 'General'");
+  ensureSqliteColumn(db, "tickets", "resolution_note", "TEXT NOT NULL DEFAULT ''");
+  ensureSqliteColumn(db, "tickets", "resolved_at", "TEXT");
+
+  // Migration 011 parity columns for dynamic catalog CRUD
+  ensureSqliteColumn(db, "platform_catalog_overrides", "is_deleted", "INTEGER NOT NULL DEFAULT 0");
+  ensureSqliteColumn(db, "platform_catalog_overrides", "name", "TEXT");
+  ensureSqliteColumn(db, "platform_catalog_overrides", "description", "TEXT");
+  ensureSqliteColumn(db, "platform_catalog_overrides", "category", "TEXT");
+  ensureSqliteColumn(db, "platform_catalog_overrides", "price_label", "TEXT");
+  ensureSqliteColumn(db, "platform_catalog_overrides", "features_json", "TEXT");
 
   return db;
 }
@@ -459,6 +559,167 @@ export async function writeAuditLog(db, { tenantId, actorUserId, actorRole, acti
   ));
 }
 
+export async function seedNineCubeHqTenant(db) {
+  const existing = await db.prepare("SELECT id FROM tenants WHERE id = 'ten_ninecube_hq'").get();
+  if (existing) return false;
+
+  const now = new Date().toISOString();
+  const tenantId = "ten_ninecube_hq";
+  const adminId = "usr_ninecube_admin";
+
+  await db.prepare(`
+    INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, renews_at, notes, created_at)
+    VALUES (?, 'ninecube-hq', 'NineCube Digital HQ', 'Professional Services', 'Managing multiple branches', 'BDT', 'Enterprise', 'Live', 0, NULL, NULL, 'Internal NineCube Platform HQ Control Plane', ?)
+  `).run(tenantId, now);
+
+  await db.prepare(`
+    INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
+    VALUES (?, 'admin@ninecubedigital.online', '+880 1700 000001', 'NineCube HQ Admin', ?, ?)
+    ON CONFLICT DO NOTHING
+  `).run(adminId, hashPassword("NineCube2026!"), now);
+
+  await db.prepare(`
+    INSERT INTO memberships (id, tenant_id, user_id, role, department_id, created_at)
+    VALUES (?, ?, ?, 'Owner', NULL, ?)
+    ON CONFLICT DO NOTHING
+  `).run(uid("mem"), tenantId, adminId, now);
+
+  await db.prepare(`
+    INSERT INTO tenant_state (tenant_id, activation_json, dismissed_json, billing_settings_json)
+    VALUES (?, ?, '{}', ?)
+    ON CONFLICT DO NOTHING
+  `).run(
+    tenantId,
+    JSON.stringify({ business: true, solution: true, setup: true, confirm: true }),
+    JSON.stringify({
+      legalName: "NineCube Digital",
+      taxId: "BIN-NINECUBE-HQ",
+      invoicePrefix: "NC-",
+      defaultDueDays: 7,
+      footerNote: "NineCube Digital HQ — Platform Billing & Operations"
+    })
+  );
+
+  await writeAuditLog(db, {
+    tenantId,
+    actorUserId: adminId,
+    actorRole: "Owner",
+    action: "platform.hq_initialized",
+    entityType: "tenant",
+    entityId: tenantId,
+    after: { email: "admin@ninecubedigital.online", role: "Platform Admin" }
+  });
+
+  return true;
+}
+
+export async function seedRexylMerchantTenant(db) {
+  const now = new Date().toISOString();
+  const renewsAt = new Date(Date.now() + 18 * 24 * 60 * 60 * 1000).toISOString();
+  const tenantId = "ten_rexyl_textile";
+  const ownerId = "usr_rexyl_md";
+  const rexylPwHash = hashPassword("ChangeMe!2026");
+
+  // Always ensure all 4 Rexyl team accounts exist idempotently (even on upgraded DBs)
+  const rexylUsers = [
+    { id: "usr_rexyl_md", email: "md@rexyl.net", phone: "+880 1711 220099", name: "Rexyl Managing Director", role: "Owner", dept: null },
+    { id: "usr_rexyl_lead", email: "lead@rexyl.net", phone: "+880 1711 220100", name: "Rexyl Sourcing Lead", role: "Staff", dept: "operations" },
+    { id: "usr_rexyl_coord", email: "coordinator@rexyl.net", phone: "+880 1711 220101", name: "Rexyl Coordinator", role: "Staff", dept: "sales" },
+    { id: "usr_rexyl_fin", email: "finance@rexyl.net", phone: "+880 1711 220102", name: "Rexyl Finance", role: "Staff", dept: "finance" }
+  ];
+
+  const existing = await db.prepare("SELECT id FROM tenants WHERE id = ?").get(tenantId);
+  if (!existing) {
+    await db.prepare(`
+      INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, renews_at, notes, created_at)
+      VALUES (?, 'rexyl-textile', 'Rexyl Textile Limited', 'Manufacturing', 'Growing an existing business', 'BDT', 'Enterprise', 'Live', 0, NULL, ?, ?, ?)
+    `).run(
+      tenantId,
+      renewsAt,
+      "Live external system: https://rexyl-sourcing-desk.onrender.com/ (Rexyl Sourcing Desk — Next.js 16)",
+      now
+    );
+  }
+
+  for (const u of rexylUsers) {
+    await db.prepare(`
+      INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT DO NOTHING
+    `).run(u.id, u.email, u.phone, u.name, rexylPwHash, now);
+    await db.prepare(`
+      UPDATE users SET password_hash = ?, full_name = ? WHERE id = ?
+    `).run(rexylPwHash, u.name, u.id);
+    await db.prepare(`
+      INSERT INTO memberships (id, tenant_id, user_id, role, department_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT DO NOTHING
+    `).run(uid("mem"), tenantId, u.id, u.role, u.dept, now);
+  }
+
+  if (existing) return false;
+
+  const alignedServices = [
+    { solutionId: "bundle_Enterprise", name: "NineCube Enterprise Bundle", plan: "Enterprise", price: 48000 },
+    { solutionId: "seo", name: "SEO & Google Visibility", plan: "B2B Export SEO", price: 15000 },
+    { solutionId: "social", name: "Social Media Handling", plan: "LinkedIn & Meta Growth", price: 12000 },
+    { solutionId: "marketing", name: "Online Ads & Campaigns", plan: "Lead Acquisition", price: 10000 },
+    { solutionId: "inventory", name: "Stock Tracker", plan: "Fabric & Sample Ledger", price: 3000 },
+    { solutionId: "accountingpro", name: "Full Accounting (Advanced)", plan: "Billing & Reconciliation", price: 8000 },
+    { solutionId: "orders", name: "Sales & Orders Tracker", plan: "Sourcing Order Pipeline", price: 2000 },
+    { solutionId: "integration", name: "Payments & Delivery Integration", plan: "Rexyl Render Desk Sync", price: 5000 }
+  ];
+
+  for (const s of alignedServices) {
+    await db.prepare(`
+      INSERT INTO subscriptions (
+        id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor,
+        preferred_method, status, billing_cycle, renews_at, last_renewed_at, auto_renew, created_at, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, 'BDT', ?, 'Bank transfer', 'Active', 'monthly', ?, ?, 1, ?, ?)
+    `).run(uid("sub"), tenantId, s.solutionId, s.name, s.plan, s.price, renewsAt, now, now, now);
+  }
+
+  await db.prepare(`
+    INSERT INTO service_requests (
+      id, tenant_id, requester_name, requester_email, requester_phone, business_name, business_type, stage,
+      service_id, service_name, preferred_channel, notes, status, created_at
+    )
+    VALUES (?, ?, 'Rexyl MD', 'md@rexyl.net', '+880 1711 220099', 'Rexyl Textile Limited', 'Manufacturing', 'Growing an existing business',
+            'seo', 'SEO & Google Visibility', 'WhatsApp',
+            'Technical SEO audit, sitemap/robots verification, and B2B buyer keyword targeting for https://rexyl-sourcing-desk.onrender.com/',
+            'In review', ?)
+  `).run(uid("req"), tenantId, now);
+
+  await db.prepare(`
+    INSERT INTO tenant_state (tenant_id, activation_json, dismissed_json, billing_settings_json)
+    VALUES (?, ?, '{}', ?)
+    ON CONFLICT DO NOTHING
+  `).run(
+    tenantId,
+    JSON.stringify({ business: true, solution: true, setup: true, confirm: false }),
+    JSON.stringify({
+      legalName: "Rexyl Textile Limited",
+      taxId: "BIN-REXYL-2026",
+      invoicePrefix: "RXL-",
+      defaultDueDays: 14,
+      footerNote: "Managed via NineCube Digital · https://rexyl-sourcing-desk.onrender.com/"
+    })
+  );
+
+  await writeAuditLog(db, {
+    tenantId,
+    actorUserId: ownerId,
+    actorRole: "Owner",
+    action: "merchant.rexyl_onboarded",
+    entityType: "tenant",
+    entityId: tenantId,
+    after: { externalUrl: "https://rexyl-sourcing-desk.onrender.com/", alignedCount: alignedServices.length }
+  });
+
+  return true;
+}
+
 export async function seedTenantWorkspace(db, {
   tenantId,
   slug,
@@ -471,11 +732,17 @@ export async function seedTenantWorkspace(db, {
 }) {
   const now = new Date().toISOString();
   const expiresAt = isSandbox ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null;
+  const renewsAt = new Date(Date.now() + (isSandbox ? 24 * 60 * 60 * 1000 : 12 * 24 * 60 * 60 * 1000)).toISOString();
 
   (await db.prepare(`
-    INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?, 'BDT', 'Professional', 'Live', ?, ?, ?)
-  `).run(tenantId, slug, businessName, businessType, stage, isSandbox ? 1 : 0, expiresAt, now));
+    INSERT INTO tenants (id, slug, business_name, business_type, stage, default_currency, plan_tier, store_status, is_sandbox, expires_at, renews_at, created_at)
+    VALUES (?, ?, ?, ?, ?, 'BDT', 'Professional', 'Live', ?, ?, ?, ?)
+  `).run(tenantId, slug, businessName, businessType, stage, isSandbox ? 1 : 0, expiresAt, renewsAt, now));
+
+  await db.prepare(`
+    INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, billing_cycle, renews_at, last_renewed_at, auto_renew, created_at, updated_at)
+    VALUES (?, ?, 'bundle_Professional', 'NineCube Professional Bundle', 'Professional', 'BDT', 24000, 'Bank transfer', 'Active', 'monthly', ?, ?, 1, ?, ?)
+  `).run(uid("sub"), tenantId, renewsAt, now, now, now);
 
   if (createDemoUsers) {
     const pwHash = hashPassword("NineCube2026!");

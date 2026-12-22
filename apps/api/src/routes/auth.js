@@ -8,6 +8,8 @@ import {
 import { seedTenantWorkspace, withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, signToken, uid, verifyPassword } from "../utils/security.js";
+import { isPlatformAdmin } from "../utils/subscriptionBilling.js";
+import { resolveMerchantEntitlements } from "../shared/profiles.js";
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
@@ -162,7 +164,8 @@ export function registerAuthRoutes(app, db) {
         slug: row.slug,
         businessName: row.business_name,
         businessType: row.business_type,
-        stage: row.stage
+        stage: row.stage,
+        isPlatformAdmin: isPlatformAdmin({ role: row.role, tenantId: row.tenant_id })
       }
     });
   });
@@ -231,9 +234,20 @@ export function registerAuthRoutes(app, db) {
   });
 
   app.get("/api/auth/me", { preHandler: requireAuth }, async (req) => {
-    const tState = (await db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId));
+    const [tState, tenantRow, subRows] = await Promise.all([
+      db.prepare("SELECT * FROM tenant_state WHERE tenant_id = ?").get(req.auth.tenantId),
+      db.prepare("SELECT * FROM tenants WHERE id = ?").get(req.auth.tenantId),
+      db.prepare("SELECT solution_id, status FROM subscriptions WHERE tenant_id = ?").all(req.auth.tenantId)
+    ]);
+    const entitlements = resolveMerchantEntitlements({
+      tenant: tenantRow || req.auth,
+      subscriptions: subRows,
+      role: req.auth.role,
+      departmentId: req.auth.departmentId || null
+    });
     return {
       user: req.auth,
+      entitlements,
       tenantState: tState
         ? {
             activation: JSON.parse(tState.activation_json),

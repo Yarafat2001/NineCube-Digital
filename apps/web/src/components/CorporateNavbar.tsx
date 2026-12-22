@@ -46,23 +46,26 @@ export function CorporateNavbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 h-[66px] border-b border-[#dedbd2]/90 bg-[#f4f1e9]/92 backdrop-blur-md shadow-[0_4px_20px_-4px_rgba(34,35,31,0.06),inset_0_-1px_0_rgba(255,255,255,0.75)] md:h-[76px]">
-      <div className="mx-auto flex h-full w-full max-w-[1840px] items-center justify-between gap-6 px-4 sm:px-8 lg:px-12 xl:px-16">
+    <header className="sticky top-0 z-40 h-[66px] border-b border-[#dedbd2]/90 bg-[#f4f1e9]/92 backdrop-blur-md shadow-[0_4px_20px_-4px_rgba(34,35,31,0.06),inset_0_-1px_0_rgba(255,255,255,0.75)] md:h-[74px] xl:h-[76px]">
+      <div className="mx-auto flex h-full w-full max-w-[1840px] items-center justify-between gap-4 px-4 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-6 lg:px-10 xl:px-14 2xl:px-16">
         {/* Brand Lockup aligned to current CubeMark geometric logo behavior */}
         <button
           type="button"
           onClick={() => go("home")}
-          className="nc-cube-brand inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f59e0b]"
+          className="nc-cube-brand inline-flex shrink-0 items-center justify-self-start gap-2 whitespace-nowrap text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f59e0b] sm:gap-2.5"
         >
-          <CubeMark size={26} />
-          <span className="font-sans text-[20px] font-[850] tracking-[-0.06em] text-[#22231f] sm:text-[21px]">
+          <CubeMark
+            size={30}
+            className="h-[24px] w-[24px] sm:h-7 sm:w-7 xl:h-[30px] xl:w-[30px]"
+          />
+          <span className="font-sans text-[17px] font-[850] tracking-[-0.06em] text-[#22231f] sm:text-[20px] xl:text-[22px]">
             NineCube
             <span className="ml-1 font-[450] tracking-[-0.04em] text-[#77786f]">Digital</span>
           </span>
         </button>
 
-        {/* Prototype Top Navigation + Plans placed right after Platform */}
-        <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-7">
+        {/* Prototype Top Navigation + Plans centered in navbar */}
+        <nav aria-label="Primary" className="hidden items-center justify-self-center gap-5 lg:flex lg:gap-6 xl:gap-7">
           {NAV_LINKS.map((item) => {
             const active = currentPublicPage === item.id;
             return (
@@ -70,7 +73,7 @@ export function CorporateNavbar({
                 key={item.id}
                 type="button"
                 onClick={() => go(item.id)}
-                className={`nc-transition relative whitespace-nowrap py-1 text-[13px] font-medium ${
+                className={`nc-transition relative whitespace-nowrap py-1 text-[13px] font-medium xl:text-[13.5px] 2xl:text-[14px] ${
                   active ? "text-[#22231f]" : "text-[#4f504a] hover:text-[#22231f]"
                 }`}
               >
@@ -84,22 +87,25 @@ export function CorporateNavbar({
               </button>
             );
           })}
+        </nav>
 
+        {/* Right Auth Actions */}
+        <div className="hidden items-center justify-self-end gap-5 lg:flex lg:gap-6 xl:gap-7">
           <button
             type="button"
             onClick={onGoLogin}
-            className="nc-transition whitespace-nowrap py-1 font-sans text-[13px] font-semibold text-[#4f504a] hover:text-[#22231f]"
+            className="nc-transition whitespace-nowrap py-1 font-sans text-[13px] font-semibold text-[#4f504a] hover:text-[#22231f] xl:text-[13.5px] 2xl:text-[14px]"
           >
             Sign in
           </button>
           <button
             type="button"
             onClick={onGoSignUp}
-            className="nc-neu-accent nc-transition nc-btn-press inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-4 py-2 font-sans text-[13px] font-semibold text-[#141213]"
+            className="nc-neu-accent nc-transition nc-btn-press inline-flex shrink-0 items-center whitespace-nowrap rounded-xl px-4 py-2 font-sans text-[13px] font-semibold text-[#141213] xl:px-[18px] xl:text-[13.5px] 2xl:text-[14px]"
           >
             Sign up
           </button>
-        </nav>
+        </div>
 
         {/* Mobile Menu Button */}
         <button
@@ -115,7 +121,7 @@ export function CorporateNavbar({
 
       {/* Mobile Drawer */}
       {mobileMenu && (
-        <div className="border-b border-[#dedbd2] bg-[#f4f1e9] px-5 py-5 lg:hidden">
+        <div className="max-h-[calc(100dvh-66px)] overflow-y-auto border-b border-[#dedbd2] bg-[#f4f1e9] px-4 py-5 shadow-lg sm:px-5 lg:hidden">
           <div className="mx-auto flex max-w-[600px] flex-col gap-3">
             {NAV_LINKS.map((item) => {
               const active = currentPublicPage === item.id;

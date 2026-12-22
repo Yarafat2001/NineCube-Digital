@@ -498,7 +498,9 @@ export function SolutionsPage({ currency, onToast }: { currency: CurrencyCode; o
     <div className="space-y-6">
       <div className="border-b border-[#E3E0DB] pb-4">
         <h1 className="nc-page-title">Find Tools &amp; Services</h1>
-        <p className="nc-text-sm mt-1 text-[#55514F]">8 ready-made SaaS modules, 14 done-for-you enablement services, and 4 bundled platform tiers.</p>
+        <p className="nc-text-sm mt-1 text-[#55514F]">
+          {catalog.saas.length} ready-made SaaS modules, {catalog.custom.length} done-for-you enablement services, and {catalog.bundles.length} bundled platform tiers.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1486,11 +1488,26 @@ export function ActivationAccountPage({
         <h1 className="nc-page-title">My Account &amp; RBAC Identity</h1>
         <p className="nc-text-sm mt-1 text-[#55514F]">Active session and tenant boundaries.</p>
       </div>
-      <div className="nc-neu-card nc-card-pad grid grid-cols-1 gap-4 rounded-2xl sm:grid-cols-2">
+      <div className="nc-neu-card nc-card-pad grid grid-cols-1 gap-4 rounded-2xl sm:grid-cols-2 lg:grid-cols-3">
         <div><div className="nc-text-xs text-[#6B6C6E]">Full name</div><div className="nc-body font-medium">{user.fullName}</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Email</div><div className="font-mono-num nc-body break-all">{user.email}</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Business tenant</div><div className="nc-body font-medium">{user.businessName} ({user.slug})</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Assigned RBAC role</div><div className="nc-body font-semibold text-[#A85F00]">{user.role}</div></div>
+        <div>
+          <div className="nc-text-xs text-[#6B6C6E]">Platform scope</div>
+          <div className="mt-0.5">
+            {user.isPlatformAdmin ? (
+              <span className="inline-flex items-center rounded-full border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#067647]">
+                Platform Admin (NineCube HQ)
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full border border-[#E3E0DB] bg-[#FAF8F5] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#475467]">
+                Merchant Tenant Workspace
+              </span>
+            )}
+          </div>
+        </div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Account status</div><div className="nc-body font-medium">{user.storeStatus || "Live"}</div></div>
       </div>
     </div>
   );

@@ -7,13 +7,17 @@ import path from "node:path";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { createDatabase, seedTenantWorkspace, withTransaction } from "./db/database.js";
+import { createDatabase, seedNineCubeHqTenant, seedRexylMerchantTenant, seedTenantWorkspace, withTransaction } from "./db/database.js";
 import { createPostgresDatabase } from "./db/postgres.js";
 import { attachAuth } from "./middleware/auth.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerPublicSsrRoutes } from "./routes/public-ssr.js";
 import { registerOpsRoutes } from "./routes/ops.js";
 import { buildAttentionAlerts, registerExecutiveRoutes } from "./routes/executive.js";
+import { registerMerchantRoutes } from "./routes/merchants.js";
+import { registerPlatformHqRoutes } from "./routes/platform-hq.js";
+import { registerHqAnalyticsRoutes } from "./routes/hq-analytics.js";
+import { registerCatalogExtrasRoutes } from "./routes/catalog-extras.js";
 import { createEventDispatcher } from "./events/eventBus.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,18 +43,23 @@ export async function buildApp(options = {}) {
       if (tx.dialect === "postgres") {
         await tx.exec("SELECT pg_advisory_xact_lock(hashtext($1))", ["ninecube:initial-seed"]);
       }
-      const existingTenant = await tx.prepare("SELECT id FROM tenants WHERE id = 'ten_dhaka_thread'").get();
-      if (!existingTenant) {
-        await seedTenantWorkspace(tx, {
-          tenantId: "ten_dhaka_thread",
-          slug: "dhaka-thread",
-          businessName: "Dhaka Thread & Co.",
-          businessType: "Fashion / Lifestyle",
-          stage: "Growing an existing business",
-          isSandbox: false,
-          actorUserId: "usr_owner_demo",
-          createDemoUsers: true
-        });
+      await seedNineCubeHqTenant(tx);
+      const skipDemoSeed = options.skipDemoSeed ?? process.env.SKIP_DEMO_SEED === "true";
+      if (!skipDemoSeed) {
+        const existingTenant = await tx.prepare("SELECT id FROM tenants WHERE id = 'ten_dhaka_thread'").get();
+        if (!existingTenant) {
+          await seedTenantWorkspace(tx, {
+            tenantId: "ten_dhaka_thread",
+            slug: "dhaka-thread",
+            businessName: "Dhaka Thread & Co.",
+            businessType: "Fashion / Lifestyle",
+            stage: "Growing an existing business",
+            isSandbox: false,
+            actorUserId: "usr_owner_demo",
+            createDemoUsers: true
+          });
+        }
+        await seedRexylMerchantTenant(tx);
       }
     });
   } catch (error) {
@@ -75,6 +84,10 @@ export async function buildApp(options = {}) {
   registerPublicSsrRoutes(app, db, eventBus);
   registerOpsRoutes(app, db, eventBus);
   registerExecutiveRoutes(app, db, eventBus, { webhookFetch: options.webhookFetch });
+  registerMerchantRoutes(app, db, eventBus);
+  registerPlatformHqRoutes(app, db, eventBus);
+  registerHqAnalyticsRoutes(app, db);
+  registerCatalogExtrasRoutes(app, db);
 
   if (options.startEventWorker !== false) {
     eventBus.start();

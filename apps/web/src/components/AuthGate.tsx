@@ -18,14 +18,14 @@ const DEMO_ROLES: { role: "Owner" | "Staff" | "Inventory" | "Customer"; name: st
   { role: "Customer", name: "Amina Chowdhury (Customer)", scope: "Scoped strictly to own Orders, Tickets, and Hosted Invoices" }
 ];
 
-const AUTH_MODES: { id: "roles" | "login" | "register"; label: string }[] = [
-  { id: "roles", label: "Testing Role Switcher" },
-  { id: "login", label: "Email Sign In" },
-  { id: "register", label: "Create Account" }
+const AUTH_MODES: { id: "login" | "register" | "roles"; label: string }[] = [
+  { id: "login", label: "Sign In" },
+  { id: "register", label: "Create Account" },
+  { id: "roles", label: "Testing & Sandbox" }
 ];
 
 export function AuthGate({
-  initialMode = "roles",
+  initialMode = "login",
   onAuthenticated,
   onBackPublic,
   onToast
@@ -44,8 +44,8 @@ export function AuthGate({
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const [loginEmail, setLoginEmail] = useState("owner@dhakathread.com");
-  const [loginPassword, setLoginPassword] = useState("NineCube2026!");
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
 
   const [reg, setReg] = useState(() => {
     const draft = readEnlistDraft();
@@ -94,6 +94,22 @@ export function AuthGate({
         body: JSON.stringify({ demoRole: role })
       });
       onToast(`Signed in as ${res.user.fullName} (${res.user.role})`);
+      onAuthenticated(res.user);
+    } catch (err: any) {
+      onToast(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function quickEmailLogin(email: string, label: string, password = "NineCube2026!") {
+    setBusy(true);
+    try {
+      const res = await api<{ user: AuthUser }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+      });
+      onToast(`Signed in as ${label}`);
       onAuthenticated(res.user);
     } catch (err: any) {
       onToast(err.message);
@@ -261,25 +277,81 @@ export function AuthGate({
           </div>
 
           {mode === "roles" && (
-            <div>
-              <h2 className="font-display nc-h3 text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold tracking-[-0.02em]">Test any RBAC role immediately</h2>
-              <p className="nc-body mt-1 text-[#55514F]">
-                Select a seeded user on <span className="font-medium text-[#1E1B1C]">Dhaka Thread &amp; Co.</span> to verify permissions, UI boundaries, and recordability.
-              </p>
+            <div className="space-y-4">
+              <div>
+                <h2 className="font-display nc-h3 text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold tracking-[-0.02em]">Choose your workspace</h2>
+                <p className="nc-body mt-1 text-[#55514F]">
+                  NineCube HQ Admin and Client Merchant Portals are strictly separated.
+                </p>
+              </div>
 
-              <div className="mt-5 space-y-2.5">
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => quickEmailLogin("admin@ninecubedigital.online", "NineCube HQ Admin")}
+                  className="nc-neu-card nc-transition nc-btn-press nc-card-pad-sm flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[#F0DFC8] bg-[#FFFDF9] text-left hover:border-[#F59626] disabled:opacity-50"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Shield className="h-4 w-4 shrink-0 text-[#067647]" strokeWidth={1.75} />
+                      <span className="nc-text-sm font-semibold text-[#1E1B1C]">NineCube HQ Admin (Platform Control)</span>
+                    </div>
+                    <div className="nc-text-xs mt-0.5 text-[#55514F]">admin@ninecubedigital.online — Manage all merchants, service catalog, renewals, leads &amp; tickets</div>
+                  </div>
+                  <span className="nc-text-xs shrink-0 rounded-md bg-[#1E1B1C] px-2.5 py-1 font-medium text-white">HQ</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => quickEmailLogin("md@rexyl.net", "Rexyl Managing Director", "ChangeMe!2026")}
+                  className="nc-neu-card nc-transition nc-btn-press nc-card-pad-sm flex min-h-14 w-full items-center justify-between gap-3 rounded-xl text-left hover:border-[#F59626] disabled:opacity-50"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-4 w-4 shrink-0 text-[#A85F00]" strokeWidth={1.75} />
+                      <span className="nc-text-sm font-semibold text-[#1E1B1C]">Rexyl Managing Director (MD)</span>
+                    </div>
+                    <div className="nc-text-xs mt-0.5 text-[#55514F]">md@rexyl.net — Sourcing Desk CRM alignment, SEO, Social, Inventory &amp; Billing</div>
+                  </div>
+                  <span className="nc-text-xs shrink-0 rounded-md border border-[#E3E0DB] bg-white px-2.5 py-1 font-medium">MD</span>
+                </button>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    { email: "lead@rexyl.net", label: "Sourcing Lead", tag: "Lead" },
+                    { email: "coordinator@rexyl.net", label: "Coordinator", tag: "Coord" },
+                    { email: "finance@rexyl.net", label: "Finance", tag: "Finance" }
+                  ].map((rx) => (
+                    <button
+                      key={rx.email}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => quickEmailLogin(rx.email, `Rexyl ${rx.label}`, "ChangeMe!2026")}
+                      className="nc-neu-btn nc-transition nc-btn-press flex min-h-10 items-center justify-between rounded-lg px-3 text-[12px] font-medium text-[#1E1B1C]"
+                    >
+                      <span>{rx.label}</span>
+                      <span className="text-[10.5px] text-[#6B6C6E]">{rx.tag}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-[#E3E0DB] pt-4 space-y-2">
+                <div className="nc-text-xs font-semibold uppercase tracking-wider text-[#6B6C6E]">Other Merchant Roles (RBAC Testing)</div>
                 {DEMO_ROLES.map((item) => (
                   <button
                     key={item.role}
                     type="button"
                     disabled={busy}
                     onClick={() => loginWithRole(item.role)}
-                    className="nc-neu-card nc-transition nc-btn-press nc-card-pad-sm flex min-h-14 w-full items-center justify-between gap-3 rounded-xl text-left hover:border-[#F59626] disabled:opacity-50"
+                    className="nc-neu-card nc-transition nc-btn-press nc-card-pad-sm flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left hover:border-[#F59626] disabled:opacity-50"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <UserCheck className="h-4 w-4 shrink-0 text-[#A85F00]" strokeWidth={1.5} />
-                        <span className="nc-text-sm font-semibold text-[#1E1B1C]">{item.name}</span>
+                        <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#6B6C6E]" strokeWidth={1.5} />
+                        <span className="nc-text-sm font-medium text-[#1E1B1C]">{item.name}</span>
                       </div>
                       <div className="nc-text-xs mt-0.5 text-[#55514F]">{item.scope}</div>
                     </div>
@@ -290,26 +362,23 @@ export function AuthGate({
                 ))}
               </div>
 
-              <div className="mt-5 border-t border-[#E3E0DB] pt-5">
+              <div className="border-t border-[#E3E0DB] pt-4">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={launchSandbox}
-                  className="nc-transition nc-text-sm min-h-12 w-full rounded-lg bg-[#1E1B1C] px-4 font-medium text-white hover:bg-[#322D2E]"
+                  className="nc-transition nc-text-sm min-h-11 w-full rounded-lg bg-[#1E1B1C] px-4 font-medium text-white hover:bg-[#322D2E]"
                 >
                   Launch isolated 24-hour Sandbox tenant
                 </button>
-                <p className="nc-text-xs mt-2 text-center text-[#6B6C6E]">
-                  Creates a fresh tenant workspace with its own database rows so your tests stay isolated.
-                </p>
               </div>
             </div>
           )}
 
           {mode === "login" && (
             <form onSubmit={submitLogin} className="space-y-4">
-              <h2 className="font-display text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold">Sign in to NineCube.Hub</h2>
-              <p className="nc-text-sm text-[#55514F]">Demo password for seeded accounts: <code className="font-mono-num">NineCube2026!</code></p>
+              <h2 className="font-display text-[clamp(1.2rem,1.05rem+0.55vw,1.45rem)] font-semibold">Sign in to NineCube Digital</h2>
+              <p className="nc-text-sm text-[#55514F]">Enter your workspace email and password to continue. You will be routed automatically to NineCube HQ or your Merchant Portal.</p>
               <div>
                 <label htmlFor="l-email" className="nc-text-xs mb-1.5 block font-medium">Email</label>
                 <input id="l-email" type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="nc-neu-input min-h-11 w-full rounded-lg px-3" />

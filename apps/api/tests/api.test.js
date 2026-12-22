@@ -735,3 +735,590 @@ test("Guide chatbots: public auth boundary & live role-scoped operational SQL te
   assert.match(custOrders.json().reply.text, /Your Live Orders/i);
 });
 
+test("Admin Merchant Panel & Service Renewal Lifecycle: RBAC, subscriptions, invoice renewals, and request triage", async (t) => {
+  const { app } = await buildApp({ dbPath: ":memory:", startEventWorker: false });
+  t.after(async () => {
+    await app.close();
+  });
+
+  const staffLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Staff" } });
+  const staffToken = staffLogin.json().token;
+  const ownerLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { demoRole: "Owner" } });
+  const ownerToken = ownerLogin.json().token;
+  const hqLogin = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "admin@ninecubedigital.online", password: "NineCube2026!" }
+  });
+  assert.equal(hqLogin.statusCode, 200);
+  const hqToken = hqLogin.json().token;
+  assert.equal(hqLogin.json().user.isPlatformAdmin, true);
+  assert.equal(ownerLogin.json().user.isPlatformAdmin, false);
+
+  // Register a second merchant account
+  const regRes = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    payload: {
+      fullName: "Karim Uddin",
+      phone: "+8801711998877",
+      email: "karim@bazaarhub.com",
+      password: "Password123!",
+      businessName: "Bazaar Hub BD",
+      businessType: "Retail / E-commerce",
+      stage: "Already selling"
+    }
+  });
+  assert.equal(regRes.statusCode, 201);
+  const bazaarTenantId = regRes.json().user.tenantId;
+  const bazaarOwnerToken = regRes.json().token;
+
+  // Demo merchant owner is NOT platform admin
+  const demoOwnerAdminBlock = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(demoOwnerAdminBlock.statusCode, 403);
+
+  // RBAC & Multi-Tenant Isolation: Staff AND non-platform-admin merchant Owner cannot access /api/admin/merchants
+  const staffAdminRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${staffToken}` }
+  });
+  assert.equal(staffAdminRes.statusCode, 403);
+
+  const otherOwnerAdminRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${bazaarOwnerToken}` }
+  });
+  assert.equal(otherOwnerAdminRes.statusCode, 403);
+
+  // Merchant self-service: GET /api/subscriptions
+  const mySubsRes = await app.inject({
+    method: "GET",
+    url: "/api/subscriptions",
+    headers: { authorization: `Bearer ${staffToken}` }
+  });
+  assert.equal(mySubsRes.statusCode, 200);
+  const mySubs = mySubsRes.json();
+  assert.equal(mySubs.subscriptions.length >= 1, true);
+  const subId = mySubs.subscriptions[0].id;
+  const originalRenewsAt = mySubs.subscriptions[0].renewsAt;
+
+  // Operations staff cannot toggle auto-renew; Owner can
+  const opsPatchBlocked = await app.inject({
+    method: "PATCH",
+    url: `/api/subscriptions/${subId}`,
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { autoRenew: false }
+  });
+  assert.equal(opsPatchBlocked.statusCode, 403);
+
+  // Toggle auto-renew off as Owner
+  const patchSub = await app.inject({
+    method: "PATCH",
+    url: `/api/subscriptions/${subId}`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { autoRenew: false }
+  });
+  assert.equal(patchSub.statusCode, 200);
+  assert.equal(patchSub.json().subscription.autoRenew, false);
+
+  // Self-service renew creates renewal invoice WITHOUT prematurely extending renewsAt
+  const renewSubRes = await app.inject({
+    method: "POST",
+    url: `/api/subscriptions/${subId}/renew`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { months: 3, preferredMethod: "SSLCommerz", generateInvoice: true }
+  });
+  assert.equal(renewSubRes.statusCode, 200);
+  const renewalPayToken = renewSubRes.json().invoice?.payToken;
+  assert.ok(renewalPayToken);
+  assert.equal(renewSubRes.json().subscription.status, "Pending payment");
+  assert.equal(renewSubRes.json().subscription.renewsAt, originalRenewsAt);
+
+  // Duplicate unpaid renewal invoice blocked with 409
+  const dupRenew = await app.inject({
+    method: "POST",
+    url: `/api/subscriptions/${subId}/renew`,
+    headers: { authorization: `Bearer ${ownerToken}` },
+    payload: { months: 1, preferredMethod: "SSLCommerz", generateInvoice: true }
+  });
+  assert.equal(dupRenew.statusCode, 409);
+
+  // Settling the hosted renewal invoice automatically activates subscription & extends renewsAt!
+  const payLinkRes = await app.inject({
+    method: "POST",
+    url: `/api/pay/i/${renewalPayToken}/checkout`,
+    payload: { gateway: "SSLCommerz" }
+  });
+  assert.equal(payLinkRes.statusCode, 200);
+
+  const afterPaySubs = await app.inject({
+    method: "GET",
+    url: "/api/subscriptions",
+    headers: { authorization: `Bearer ${staffToken}` }
+  });
+  const paidSub = afterPaySubs.json().subscriptions.find((s) => s.id === subId);
+  assert.equal(paidSub.status, "Active");
+  assert.equal(Date.parse(paidSub.renewsAt) > Date.parse(originalRenewsAt), true);
+
+  // Verify renewal settlement recorded as expense (Platform subscription), not fake sales income
+  const finRes = await app.inject({
+    method: "GET",
+    url: "/api/finance/summary",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(finRes.statusCode, 200);
+  assert.equal(
+    finRes.json().entries.some((e) => e.entry_type === "expense" && e.category === "Platform subscription"),
+    true
+  );
+
+  // Admin: list all registered merchants including newly registered Bazaar Hub BD (and excluding NineCube HQ itself)
+  const allAdminList = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(allAdminList.statusCode, 200);
+  assert.equal(allAdminList.json().merchants.some((m) => m.id === "ten_ninecube_hq"), false);
+
+  const adminList = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants?search=bazaar",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(adminList.statusCode, 200);
+  assert.equal(adminList.json().merchants.length, 1);
+  assert.equal(adminList.json().merchants[0].id, bazaarTenantId);
+  assert.ok(adminList.json().summary.totalMerchants >= 2);
+
+  // Admin: update merchant status & notes
+  const patchMerchant = await app.inject({
+    method: "PATCH",
+    url: `/api/admin/merchants/${bazaarTenantId}`,
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { planTier: "Growth", storeStatus: "Past Due", notes: "Awaiting bank slip" }
+  });
+  assert.equal(patchMerchant.statusCode, 200);
+  assert.equal(patchMerchant.json().merchant.planTier, "Growth");
+  assert.equal(patchMerchant.json().merchant.storeStatus, "Past Due");
+
+  // Admin: renew merchant service and activate Live
+  const adminRenew = await app.inject({
+    method: "POST",
+    url: `/api/admin/merchants/${bazaarTenantId}/renew`,
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { planTier: "Growth", months: 12, preferredMethod: "Bank transfer", mode: "activate_paid" }
+  });
+  assert.equal(adminRenew.statusCode, 200);
+  assert.equal(adminRenew.json().storeStatus, "Live");
+  assert.equal(adminRenew.json().totalMinor, 12500 * 12);
+
+  // Submit & triage service request
+  const srCreate = await app.inject({
+    method: "POST",
+    url: "/api/service-requests",
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { serviceId: "brand", serviceName: "Brand & Logo Design", notes: "Need full brand kit refresh" }
+  });
+  assert.equal(srCreate.statusCode, 201);
+  const srId = srCreate.json().id;
+
+  const srPatch = await app.inject({
+    method: "PATCH",
+    url: `/api/admin/service-requests/${srId}`,
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { status: "Quoted" }
+  });
+  assert.equal(srPatch.statusCode, 200);
+  assert.equal(srPatch.json().status, "Quoted");
+
+  // Platform HQ: Service catalog & categories monitor + override
+  const deniedCatalog = await app.inject({
+    method: "GET",
+    url: "/api/admin/catalog",
+    headers: { authorization: `Bearer ${bazaarOwnerToken}` }
+  });
+  assert.equal(deniedCatalog.statusCode, 403);
+
+  const catalogRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/catalog",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(catalogRes.statusCode, 200);
+  assert.equal(catalogRes.json().summary.totalOfferings >= 20, true);
+  assert.equal(catalogRes.json().categories.length >= 4, true);
+
+  const patchCatalog = await app.inject({
+    method: "PATCH",
+    url: "/api/admin/catalog/store",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { itemKind: "saas", priceMinor: 6000, isActive: true, adminNote: "Updated Q4 pricing" }
+  });
+  assert.equal(patchCatalog.statusCode, 200);
+  assert.equal(patchCatalog.json().priceMinor, 6000);
+
+  // Verify live catalog sync on public /api/solutions
+  const solutionsAfterPatch = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solutionsAfterPatch.statusCode, 200);
+  assert.equal(solutionsAfterPatch.json().saas.find((m) => m.id === "store").priceBDT, 6000);
+
+  // Verify server-side price tamper protection on POST /api/subscriptions
+  const tamperSub = await app.inject({
+    method: "POST",
+    url: "/api/subscriptions",
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { solutionId: "store", solutionName: "Online Shop", planName: "Standard", priceMinor: 1 }
+  });
+  assert.equal(tamperSub.statusCode, 201);
+  assert.equal(Number(tamperSub.json().price_minor), 6000);
+
+  // Verify pausing a service hides it from /api/solutions and blocks new subscriptions
+  await app.inject({
+    method: "PATCH",
+    url: "/api/admin/catalog/store",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { itemKind: "saas", isActive: false }
+  });
+  const solutionsPaused = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solutionsPaused.json().saas.some((m) => m.id === "store"), false);
+  const pausedSub = await app.inject({
+    method: "POST",
+    url: "/api/subscriptions",
+    headers: { authorization: `Bearer ${staffToken}` },
+    payload: { solutionId: "store", solutionName: "Online Shop", planName: "Standard" }
+  });
+  assert.equal(pausedSub.statusCode, 400);
+
+  // Platform HQ: Cross-tenant inbox & outbox monitor
+  const inboxRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/inbox",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(inboxRes.statusCode, 200);
+  assert.ok(Array.isArray(inboxRes.json().serviceRequests));
+  assert.ok(Array.isArray(inboxRes.json().tickets));
+
+  const outboxRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/outbox",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(outboxRes.statusCode, 200);
+  assert.ok(Array.isArray(outboxRes.json().events));
+
+  // Verify Rexyl Textile Limited is onboarded with all 4 real roles & aligned services
+  const rexylLogin = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "md@rexyl.net", password: "ChangeMe!2026" }
+  });
+  assert.equal(rexylLogin.statusCode, 200);
+  const rexylToken = rexylLogin.json().token;
+  assert.equal(rexylLogin.json().user.slug, "rexyl-textile");
+
+  for (const rexylStaffEmail of ["lead@rexyl.net", "coordinator@rexyl.net", "finance@rexyl.net"]) {
+    const rLogin = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: rexylStaffEmail, password: "ChangeMe!2026" }
+    });
+    assert.equal(rLogin.statusCode, 200, `Expected ${rexylStaffEmail} login to succeed`);
+    assert.equal(rLogin.json().user.slug, "rexyl-textile");
+  }
+
+  // Verify department-based RBAC & dynamic sidebar scoping across Rexyl's 3 Staff departments
+  const finLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "finance@rexyl.net", password: "ChangeMe!2026" } });
+  const finEnt = await app.inject({ method: "GET", url: "/api/merchant/entitlements", headers: { authorization: `Bearer ${finLogin.json().token}` } });
+  assert.equal(finEnt.json().entitlements.departmentScope, "Finance & Billing");
+  assert.equal(finEnt.json().entitlements.defaultRoute, "billing");
+  // Confirmed Decision Record: commercial portal is strictly Owner-only at launch
+  assert.equal(finEnt.json().entitlements.canManageRenewals, false);
+  assert.equal(finEnt.json().entitlements.allowedRoutes.includes("merchants"), false);
+
+  const coordLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "coordinator@rexyl.net", password: "ChangeMe!2026" } });
+  const coordToken = coordLogin.json().token;
+  const coordEnt = await app.inject({ method: "GET", url: "/api/merchant/entitlements", headers: { authorization: `Bearer ${coordToken}` } });
+  assert.equal(coordEnt.json().entitlements.departmentScope, "Coordinator & Queue");
+  assert.equal(coordEnt.json().entitlements.defaultRoute, "tickets");
+  assert.equal(coordEnt.json().entitlements.canManageRenewals, false);
+
+  const leadLogin = await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "lead@rexyl.net", password: "ChangeMe!2026" } });
+  const leadToken = leadLogin.json().token;
+  const leadEnt = await app.inject({ method: "GET", url: "/api/merchant/entitlements", headers: { authorization: `Bearer ${leadToken}` } });
+  assert.equal(leadEnt.json().entitlements.departmentScope, "Operations & Lead");
+  assert.equal(leadEnt.json().entitlements.defaultRoute, "departments");
+  assert.equal(leadEnt.json().entitlements.canManageRenewals, false);
+
+  // Coordinator & Sourcing Lead are blocked (403) from mutating or renewing subscriptions
+  const rexylSubId = (await app.inject({ method: "GET", url: "/api/subscriptions", headers: { authorization: `Bearer ${rexylToken}` } })).json().subscriptions[0].id;
+  const coordBlock = await app.inject({ method: "PATCH", url: `/api/subscriptions/${rexylSubId}`, headers: { authorization: `Bearer ${coordToken}` }, payload: { autoRenew: false } });
+  assert.equal(coordBlock.statusCode, 403);
+  const leadBlock = await app.inject({ method: "POST", url: `/api/subscriptions/${rexylSubId}/renew`, headers: { authorization: `Bearer ${leadToken}` }, payload: { months: 1 } });
+  assert.equal(leadBlock.statusCode, 403);
+
+  const rexylSubs = await app.inject({
+    method: "GET",
+    url: "/api/subscriptions",
+    headers: { authorization: `Bearer ${rexylToken}` }
+  });
+  assert.equal(rexylSubs.statusCode, 200);
+  assert.equal(rexylSubs.json().tenant.externalUrl, "https://rexyl-sourcing-desk.onrender.com/");
+  const rexylIds = rexylSubs.json().subscriptions.map((s) => s.solutionId);
+  for (const requiredId of ["bundle_Enterprise", "seo", "social", "marketing", "inventory", "accountingpro", "orders", "integration"]) {
+    assert.equal(rexylIds.includes(requiredId), true, `Expected Rexyl to have aligned service '${requiredId}'`);
+  }
+
+  // Rexyl MD is a Merchant Owner, NOT NineCube Platform Admin
+  const rexylAdminBlock = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${rexylToken}` }
+  });
+  assert.equal(rexylAdminBlock.statusCode, 403);
+
+  // Verify dynamic business-type entitlements & sidebar resolution
+  const rexylEnt = await app.inject({
+    method: "GET",
+    url: "/api/merchant/entitlements",
+    headers: { authorization: `Bearer ${rexylToken}` }
+  });
+  assert.equal(rexylEnt.statusCode, 200);
+  const re = rexylEnt.json().entitlements;
+  assert.equal(re.profileLabel, "NineCube Services Portal");
+  assert.equal(re.defaultRoute, "merchants");
+  assert.equal(re.moduleLabels.merchants, "My Packages & Renewals");
+  assert.equal(re.moduleLabels.billing, "Billing & Invoices");
+  assert.equal(re.moduleLabels.tickets, "Support Tickets");
+  assert.equal(re.hiddenModules.includes("departments"), true);
+  assert.equal(re.hiddenModules.includes("connectors"), true);
+  assert.equal(re.hiddenModules.includes("club"), true);
+  assert.equal(re.pillars.seo, true);
+  assert.equal(re.pillars.social, true);
+  assert.equal(re.pillars.inventory, true);
+  assert.equal(re.pillars.billing, true);
+
+  const dhakaMe = await app.inject({
+    method: "GET",
+    url: "/api/auth/me",
+    headers: { authorization: `Bearer ${ownerToken}` }
+  });
+  assert.equal(dhakaMe.statusCode, 200);
+  assert.equal(dhakaMe.json().entitlements.profileLabel, "Fashion & Lifestyle Retail");
+  assert.equal(dhakaMe.json().entitlements.defaultRoute, "home");
+
+  // Migration 010: HQ Executive Dashboard, Merchant 360 Report, Reviews, Retention & Cancel-with-reason
+  const revCreate = await app.inject({
+    method: "POST",
+    url: "/api/merchant/reviews",
+    headers: { authorization: `Bearer ${rexylToken}` },
+    payload: { serviceId: "seo", rating: 5, title: "Great SEO delivery", comment: "Organic buyer inquiries improved steadily." }
+  });
+  assert.equal(revCreate.statusCode, 201);
+  assert.equal(revCreate.json().sentiment, "positive");
+
+  const revReply = await app.inject({
+    method: "PATCH",
+    url: `/api/admin/reviews/${revCreate.json().id}/reply`,
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { hqReply: "Thank you Rexyl team! We will continue scaling your B2B reach." }
+  });
+  assert.equal(revReply.statusCode, 200);
+
+  const dashRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/dashboard",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(dashRes.statusCode, 200);
+  assert.ok(dashRes.json().revenue.mrrMinor > 0);
+  assert.equal(dashRes.json().reviews.totalReviews, 1);
+  assert.equal(dashRes.json().reviews.avgRating, 5);
+
+  const cancelRes = await app.inject({
+    method: "POST",
+    url: `/api/subscriptions/${rexylSubId}/cancel`,
+    headers: { authorization: `Bearer ${rexylToken}` },
+    payload: { reasonCategory: "Temporary pause", note: "Pausing during seasonal audit" }
+  });
+  assert.equal(cancelRes.statusCode, 200);
+  assert.equal(cancelRes.json().status, "Cancelled");
+
+  const reportRes = await app.inject({
+    method: "GET",
+    url: `/api/admin/merchants/${rexylLogin.json().user.tenantId}/report`,
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(reportRes.statusCode, 200);
+  assert.equal(reportRes.json().retentionEvents.length >= 1, true);
+  assert.equal(reportRes.json().reviews.length, 1);
+
+  // Migration 011: Full Dynamic Catalog CRUD (Create -> Live Sync -> Edit -> Delete)
+  const createCat = await app.inject({
+    method: "POST",
+    url: "/api/admin/catalog",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: {
+      itemKind: "saas",
+      category: "grow",
+      name: "AI WhatsApp Automation",
+      description: "Automated order & lead responses on WhatsApp",
+      priceMinor: 7500,
+      features: ["24/7 bot", "CRM sync"],
+      isActive: true
+    }
+  });
+  assert.equal(createCat.statusCode, 201);
+  const newItemId = createCat.json().id;
+
+  const solWithNew = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solWithNew.json().saas.some((m) => m.id === newItemId && m.priceBDT === 7500), true);
+
+  const editNew = await app.inject({
+    method: "PATCH",
+    url: `/api/admin/catalog/${newItemId}`,
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { name: "AI WhatsApp Pro", priceMinor: 8900 }
+  });
+  assert.equal(editNew.statusCode, 200);
+
+  const solAfterEdit = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solAfterEdit.json().saas.some((m) => m.id === newItemId && m.name === "AI WhatsApp Pro" && m.priceBDT === 8900), true);
+
+  const delNew = await app.inject({
+    method: "DELETE",
+    url: `/api/admin/catalog/${newItemId}`,
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(delNew.statusCode, 200);
+
+  const solAfterDel = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solAfterDel.json().saas.some((m) => m.id === newItemId), false);
+
+  // Migration 012: Restore deleted catalog items, Bulk actions, CSV export, and Promo codes
+  const listWithDeleted = await app.inject({
+    method: "GET",
+    url: "/api/admin/catalog?includeDeleted=true",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(listWithDeleted.statusCode, 200);
+  const deletedRow = listWithDeleted.json().items.find((i) => i.id === newItemId);
+  assert.ok(deletedRow);
+  assert.equal(deletedRow.isDeleted, true);
+
+  const restoreRes = await app.inject({
+    method: "POST",
+    url: `/api/admin/catalog/${newItemId}/restore`,
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(restoreRes.statusCode, 200);
+  assert.equal(restoreRes.json().isDeleted, false);
+
+  const solAfterRestore = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solAfterRestore.json().saas.some((m) => m.id === newItemId), true);
+
+  const bulkPause = await app.inject({
+    method: "POST",
+    url: "/api/admin/catalog/bulk",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { action: "pause", itemIds: [newItemId] }
+  });
+  assert.equal(bulkPause.statusCode, 200);
+  assert.equal(bulkPause.json().updatedCount, 1);
+
+  const solAfterBulkPause = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solAfterBulkPause.json().saas.some((m) => m.id === newItemId), false);
+
+  const bulkActivate = await app.inject({
+    method: "POST",
+    url: "/api/admin/catalog/bulk",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: { action: "activate", itemIds: [newItemId] }
+  });
+  assert.equal(bulkActivate.statusCode, 200);
+
+  const solAfterBulkActivate = await app.inject({ method: "GET", url: "/api/solutions" });
+  assert.equal(solAfterBulkActivate.json().saas.some((m) => m.id === newItemId), true);
+
+  const csvRes = await app.inject({
+    method: "GET",
+    url: "/api/admin/catalog/export.csv",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(csvRes.statusCode, 200);
+  assert.match(csvRes.headers["content-type"], /text\/csv/i);
+  assert.match(csvRes.body, /"ID","Type","Category","Name","Price","Status","Source"/);
+
+  const promoCreate = await app.inject({
+    method: "POST",
+    url: "/api/admin/promos",
+    headers: { authorization: `Bearer ${hqToken}` },
+    payload: {
+      code: "launch20",
+      description: "20% off Enterprise renewals",
+      discountType: "percent",
+      discountValue: 20,
+      appliesToTier: "Enterprise",
+      maxUses: 10
+    }
+  });
+  assert.equal(promoCreate.statusCode, 201);
+  const promoId = promoCreate.json().id;
+  assert.equal(promoCreate.json().code, "LAUNCH20");
+
+  const promoValid = await app.inject({
+    method: "POST",
+    url: "/api/promos/validate",
+    payload: { code: "launch20", planTier: "Enterprise", amountMinor: 24000 }
+  });
+  assert.equal(promoValid.statusCode, 200);
+  assert.equal(promoValid.json().valid, true);
+  assert.equal(promoValid.json().discountMinor, 4800);
+  assert.equal(promoValid.json().finalAmountMinor, 19200);
+
+  const promoWrongTier = await app.inject({
+    method: "POST",
+    url: "/api/promos/validate",
+    payload: { code: "LAUNCH20", planTier: "Starter", amountMinor: 5000 }
+  });
+  assert.equal(promoWrongTier.statusCode, 400);
+
+  const promoDel = await app.inject({
+    method: "DELETE",
+    url: `/api/admin/promos/${promoId}`,
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(promoDel.statusCode, 200);
+});
+
+test("SKIP_DEMO_SEED=true initializes only NineCube HQ without dummy demo merchants", async (t) => {
+  const { app } = await buildApp({ dbPath: ":memory:", startEventWorker: false, skipDemoSeed: true });
+  t.after(async () => {
+    await app.close();
+  });
+
+  const hqLogin = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "admin@ninecubedigital.online", password: "NineCube2026!" }
+  });
+  assert.equal(hqLogin.statusCode, 200);
+  const hqToken = hqLogin.json().token;
+
+  const list = await app.inject({
+    method: "GET",
+    url: "/api/admin/merchants",
+    headers: { authorization: `Bearer ${hqToken}` }
+  });
+  assert.equal(list.statusCode, 200);
+  assert.equal(list.json().summary.totalMerchants, 0);
+});
+
+

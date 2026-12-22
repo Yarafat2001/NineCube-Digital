@@ -28,7 +28,7 @@ export function PublicFooter({
   }
 
   return (
-    <footer aria-label="Site footer" className="bg-[#20211d] pb-6 pt-[58px] font-sans text-[#eeeeee]">
+    <footer aria-label="Site footer" className="bg-[#20211d] pb-24 pt-[48px] font-sans text-[#eeeeee] sm:pt-[58px] md:pb-6">
       <div className="mx-auto w-full max-w-[1840px] px-4 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid grid-cols-1 gap-9 pb-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>

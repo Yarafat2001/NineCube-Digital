@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
   CheckCheck,
+  Copy,
   CornerDownLeft,
   ExternalLink,
   GripVertical,
@@ -9,6 +11,8 @@ import {
   Maximize2,
   MessageSquare,
   Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
   Send,
   Sparkles,
   Trash2,
@@ -140,6 +144,8 @@ export function FloatingGuideWidget({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [docked, setDocked] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pos, setPos] = useState<GuidePos | null>(readGuidePos);
   const [autoPos, setAutoPos] = useState<GuidePos | null>(null);
 
@@ -168,7 +174,7 @@ export function FloatingGuideWidget({
 
   // Keep a saved position inside the viewport after the panel resizes.
   useLayoutEffect(() => {
-    if (expanded) return;
+    if (expanded || docked) return;
     const el = rootRef.current;
     const p = posRef.current;
     if (!el || !p) return;
@@ -178,11 +184,11 @@ export function FloatingGuideWidget({
       setPos(next);
       saveGuidePos(next);
     }
-  }, [open, expanded]);
+  }, [open, expanded, docked]);
 
   // Keep the widget on screen when the window is resized.
   useEffect(() => {
-    if (expanded) return;
+    if (expanded || docked) return;
     const onResize = () => {
       const el = rootRef.current;
       const p = posRef.current;
@@ -193,7 +199,7 @@ export function FloatingGuideWidget({
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [expanded]);
+  }, [expanded, docked]);
 
   useEffect(() => {
     if (expanded || open) {
@@ -411,11 +417,12 @@ export function FloatingGuideWidget({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (expanded) setExpanded(false);
+      else if (docked) setDocked(false);
       else setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, expanded]);
+  }, [open, expanded, docked]);
 
   // Full-screen mode owns the viewport: lock page scroll behind the panel.
   useEffect(() => {
@@ -432,7 +439,10 @@ export function FloatingGuideWidget({
 
   // Always reopen as the compact floating panel after it is dismissed.
   useEffect(() => {
-    if (!open) setExpanded(false);
+    if (!open) {
+      setExpanded(false);
+      setDocked(false);
+    }
   }, [open]);
 
   useEffect(() => {
@@ -612,11 +622,19 @@ export function FloatingGuideWidget({
       className={`no-print fixed z-40 ${
         open && expanded
           ? "inset-x-0 top-0 flex h-[100dvh] items-center justify-center p-0 sm:p-4 lg:p-6"
-          : effectivePos
-            ? ""
-            : "bottom-20 right-3.5 md:bottom-5 md:right-5"
+          : open && docked
+            ? "inset-y-0 right-0 flex h-[100dvh] w-[min(430px,100vw)] justify-end"
+            : effectivePos
+              ? ""
+              : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 md:bottom-4 md:right-4"
       }`}
-      style={open && expanded ? undefined : effectivePos ? { left: effectivePos.x, top: effectivePos.y } : undefined}
+      style={
+        open && (expanded || docked)
+          ? undefined
+          : effectivePos
+            ? { left: effectivePos.x, top: effectivePos.y }
+            : undefined
+      }
     >
       {open && expanded && (
         <div
@@ -630,55 +648,53 @@ export function FloatingGuideWidget({
           role="dialog"
           aria-modal={expanded || undefined}
           aria-label="NineCube Guide assistant"
-          className={`font-sans relative z-10 flex flex-col overflow-hidden border border-[#CFC9BE] bg-[#F8F5F0] shadow-[0_28px_72px_-20px_rgba(20,18,19,0.55)] ${
+          className={`font-sans relative z-10 flex flex-col overflow-hidden bg-[#F8F5F0] shadow-[0_28px_72px_-20px_rgba(20,18,19,0.55)] ${
             expanded
-              ? "h-full w-full max-w-[1120px] rounded-none sm:rounded-2xl"
-              : "h-[min(620px,calc(100dvh-6.5rem))] w-[min(410px,calc(100vw-1.5rem))] rounded-2xl"
+              ? "h-full w-full max-w-[1120px] rounded-none border border-[#CFC9BE] sm:rounded-2xl"
+              : docked
+                ? "h-full w-full rounded-none border-l border-[#CFC9BE] shadow-[-16px_0_48px_-16px_rgba(20,18,19,0.28)]"
+                : "h-[min(600px,calc(100dvh-6rem))] w-[min(390px,calc(100vw-1.5rem))] rounded-2xl border border-[#CFC9BE]"
           }`}
         >
-          {/* Header — drag handle while floating, static while full screen */}
+          {/* Header — drag handle while floating, static while docked or full screen */}
           <div
-            onPointerDown={expanded ? undefined : startDrag}
-            onPointerMove={expanded ? undefined : moveDrag}
-            onPointerUp={expanded ? undefined : endDrag}
-            onPointerCancel={expanded ? undefined : endDrag}
-            title={expanded ? undefined : "Drag to move"}
+            onPointerDown={expanded || docked ? undefined : startDrag}
+            onPointerMove={expanded || docked ? undefined : moveDrag}
+            onPointerUp={expanded || docked ? undefined : endDrag}
+            onPointerCancel={expanded || docked ? undefined : endDrag}
+            title={expanded || docked ? undefined : "Drag to move"}
             className={`flex select-none items-center justify-between gap-2 border-b-2 border-[#f59e0b] bg-[#22231F] text-[#F3EFEA] ${
-              expanded
+              expanded || docked
                 ? "px-4 py-3 sm:px-5"
-                : "cursor-grab touch-none px-3.5 py-3 active:cursor-grabbing"
+                : "cursor-grab touch-none px-3.5 py-2.5 active:cursor-grabbing"
             }`}
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              {!expanded && (
+              {!expanded && !docked && (
                 <span
                   data-drag-handle
                   aria-hidden="true"
-                  className="flex h-9 w-4 shrink-0 cursor-grab items-center justify-center text-[#8D8A7E] active:cursor-grabbing"
+                  className="flex h-8 w-4 shrink-0 cursor-grab items-center justify-center text-[#8D8A7E] active:cursor-grabbing"
                 >
-                  <GripVertical className="h-4 w-4" strokeWidth={2} />
+                  <GripVertical className="h-3.5 w-3.5" strokeWidth={2} />
                 </span>
               )}
               <span
                 className={`flex shrink-0 items-center justify-center rounded-xl border border-[#3f4038] bg-[#2a2b25] ${
-                  expanded ? "h-10 w-10" : "h-9 w-9"
+                  expanded ? "h-9 w-9" : "h-8 w-8"
                 }`}
               >
-                <CubeMark size={expanded ? 22 : 20} darkPanel />
+                <CubeMark size={expanded ? 20 : 18} darkPanel />
               </span>
               <div className="min-w-0">
-                <div
-                  className={`font-display truncate font-semibold leading-tight tracking-[-0.02em] ${
-                    expanded ? "text-[15px]" : "text-[14px]"
-                  }`}
-                >
+                <div className="font-display truncate text-[13.5px] font-semibold leading-tight tracking-[-0.02em]">
                   NineCube Guide
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 font-sans text-[11px] text-[#c7c5bb]">
+                <div className="mt-0.5 flex items-center gap-1.5 font-sans text-[10.5px] text-[#c7c5bb]">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CC38A]" />
                   <span className="truncate">
-                    {user ? `${user.role} · ${user.businessName}` : "Platform & commerce advisor"}
-                    {expanded ? " · Full screen" : ""}
+                    {user ? `${user.role} · ${user.businessName}` : "AI commerce advisor"}
+                    {expanded ? " · Full" : docked ? " · Side panel" : ""}
                   </span>
                 </div>
               </div>
@@ -686,10 +702,33 @@ export function FloatingGuideWidget({
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={() => setExpanded((v) => !v)}
+                onClick={() => {
+                  setExpanded(false);
+                  setDocked((v) => !v);
+                }}
+                aria-label={docked ? "Switch to floating widget" : "Dock as side panel"}
+                title={docked ? "Undock to floating widget" : "Dock as sidebar (ChatGPT/Gemini style)"}
+                className={`nc-transition hidden h-8 w-8 cursor-pointer items-center justify-center rounded-xl border sm:flex ${
+                  docked
+                    ? "border-[#f59e0b]/60 bg-[#f59e0b]/15 text-[#f6b23d]"
+                    : "border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
+                }`}
+              >
+                {docked ? (
+                  <PanelRightClose className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <PanelRightOpen className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDocked(false);
+                  setExpanded((v) => !v);
+                }}
                 aria-label={expanded ? "Exit full screen" : "Open full screen"}
                 title={expanded ? "Exit full screen (Esc)" : "Open full screen"}
-                className="nc-transition flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
+                className="nc-transition flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-transparent text-[#c7c5bb] hover:border-[#3f4038] hover:bg-[#2a2b25] hover:text-white"
               >
                 {expanded ? (
                   <Minimize2 className="h-4 w-4" strokeWidth={1.75} />
@@ -833,12 +872,41 @@ export function FloatingGuideWidget({
 
                         {m.createdAt && !m.welcome && (
                           <div
-                            className={`font-mono-num mt-1.5 flex items-center justify-end gap-1 text-[10px] ${
+                            className={`font-mono-num mt-1.5 flex items-center justify-between gap-2 text-[10px] ${
                               m.role === "user" ? "text-[#B5AEA7]" : "text-[#8E8780]"
                             }`}
                           >
-                            {m.role === "user" && <CheckCheck className="h-2.5 w-2.5 text-[#f6b23d]" />}
-                            {formatGuideTime(m.createdAt)}
+                            {m.role === "bot" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const key = m.id || String(idx);
+                                  navigator.clipboard?.writeText(m.text).catch(() => {});
+                                  setCopiedId(key);
+                                  window.setTimeout(() => setCopiedId((cur) => (cur === key ? null : cur)), 1600);
+                                }}
+                                title="Copy response"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded px-1 py-0.5 text-[10px] font-sans font-medium text-[#7A746E] transition-colors hover:bg-[#F3EFEA] hover:text-[#1E1B1C]"
+                              >
+                                {copiedId === (m.id || String(idx)) ? (
+                                  <>
+                                    <Check className="h-2.5 w-2.5 text-[#067647]" />
+                                    <span className="text-[#067647]">Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-2.5 w-2.5" />
+                                    Copy
+                                  </>
+                                )}
+                              </button>
+                            ) : (
+                              <span />
+                            )}
+                            <span className="inline-flex items-center gap-1">
+                              {m.role === "user" && <CheckCheck className="h-2.5 w-2.5 text-[#f6b23d]" />}
+                              {formatGuideTime(m.createdAt)}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -985,32 +1053,23 @@ export function FloatingGuideWidget({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           aria-label="Open NineCube Guide assistant"
-          title="Click to open · drag the grip to move"
-          className="nc-transition nc-btn-press flex min-h-12 items-center gap-2.5 rounded-xl border border-[#3f4038] bg-[#22231F] px-3.5 font-sans text-[13px] font-medium text-[#F3EFEA] shadow-[0_18px_38px_-14px_rgba(20,18,19,0.58)] hover:border-[#f59e0b] sm:px-4"
+          title="Ask Guide · click to open, drag grip to move"
+          className="group nc-transition flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#3f4038] bg-[#22231F]/95 pl-1.5 pr-2.5 font-sans text-[12.5px] font-semibold text-[#F3EFEA] shadow-[0_10px_24px_-8px_rgba(20,18,19,0.55)] backdrop-blur-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#f59e0b]/80 hover:shadow-[0_14px_28px_-8px_rgba(20,18,19,0.65)] active:translate-y-0 active:scale-[0.98]"
         >
-          <span className="nc-neu-accent relative flex h-8 w-8 items-center justify-center rounded-lg text-[#141213]">
-            <MessageSquare className="h-4 w-4" strokeWidth={2} />
+          <span className="nc-neu-accent relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#141213]">
+            <MessageSquare className="h-3.5 w-3.5" strokeWidth={2.2} />
             <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#4CC38A] ring-2 ring-[#22231F]" />
           </span>
-          <span className="flex flex-col items-start leading-none">
-            <span className="font-display text-[13px] font-semibold tracking-[-0.01em] text-white">
-              Ask Guide
-            </span>
-            <span className="mt-1 hidden font-sans text-[10.5px] font-normal text-[#c7c5bb] sm:block">
-              {user
-                ? user.role === "Customer"
-                  ? "Orders · invoices · support"
-                  : "Stock · invoices · live checks"
-                : "Plans · platform · webhooks"}
-            </span>
+          <span className="font-display whitespace-nowrap text-[12.5px] font-semibold tracking-[-0.01em] text-white">
+            Ask Guide
           </span>
           <span
             data-drag-handle
             aria-hidden="true"
             title="Drag to move"
-            className="ml-0.5 flex h-8 w-5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-[#8D8A7E] active:cursor-grabbing"
+            className="flex h-6 w-3.5 shrink-0 touch-none cursor-grab items-center justify-center rounded text-[#8D8A7E] transition-colors group-hover:text-[#c7c5bb] active:cursor-grabbing"
           >
-            <GripVertical className="h-4 w-4" strokeWidth={2} />
+            <GripVertical className="h-3.5 w-3.5" strokeWidth={2} />
           </span>
         </button>
       )}
