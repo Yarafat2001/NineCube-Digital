@@ -1436,9 +1436,12 @@ export function PublicLanding({
                     return (
                       <article
                         key={capability.num}
-                        onMouseEnter={() => setEnablementActiveIdx(idx)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") setEnablementActiveIdx(idx);
+                        }}
                         onFocus={() => setEnablementActiveIdx(idx)}
-                        className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] flex-col justify-between rounded-2xl p-7 lg:p-8 ${
+                        onClick={() => setEnablementActiveIdx(idx)}
+                        className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] cursor-pointer flex-col justify-between rounded-2xl p-6 sm:p-7 lg:p-8 ${
                           active ? "nc-neu-card-featured" : ""
                         }`}
                       >
@@ -1728,18 +1731,24 @@ export function PublicLanding({
                       <div
                         key={m.title}
                         className="relative"
-                        onMouseEnter={() => setHoveredModuleTitle(m.title)}
-                        onMouseLeave={() => setHoveredModuleTitle(null)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") setHoveredModuleTitle(m.title);
+                        }}
+                        onPointerLeave={(e) => {
+                          if (e.pointerType === "mouse") setHoveredModuleTitle(null);
+                        }}
                       >
-                        <div
-                          tabIndex={0}
-                          onFocus={() => setHoveredModuleTitle(m.title)}
-                          onBlur={() => setHoveredModuleTitle(null)}
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
                           onClick={() =>
                             setHoveredModuleTitle((prev) => (prev === m.title ? null : m.title))
                           }
-                          className={`nc-neu-card nc-neu-card-hover flex h-full cursor-pointer items-start gap-3.5 rounded-xl p-5 outline-none ${
-                            isOpen ? "nc-neu-card-featured" : ""
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") setHoveredModuleTitle(null);
+                          }}
+                          className={`nc-neu-card nc-neu-card-hover flex h-full w-full cursor-pointer items-start gap-3.5 rounded-xl p-5 text-left outline-none transition-all duration-200 active:scale-[0.99] ${
+                            isOpen ? "nc-neu-card-featured ring-1 ring-[#f59e0b]/40" : ""
                           }`}
                         >
                           <span
@@ -1754,19 +1763,23 @@ export function PublicLanding({
                               <b className="block truncate text-sm font-semibold text-[#141213]">
                                 {m.title}
                               </b>
-                              <span className="font-mono-num text-[10px] font-medium text-[#9A5200]">
+                              <span className="font-mono-num shrink-0 text-[10px] font-medium text-[#9A5200]">
                                 {m.category}
                               </span>
                             </div>
                             <p className="nc-text-xs mt-1 text-[#504C4A]">{m.desc}</p>
+                            <span className="mt-2 inline-block text-[10.5px] font-semibold text-[#9A5200] sm:hidden">
+                              {isOpen ? "Tap to hide details ▲" : "Tap for details ▼"}
+                            </span>
                           </div>
-                        </div>
+                        </button>
 
-                        {/* Hover / Focus At-a-Glance Module Popup */}
+                        {/* Hover (desktop) / One-Tap Inline Expand (mobile) Module Detail */}
                         {isOpen && (
                           <div
-                            role="tooltip"
-                            className={`nc-fade-swap absolute top-[calc(100%+8px)] z-30 w-full min-w-[260px] rounded-xl border border-[#3B3934] bg-[#242520] p-4 text-white shadow-[0_18px_40px_rgba(20,17,18,0.28)] sm:w-[310px] ${alignRight}`}
+                            role="region"
+                            aria-label={`${m.title} details`}
+                            className={`nc-fade-swap relative mt-2 z-30 w-full rounded-xl border border-[#3B3934] bg-[#242520] p-4 text-white shadow-[0_18px_40px_rgba(20,17,18,0.28)] sm:absolute sm:top-[calc(100%+8px)] sm:mt-0 sm:w-[310px] sm:min-w-[260px] ${alignRight}`}
                           >
                             <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                               <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
