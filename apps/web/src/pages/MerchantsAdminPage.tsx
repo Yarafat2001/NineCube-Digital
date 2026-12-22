@@ -22,7 +22,7 @@ import { useBreadcrumbTrail } from "../components/WorkspaceBreadcrumb";
 
 const PLAN_TIERS = ["Starter", "Growth", "Professional", "Enterprise"] as const;
 const STORE_STATUSES = ["Live", "Trial", "Past Due", "Suspended"] as const;
-const REQUEST_STATUSES = ["Submitted", "In review", "Quoted", "Completed", "Declined"] as const;
+const REQUEST_STATUSES = ["Submitted", "In Review", "Walkthrough Scheduled", "Quoted", "Completed", "Declined", "Closed"] as const;
 const PAYMENT_METHODS = ["bKash / Nagad", "SSLCommerz", "Bank transfer", "Card / Stripe"] as const;
 
 const TIER_MONTHLY_BDT: Record<string, number> = {

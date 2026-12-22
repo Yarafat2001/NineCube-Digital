@@ -688,7 +688,7 @@ export async function seedRexylMerchantTenant(db) {
     VALUES (?, ?, 'Rexyl MD', 'md@rexyl.net', '+880 1711 220099', 'Rexyl Textile Limited', 'Manufacturing', 'Growing an existing business',
             'seo', 'SEO & Google Visibility', 'WhatsApp',
             'Technical SEO audit, sitemap/robots verification, and B2B buyer keyword targeting for https://rexyl-sourcing-desk.onrender.com/',
-            'In review', ?)
+            'In Review', ?)
   `).run(uid("req"), tenantId, now);
 
   await db.prepare(`

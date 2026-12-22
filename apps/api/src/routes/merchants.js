@@ -18,7 +18,7 @@ import {
 const PLAN_TIER_IDS = ["Starter", "Growth", "Professional", "Enterprise"];
 const STORE_STATUSES = ["Live", "Trial", "Past Due", "Suspended"];
 const SUB_STATUSES = ["Active", "Selected", "Pending payment", "Past due", "Suspended", "Cancelled"];
-const REQUEST_STATUSES = ["Submitted", "In review", "Quoted", "Completed", "Declined"];
+const REQUEST_STATUSES = ["Submitted", "In Review", "Walkthrough Scheduled", "Quoted", "Completed", "Declined", "Closed"];
 const BILLING_CYCLES = ["monthly", "quarterly", "annual"];
 
 const TIER_PRICE_MAP = Object.fromEntries(
