@@ -39,25 +39,29 @@ const MERCHANT_MODES: { id: "login" | "register"; label: string }[] = [
 
 const PORTAL_COPY: Record<
   AuthPortal,
-  { subtitle: string; headline: string; body: string; footerItems: [string, string, string] }
+  { subtitle: string; headlinePrefix: string; headlineAccent: string; headlineSuffix?: string; body: string; footerItems: [string, string, string] }
 > = {
   merchant: {
-    subtitle: "Merchant Hub & CMP",
-    headline: "Run your business simply. Audit every number.",
-    body: "One recordable workspace connecting your storefront, atomic stock ledger, invoices, team budgets, and executive CMP cockpit.",
-    footerItems: ["5-role RBAC", "Minor-unit math", "Immutable audit"]
+    subtitle: "Business Enablement Platform",
+    headlinePrefix: "Build. Manage. ",
+    headlineAccent: "Grow.",
+    headlineSuffix: " With clarity.",
+    body: "We connect digital infrastructure, commerce management, and business operations so your organization moves forward with confidence.",
+    footerItems: ["Digital enablement", "Connected operations", "Executive clarity"]
   },
   sandbox: {
     subtitle: "Interactive Evaluation Environment",
-    headline: "Evaluate every workflow in an isolated tenant.",
-    body: "Test multi-role permissions, atomic stock locking, hosted payment links, and executive reporting without affecting live merchant data.",
-    footerItems: ["24h isolated DB", "Seeded roles", "Zero production impact"]
+    headlinePrefix: "Explore every workflow ",
+    headlineAccent: "without risk.",
+    body: "Experience NineCube in an isolated evaluation workspace—verify role boundaries, operations, and reporting before committing.",
+    footerItems: ["Isolated workspace", "Role-based access", "Zero live impact"]
   },
   admin: {
     subtitle: "NineCube HQ · Platform Control",
-    headline: "Platform governance with full accountability.",
-    body: "Central operations for NineCube HQ administrators managing merchant tenants, catalog entitlements, renewal lifecycles, and security audits.",
-    footerItems: ["Admin-scoped API", "scrypt + HttpOnly", "Audited sessions"]
+    headlinePrefix: "Platform governance ",
+    headlineAccent: "with clarity.",
+    body: "Central oversight for NineCube HQ administrators managing merchant tenants, service capabilities, and operational governance.",
+    footerItems: ["Scoped HQ access", "Tenant governance", "Audited control"]
   }
 };
 
@@ -314,8 +318,10 @@ export function AuthGate({
             </button>
           </div>
 
-          <h1 className="font-display mt-7 text-[clamp(1.65rem,1.2rem+1.55vw,2.45rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#FAF7F2] lg:mt-8">
-            {copy.headline}
+          <h1 className="font-display mt-7 text-[clamp(1.7rem,1.25rem+1.6vw,2.55rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#FAF7F2] lg:mt-8">
+            {copy.headlinePrefix}
+            <span className={isAdmin ? "text-[#6EE7B7]" : "text-[#F6B23D]"}>{copy.headlineAccent}</span>
+            {copy.headlineSuffix || ""}
           </h1>
           <p className="mt-3 max-w-[46ch] text-[14px] leading-[1.6] text-[#B5AEA7]">
             {copy.body}

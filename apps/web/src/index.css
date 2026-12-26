@@ -2194,10 +2194,19 @@
 
 @keyframes nc-auth-signal-flow {
   0% {
-    stroke-dashoffset: 32;
+    stroke-dashoffset: 48;
   }
   100% {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nc-auth-orbit-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
   }
 }
 
@@ -2211,13 +2220,23 @@
 }
 
 .nc-auth-signal-path {
-  stroke-dasharray: 4 12;
-  animation: nc-auth-signal-flow 1.4s linear infinite;
+  stroke-dasharray: 6 18;
+  animation: nc-auth-signal-flow 2.2s linear infinite;
+}
+
+.nc-auth-orbit-slow {
+  transform-origin: 210px 118px;
+  animation: nc-auth-orbit-spin 42s linear infinite;
+}
+
+.nc-auth-orbit-reverse {
+  transform-origin: 210px 118px;
+  animation: nc-auth-orbit-spin 58s linear infinite reverse;
 }
 
 .nc-auth-stage-progress {
   transform-origin: left center;
-  animation: nc-auth-progress-fill 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nc-auth-progress-fill 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .nc-auth-node {
@@ -2225,11 +2244,13 @@
     transform 280ms var(--ease-nc),
     border-color 280ms var(--ease-nc),
     background-color 280ms var(--ease-nc),
-    box-shadow 280ms var(--ease-nc);
+    color 280ms var(--ease-nc);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nc-auth-signal-path,
+  .nc-auth-orbit-slow,
+  .nc-auth-orbit-reverse,
   .nc-auth-stage-progress {
     animation: none;
   }
