@@ -314,7 +314,7 @@ export function AuthGate({
               onClick={onBackPublic}
               className="nc-text-xs inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[rgba(243,239,234,0.14)] bg-[rgba(255,255,255,0.03)] px-3 text-[#C6BEB5] transition-colors hover:border-[rgba(243,239,234,0.28)] hover:text-white"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Public site
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to site
             </button>
           </div>
 
