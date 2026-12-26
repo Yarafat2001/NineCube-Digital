@@ -950,21 +950,6 @@ export function AuthGate({
                   </form>
                 )}
               </div>
-
-              {/* Clean, separated secondary bar for Sandbox evaluation (keeps Merchant Sign In uncluttered & HQ Admin completely off the merchant screen) */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFD9CE] bg-[#FAF8F3] px-4 py-3 text-[12.5px]">
-                <div className="flex items-center gap-2 text-[#4B4644]">
-                  <FlaskConical className="h-4 w-4 shrink-0 text-[#9A5200]" strokeWidth={1.75} />
-                  <span>Evaluating NineCube before signing up?</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onChangePortal("sandbox")}
-                  className="inline-flex items-center gap-1 font-semibold text-[#141213] hover:text-[#9A5200]"
-                >
-                  Open Testing &amp; Sandbox <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
             </>
           )}
         </div>
