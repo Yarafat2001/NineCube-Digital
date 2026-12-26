@@ -2,22 +2,33 @@ import { z } from "zod";
 import {
   BUSINESS_STAGES,
   BUSINESS_TYPES,
-  DEFAULT_BUSINESS_STAGE,
-  DEFAULT_BUSINESS_TYPE
+  DEFAULT_BUSINESS_STAGE
 } from "../shared/business.js";
 import { seedTenantWorkspace, withTransaction, writeAuditLog } from "../db/database.js";
 import { requireAuth } from "../middleware/auth.js";
 import { hashPassword, signToken, uid, verifyPassword } from "../utils/security.js";
 
 const registerSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(6).max(32),
-  email: z.string().trim().email().max(180),
-  password: z.string().min(6).max(128),
-  businessName: z.string().trim().min(2).max(140),
-  businessType: z.enum(BUSINESS_TYPES).default(DEFAULT_BUSINESS_TYPE),
-  stage: z.enum(BUSINESS_STAGES).default(DEFAULT_BUSINESS_STAGE)
+  fullName: z.string().trim().min(2, "Enter your full name (at least 2 characters).").max(120),
+  phone: z
+    .string()
+    .trim()
+    .min(6, "Enter a phone number with at least 6 digits.")
+    .max(32)
+    .refine((val) => val.replace(/[^\d]/g, "").length >= 6, "Enter a phone number with at least 6 digits."),
+  email: z.string().trim().email("Enter a valid email address.").max(180),
+  password: z.string().min(6, "Use at least 6 characters.").max(128),
+  businessName: z.string().trim().min(2, "Enter your registered or trading business name.").max(140),
+  businessType: z.enum(BUSINESS_TYPES, { message: "Choose the business type that fits best." }),
+  stage: z.enum(BUSINESS_STAGES, { message: "Choose your current business stage." }).default(DEFAULT_BUSINESS_STAGE)
 });
+
+function isUniqueEmailViolation(error) {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const message = String(error.message || "").toLowerCase();
+  return code === "23505" || code === "SQLITE_CONSTRAINT_UNIQUE" || message.includes("unique") || message.includes("duplicate key");
+}
 
 const loginSchema = z.object({
   email: z.string().trim().email().optional(),
@@ -41,7 +52,8 @@ export function registerAuthRoutes(app, db) {
       return reply.code(400).send({ error: "Invalid registration input", issues: parsed.error.flatten() });
     }
     const { fullName, phone, email, password, businessName, businessType, stage } = parsed.data;
-    const existing = (await db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(email));
+    const normalizedEmail = email.toLowerCase();
+    const existing = (await db.prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?)").get(normalizedEmail));
     if (existing) {
       return reply.code(409).send({ error: "An account with this email already exists." });
     }
@@ -52,45 +64,63 @@ export function registerAuthRoutes(app, db) {
     const slug = `${slugBase}-${tenantId.slice(-4)}`;
     const now = new Date().toISOString();
 
-    await withTransaction(db, async (tx) => {
-      (await tx.prepare(`
-        INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(userId, email.toLowerCase(), phone, fullName, hashPassword(password), now));
+    try {
+      await withTransaction(db, async (tx) => {
+        (await tx.prepare(`
+          INSERT INTO users (id, email, phone, full_name, password_hash, created_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(userId, normalizedEmail, phone, fullName, hashPassword(password), now));
 
-      await seedTenantWorkspace(tx, {
-        tenantId,
-        slug,
-        businessName,
-        businessType,
-        stage,
-        isSandbox: false,
-        actorUserId: userId,
-        createDemoUsers: false
+        await seedTenantWorkspace(tx, {
+          tenantId,
+          slug,
+          businessName,
+          businessType,
+          stage,
+          isSandbox: false,
+          actorUserId: userId,
+          createDemoUsers: false
+        });
+
+        (await tx.prepare(`
+          INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
+          VALUES (?, ?, ?, 'Owner', ?)
+        `).run(uid("mem"), tenantId, userId, now));
+
+        await writeAuditLog(tx, {
+          tenantId,
+          actorUserId: userId,
+          actorRole: "Owner",
+          action: "auth.registered",
+          entityType: "user",
+          entityId: userId,
+          after: { email: normalizedEmail, phone, fullName, businessName, businessType, stage }
+        });
       });
-
-      (await tx.prepare(`
-        INSERT INTO memberships (id, tenant_id, user_id, role, created_at)
-        VALUES (?, ?, ?, 'Owner', ?)
-      `).run(uid("mem"), tenantId, userId, now));
-
-      await writeAuditLog(tx, {
-        tenantId,
-        actorUserId: userId,
-        actorRole: "Owner",
-        action: "auth.registered",
-        entityType: "user",
-        entityId: userId,
-        after: { email: email.toLowerCase(), businessName, businessType, stage }
-      });
-
-    });
+    } catch (error) {
+      if (isUniqueEmailViolation(error)) {
+        return reply.code(409).send({ error: "An account with this email already exists." });
+      }
+      throw error;
+    }
 
     const token = signToken({ userId, tenantId, role: "Owner", exp: Date.now() + 7 * 86400 * 1000 });
     setSessionCookie(reply, token);
     return reply.code(201).send({
       token,
-      user: { userId, email: email.toLowerCase(), fullName, phone, role: "Owner", tenantId, slug, businessName, businessType, stage }
+      user: {
+        userId,
+        email: normalizedEmail,
+        fullName,
+        phone,
+        role: "Owner",
+        tenantId,
+        slug,
+        businessName,
+        businessType,
+        stage,
+        createdAt: now
+      }
     });
   });
 

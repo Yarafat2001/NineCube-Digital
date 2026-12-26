@@ -150,10 +150,10 @@ export interface RegistrationValues {
 }
 
 /** Client-side mirror of the /api/auth/register contract. */
-export function validateRegistration(values: RegistrationValues, step: 1 | 2 = 2): FieldErrors {
+export function validateRegistration(values: RegistrationValues, step: "all" | 1 | 2 = "all"): FieldErrors {
   const errors: FieldErrors = {};
 
-  if (step === 1) {
+  if (step === "all" || step === 1) {
     if (clean(values.fullName).length < 2) {
       errors.fullName = "Enter your full name (at least 2 characters).";
     }
@@ -166,17 +166,18 @@ export function validateRegistration(values: RegistrationValues, step: 1 | 2 = 2
     if (values.password.length < 6) {
       errors.password = "Use at least 6 characters.";
     }
-    return errors;
   }
 
-  if (clean(values.businessName).length < 2) {
-    errors.businessName = "Enter your registered or trading business name.";
-  }
-  if (!isOneOf(BUSINESS_TYPES, values.businessType)) {
-    errors.businessType = "Choose the business type that fits best.";
-  }
-  if (!isOneOf(BUSINESS_STAGES, values.stage)) {
-    errors.stage = "Choose your current business stage.";
+  if (step === "all" || step === 2) {
+    if (clean(values.businessName).length < 2) {
+      errors.businessName = "Enter your registered or trading business name.";
+    }
+    if (!isOneOf(BUSINESS_TYPES, values.businessType)) {
+      errors.businessType = "Choose the business type that fits best.";
+    }
+    if (!isOneOf(BUSINESS_STAGES, values.stage)) {
+      errors.stage = "Choose your current business stage.";
+    }
   }
 
   return errors;

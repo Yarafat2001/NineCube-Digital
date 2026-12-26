@@ -86,6 +86,72 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   assert.equal(registerRes.json().user.businessType, "Fashion / Lifestyle");
   assert.equal(registerRes.json().user.stage, "Growing an existing business");
 
+  // Verify user, tenant, membership, and audit log are persisted in the database
+  const registeredUser = registerRes.json().user;
+  const dbUser = await db.prepare("SELECT * FROM users WHERE id = ?").get(registeredUser.userId);
+  const dbTenant = await db.prepare("SELECT * FROM tenants WHERE id = ?").get(registeredUser.tenantId);
+  const dbMembership = await db
+    .prepare("SELECT * FROM memberships WHERE user_id = ? AND tenant_id = ?")
+    .get(registeredUser.userId, registeredUser.tenantId);
+  assert.equal(dbUser.email, "nadia@loomledger.test");
+  assert.equal(dbUser.full_name, "Nadia Rahman");
+  assert.equal(dbUser.phone, "+880 1711 223344");
+  assert.equal(dbTenant.business_name, "Loom & Ledger");
+  assert.equal(dbTenant.business_type, "Fashion / Lifestyle");
+  assert.equal(dbTenant.stage, "Growing an existing business");
+  assert.equal(dbMembership.role, "Owner");
+
+  // Verify newly registered user can log in and fetch /api/auth/me with persisted profile
+  const registeredLogin = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "NADIA@LOOMLEDGER.TEST", password: "NineCube2026!" }
+  });
+  assert.equal(registeredLogin.statusCode, 200);
+  const registeredMe = await app.inject({
+    method: "GET",
+    url: "/api/auth/me",
+    headers: { authorization: `Bearer ${registeredLogin.json().token}` }
+  });
+  assert.equal(registeredMe.statusCode, 200);
+  assert.equal(registeredMe.json().user.businessName, "Loom & Ledger");
+  assert.equal(registeredMe.json().user.businessType, "Fashion / Lifestyle");
+  assert.equal(registeredMe.json().user.stage, "Growing an existing business");
+  assert.equal(registeredMe.json().user.phone, "+880 1711 223344");
+
+  // Duplicate email rejected with 409
+  const duplicateRegister = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    payload: {
+      fullName: "Nadia Duplicate",
+      phone: "+880 1711 223344",
+      email: "nadia@loomledger.test",
+      password: "NineCube2026!",
+      businessName: "Another Shop",
+      businessType: "Retail / E-commerce",
+      stage: "Planning to start"
+    }
+  });
+  assert.equal(duplicateRegister.statusCode, 409);
+
+  // Empty businessType rejected with 400
+  const emptyBusinessType = await app.inject({
+    method: "POST",
+    url: "/api/auth/register",
+    payload: {
+      fullName: "Missing Type",
+      phone: "+880 1711 223344",
+      email: "missing-type@loomledger.test",
+      password: "NineCube2026!",
+      businessName: "Missing Type Co",
+      businessType: "",
+      stage: "Planning to start"
+    }
+  });
+  assert.equal(emptyBusinessType.statusCode, 400);
+  assert.ok(emptyBusinessType.json().issues.fieldErrors.businessType);
+
   const badRegister = await app.inject({
     method: "POST",
     url: "/api/auth/register",

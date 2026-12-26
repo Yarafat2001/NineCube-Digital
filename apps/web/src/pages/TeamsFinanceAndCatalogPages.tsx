@@ -1489,7 +1489,10 @@ export function ActivationAccountPage({
       <div className="nc-neu-card nc-card-pad grid grid-cols-1 gap-4 rounded-2xl sm:grid-cols-2">
         <div><div className="nc-text-xs text-[#6B6C6E]">Full name</div><div className="nc-body font-medium">{user.fullName}</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Email</div><div className="font-mono-num nc-body break-all">{user.email}</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Phone</div><div className="font-mono-num nc-body">{user.phone || "—"}</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Business tenant</div><div className="nc-body font-medium">{user.businessName} ({user.slug})</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Business type</div><div className="nc-body font-medium">{user.businessType || "—"}</div></div>
+        <div><div className="nc-text-xs text-[#6B6C6E]">Current business stage</div><div className="nc-body font-medium">{user.stage || "—"}</div></div>
         <div><div className="nc-text-xs text-[#6B6C6E]">Assigned RBAC role</div><div className="nc-body font-semibold text-[#A85F00]">{user.role}</div></div>
       </div>
     </div>
