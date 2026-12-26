@@ -12,6 +12,7 @@ import {
 } from "../shared/business.js";
 import { escHtml, uid } from "../utils/security.js";
 import { emitOutboxEvent } from "../events/eventBus.js";
+import { activateSubscriptionForInvoice } from "../utils/subscriptionBilling.js";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -618,10 +619,24 @@ async function payWith(gateway){
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
       `).run(uid("pay"), inv.tenant_id, inv.id, inv.order_id, gateway, `${gateway.toUpperCase()}-${inv.invoice_number}`, inv.currency_code, inv.total_minor, now);
 
-      await tx.prepare(`
-        INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
-        VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, 'hosted_pay_link', ?)
-      `).run(uid("led"), inv.tenant_id, `${inv.invoice_number} settled via ${gateway}`, inv.total_minor, now.slice(0, 10), inv.id, now);
+      const activation = await activateSubscriptionForInvoice(tx, {
+        invoice: inv,
+        now,
+        actorUserId: inv.customer_email || inv.customer_name,
+        actorRole: "Customer"
+      });
+
+      if (activation.isRenewalInvoice) {
+        await tx.prepare(`
+          INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+          VALUES (?, ?, 'expense', 'finance', 'Platform subscription', ?, 'BDT', ?, ?, ?, 'hosted_pay_link', ?)
+        `).run(uid("led"), inv.tenant_id, `${inv.invoice_number} subscription renewal via ${gateway}`, inv.total_minor, now.slice(0, 10), inv.id, now);
+      } else {
+        await tx.prepare(`
+          INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+          VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, 'hosted_pay_link', ?)
+        `).run(uid("led"), inv.tenant_id, `${inv.invoice_number} settled via ${gateway}`, inv.total_minor, now.slice(0, 10), inv.id, now);
+      }
 
       await writeAuditLog(tx, {
         tenantId: inv.tenant_id,

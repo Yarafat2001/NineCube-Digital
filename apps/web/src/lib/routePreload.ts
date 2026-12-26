@@ -59,6 +59,10 @@ export function prefetchRouteData(routeId: string, role: Role): void {
     case "billing":
       if (["Owner", "Staff", "Customer"].includes(role)) void prefetchApi("/api/invoices");
       break;
+    case "merchants":
+      if (["Owner", "Staff"].includes(role)) void prefetchApi("/api/subscriptions");
+      if (role === "Owner") void prefetchApi("/api/admin/merchants");
+      break;
     case "departments":
       if (["Owner", "Staff"].includes(role)) void prefetchApi("/api/departments");
       break;

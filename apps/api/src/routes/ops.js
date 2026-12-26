@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import { BUNDLED_TIERS, CUSTOM_SERVICES, DEPARTMENTS_BASE, GLOSSARY, SAAS_MODULES } from "../shared/catalog.js";
 import { toCsv, uid } from "../utils/security.js";
 import { emitOutboxEvent } from "../events/eventBus.js";
+import { activateSubscriptionForInvoice, handleVoidedSubscriptionInvoice } from "../utils/subscriptionBilling.js";
 
 const productSchema = z.object({
   sku: z.string().trim().min(2).max(40),
@@ -525,10 +526,23 @@ export function registerOpsRoutes(app, db, eventBus = null) {
         INSERT INTO payments (id, tenant_id, invoice_id, gateway, gateway_ref, currency_code, amount_minor, status, settled_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, 'Settled', ?)
       `).run(uid("pay"), req.auth.tenantId, inv.id, gateway, `${gateway.toUpperCase()}-${inv.invoice_number}`, inv.currency_code, inv.total_minor, now);
-      await tx.prepare(`
-        INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
-        VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, ?, ?)
-      `).run(uid("led"), req.auth.tenantId, `${inv.invoice_number} (${inv.customer_name})`, inv.total_minor, now.slice(0, 10), inv.id, req.auth.userId, now);
+      const activation = await activateSubscriptionForInvoice(tx, {
+        invoice: inv,
+        now,
+        actorUserId: req.auth.userId,
+        actorRole: req.auth.role
+      });
+      if (activation.isRenewalInvoice) {
+        await tx.prepare(`
+          INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+          VALUES (?, ?, 'expense', 'finance', 'Platform subscription', ?, 'BDT', ?, ?, ?, ?, ?)
+        `).run(uid("led"), req.auth.tenantId, `${inv.invoice_number} subscription renewal (${gateway})`, inv.total_minor, now.slice(0, 10), inv.id, req.auth.userId, now);
+      } else {
+        await tx.prepare(`
+          INSERT INTO ledger_entries (id, tenant_id, entry_type, department_id, category, description, currency_code, amount_minor, entry_date, reference_id, created_by, created_at)
+          VALUES (?, ?, 'income', 'sales', 'Invoice Settlement', ?, 'BDT', ?, ?, ?, ?, ?)
+        `).run(uid("led"), req.auth.tenantId, `${inv.invoice_number} (${inv.customer_name})`, inv.total_minor, now.slice(0, 10), inv.id, req.auth.userId, now);
+      }
       await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
@@ -557,7 +571,9 @@ export function registerOpsRoutes(app, db, eventBus = null) {
     const inv = (await db.prepare("SELECT * FROM invoices WHERE id = ? AND tenant_id = ?").get(req.params.id, req.auth.tenantId));
     if (!inv) return reply.code(404).send({ error: "Invoice not found" });
     await withTransaction(db, async (tx) => {
+      const now = new Date().toISOString();
       await tx.prepare("UPDATE invoices SET status = 'Void' WHERE id = ?").run(inv.id);
+      await handleVoidedSubscriptionInvoice(tx, { invoice: inv, now });
       await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,
@@ -872,20 +888,153 @@ export function registerOpsRoutes(app, db, eventBus = null) {
 
   // ---------- SOLUTIONS, QUOTES & ONBOARDING ----------
   app.get("/api/solutions", async (_req, reply) => {
-    reply.header("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
-    return { saas: SAAS_MODULES, custom: CUSTOM_SERVICES, bundles: BUNDLED_TIERS, glossary: GLOSSARY };
+    const [overrides, customRows] = await Promise.all([
+      db.prepare("SELECT * FROM platform_catalog_overrides").all(),
+      db.prepare("SELECT * FROM catalog_items WHERE is_deleted = 0 AND is_active = 1 ORDER BY created_at DESC").all()
+    ]);
+    const ovMap = new Map(overrides.map((o) => [o.item_id, o]));
+    const parseArr = (raw, fallback) => {
+      if (!raw) return fallback;
+      try {
+        const p = JSON.parse(raw);
+        return Array.isArray(p) ? p : fallback;
+      } catch {
+        return fallback;
+      }
+    };
+
+    const saas = SAAS_MODULES
+      .filter((m) => {
+        const ov = ovMap.get(m.id);
+        return ov ? (Boolean(ov.is_active) && !Number(ov.is_deleted)) : true;
+      })
+      .map((m) => {
+        const ov = ovMap.get(m.id);
+        if (!ov) return m;
+        return {
+          ...m,
+          name: ov.name || m.name,
+          cat: ov.category || m.cat,
+          desc: ov.description ?? m.desc,
+          priceBDT: ov.price_minor !== null ? Number(ov.price_minor) : m.priceBDT,
+          features: ov.features_json ? parseArr(ov.features_json, m.features) : m.features
+        };
+      });
+
+    const custom = CUSTOM_SERVICES
+      .filter((c) => {
+        const ov = ovMap.get(c.id);
+        return ov ? (Boolean(ov.is_active) && !Number(ov.is_deleted)) : true;
+      })
+      .map((c) => {
+        const ov = ovMap.get(c.id);
+        if (!ov) return c;
+        return {
+          ...c,
+          name: ov.name || c.name,
+          cat: ov.category || c.cat,
+          desc: ov.description ?? c.desc,
+          price: ov.price_label || (ov.price_minor !== null ? `From ৳${Number(ov.price_minor).toLocaleString()}` : c.price),
+          features: ov.features_json ? parseArr(ov.features_json, c.features) : c.features
+        };
+      });
+
+    const bundles = BUNDLED_TIERS
+      .filter((b) => {
+        const ov = ovMap.get(`bundle_${b.id}`);
+        return ov ? (Boolean(ov.is_active) && !Number(ov.is_deleted)) : true;
+      })
+      .map((b) => {
+        const ov = ovMap.get(`bundle_${b.id}`);
+        if (!ov) return b;
+        return {
+          ...b,
+          name: ov.name ? ov.name.replace(/\s+Bundle$/i, "") : b.name,
+          tagline: ov.description ?? b.tagline,
+          monthlyMinorBDT: ov.price_minor !== null ? Number(ov.price_minor) : b.monthlyMinorBDT,
+          includes: ov.features_json ? parseArr(ov.features_json, b.includes) : b.includes
+        };
+      });
+
+    for (const row of customRows) {
+      const feats = parseArr(row.features_json, []);
+      if (row.item_kind === "saas") {
+        saas.push({
+          id: row.id,
+          cat: row.category || "grow",
+          name: row.name,
+          alt: row.name,
+          type: row.model_label || "SaaS Module",
+          priceBDT: row.price_minor !== null ? Number(row.price_minor) : 0,
+          unit: "/month",
+          model: "Monthly subscription",
+          desc: row.description || "",
+          features: feats
+        });
+      } else if (row.item_kind === "bundle") {
+        bundles.push({
+          id: row.id,
+          name: row.name,
+          tagline: row.description || row.tagline || "",
+          monthlyMinorBDT: row.price_minor !== null ? Number(row.price_minor) : 0,
+          limits: row.model_label || "Custom bundle",
+          includes: feats
+        });
+      } else {
+        custom.push({
+          id: row.id,
+          cat: row.category || "grow",
+          name: row.name,
+          alt: row.name,
+          model: row.model_label || "Custom Service",
+          price: row.price_label || (row.price_minor !== null ? `৳${Number(row.price_minor).toLocaleString()}` : "Request a quote"),
+          desc: row.description || "",
+          features: feats
+        });
+      }
+    }
+
+    reply.header("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
+    return { saas, custom, bundles, glossary: GLOSSARY };
   });
 
   app.post("/api/subscriptions", { preHandler: requireRole(["Staff", "Owner"]) }, async (req, reply) => {
     const { solutionId, solutionName, planName, priceMinor = 0, preferredMethod = "Bank transfer" } = req.body || {};
     if (!solutionId || !solutionName) return reply.code(400).send({ error: "Missing solution selection" });
+
+    // Authoritative server-side price & availability lookup (prevents client price tampering)
+    const [ov, customItem] = await Promise.all([
+      db.prepare("SELECT * FROM platform_catalog_overrides WHERE item_id = ?").get(solutionId),
+      db.prepare("SELECT * FROM catalog_items WHERE id = ?").get(solutionId)
+    ]);
+    if ((ov && (!ov.is_active || Number(ov.is_deleted) === 1)) || (customItem && (!customItem.is_active || Number(customItem.is_deleted) === 1))) {
+      return reply.code(400).send({ error: `'${solutionName}' is currently paused or removed by NineCube HQ.` });
+    }
+    let authoritativePrice = Math.max(0, Math.round(Number(priceMinor || 0)));
+    if (customItem && customItem.price_minor !== null) {
+      authoritativePrice = Number(customItem.price_minor);
+    } else if (ov && ov.price_minor !== null) {
+      authoritativePrice = Number(ov.price_minor);
+    } else if (String(solutionId).startsWith("bundle_")) {
+      const tierId = String(solutionId).slice("bundle_".length);
+      const tier = BUNDLED_TIERS.find((b) => b.id === tierId);
+      if (tier) authoritativePrice = Number(tier.monthlyMinorBDT || 0);
+    } else {
+      const mod = SAAS_MODULES.find((m) => m.id === solutionId);
+      if (mod) {
+        const plan = mod.plans?.find((p) => p.name === planName);
+        authoritativePrice = Number(plan ? plan.price : mod.priceBDT || 0);
+      }
+    }
+
     const id = uid("sub");
     const now = new Date().toISOString();
+    const renewsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     await withTransaction(db, async (tx) => {
       await tx.prepare(`
-        INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, created_at)
-        VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', ?)
-      `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", Number(priceMinor || 0), preferredMethod, now);
+        INSERT INTO subscriptions (id, tenant_id, solution_id, solution_name, plan_name, currency_code, price_minor, preferred_method, status, billing_cycle, renews_at, auto_renew, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 'BDT', ?, ?, 'Selected', 'monthly', ?, 1, ?, ?)
+      `).run(id, req.auth.tenantId, solutionId, solutionName, planName || "Standard", authoritativePrice, preferredMethod, renewsAt, now, now);
       await writeAuditLog(tx, {
         tenantId: req.auth.tenantId,
         actorUserId: req.auth.userId,

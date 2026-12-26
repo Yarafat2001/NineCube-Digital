@@ -12,7 +12,7 @@
 const ROUTE_ROLES = {
   home: ["Owner", "Staff", "Inventory", "Customer"],
   solutions: ["Owner", "Staff"],
-  assistant: ["Owner", "Staff", "Inventory"],
+  assistant: ["Owner", "Staff", "Inventory", "Customer"],
   store: ["Owner", "Staff", "Inventory", "Customer"],
   billing: ["Owner", "Staff", "Customer"],
   departments: ["Owner", "Staff"],

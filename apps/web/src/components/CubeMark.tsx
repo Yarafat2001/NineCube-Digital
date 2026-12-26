@@ -3,10 +3,25 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as Popover from "@radix-ui/react-popover";
 import { HelpCircle, X } from "lucide-react";
 
-export function CubeMark({ size = 30, darkPanel = false }: { size?: number; darkPanel?: boolean }) {
+export function CubeMark({
+  size = 30,
+  darkPanel = false,
+  className = ""
+}: {
+  size?: number;
+  darkPanel?: boolean;
+  className?: string;
+}) {
   const faceFill = darkPanel ? "#3D3739" : "#231F20";
   return (
-    <svg width={size} height={size} viewBox="0 0 400 410" aria-hidden="true" className="shrink-0">
+    <svg
+      width={size}
+      height={size}
+      viewBox="-5 0 410 410"
+      shapeRendering="geometricPrecision"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`.trim()}
+    >
       <path
         fillRule="evenodd"
         fill="#F59626"

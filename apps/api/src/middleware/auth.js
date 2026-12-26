@@ -1,5 +1,6 @@
 import { CURRENCIES } from "../shared/catalog.js";
 import { verifyToken } from "../utils/security.js";
+import { isPlatformAdmin } from "../utils/subscriptionBilling.js";
 
 export function formatMoney(amountMinor, currencyCode = "BDT") {
   const cur = CURRENCIES[currencyCode] || CURRENCIES.BDT;
@@ -52,7 +53,8 @@ export function attachAuth(app, db) {
       isSandbox: Boolean(membership.is_sandbox),
       expiresAt: membership.expires_at,
       role: membership.role,
-      departmentId: membership.department_id
+      departmentId: membership.department_id,
+      isPlatformAdmin: isPlatformAdmin({ role: membership.role, tenantId: membership.tenant_id })
     };
   });
 }

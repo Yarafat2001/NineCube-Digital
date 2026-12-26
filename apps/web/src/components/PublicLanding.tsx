@@ -641,7 +641,7 @@ export function PublicLanding({
                 />
               </div>
 
-              <div className="relative z-10 mx-auto grid min-h-[calc(100svh-76px)] w-full max-w-[1840px] grid-cols-1 items-center gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-12 lg:px-12 lg:py-14 xl:px-16">
+              <div className="relative z-10 mx-auto grid min-h-[calc(100svh-66px)] w-full max-w-[1840px] grid-cols-1 items-center gap-8 px-4 py-10 sm:gap-10 sm:px-8 sm:py-12 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-12 lg:px-12 lg:py-14 xl:px-16">
                 <div className="w-full max-w-[590px]">
                   <div
                     className="nc-hero-copy-enter font-sans text-[11px] font-[750] uppercase tracking-[0.17em] text-[#f6b23d]"
@@ -666,13 +666,13 @@ export function PublicLanding({
                   </p>
 
                   <div
-                    className="nc-hero-copy-enter mt-[30px] flex flex-wrap items-center gap-3"
+                    className="nc-hero-copy-enter mt-[26px] flex flex-col gap-3 sm:mt-[30px] sm:flex-row sm:flex-wrap sm:items-center"
                     style={{ animationDelay: "180ms" }}
                   >
                     <button
                       type="button"
                       onClick={() => go("enablement")}
-                      className="nc-neu-accent-dark nc-transition nc-btn-press inline-flex min-h-[46px] items-center gap-2.5 rounded-xl px-5 py-3.5 font-sans text-[13px] font-semibold text-[#141213]"
+                      className="nc-neu-accent-dark nc-transition nc-btn-press inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 font-sans text-[13px] font-semibold text-[#141213] sm:w-auto"
                     >
                       <span>Explore enablement</span>
                       <span aria-hidden="true">↗</span>
@@ -680,7 +680,7 @@ export function PublicLanding({
                     <button
                       type="button"
                       onClick={() => go("platform")}
-                      className="nc-transition nc-btn-press inline-flex min-h-[46px] items-center gap-2.5 rounded-xl border border-[#e7e2d7] bg-[#f6f4ee] px-5 py-3.5 font-sans text-[13px] font-semibold text-[#141213] shadow-[0_8px_22px_-12px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 hover:border-[#f59e0b] hover:bg-white"
+                      className="nc-transition nc-btn-press inline-flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl border border-[#e7e2d7] bg-[#f6f4ee] px-5 py-3.5 font-sans text-[13px] font-semibold text-[#141213] shadow-[0_8px_22px_-12px_rgba(0,0,0,0.55)] hover:-translate-y-0.5 hover:border-[#f59e0b] hover:bg-white sm:w-auto"
                     >
                       <span>Explore the platform</span>
                     </button>
@@ -710,7 +710,7 @@ export function PublicLanding({
                       }
                     }}
                   >
-                    <div className="relative flex min-h-[430px] w-full flex-col overflow-hidden rounded-xl border border-[#2f302a] bg-[#1e1f1b] p-5 text-white sm:min-h-[450px] sm:p-7">
+                    <div className="relative flex min-h-[380px] w-full flex-col overflow-hidden rounded-xl border border-[#2f302a] bg-[#1e1f1b] p-4 text-white sm:min-h-[450px] sm:p-7">
                       <div
                         role="group"
                         aria-label="Choose a service area"
@@ -844,7 +844,7 @@ export function PublicLanding({
                             <React.Fragment key={step.label}>
                               <div
                                 className="nc-home-workflow-step flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-1.5 py-1.5 text-center sm:flex-row sm:gap-2 sm:px-2"
-                                style={{ animationDelay: `${index * -1600}ms` }}
+                                style={{ animationDelay: `${((3 - index) % 3) * -1600}ms` }}
                               >
                                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/5 text-[#f6b23d]">
                                   <StepIcon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -1436,9 +1436,12 @@ export function PublicLanding({
                     return (
                       <article
                         key={capability.num}
-                        onMouseEnter={() => setEnablementActiveIdx(idx)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") setEnablementActiveIdx(idx);
+                        }}
                         onFocus={() => setEnablementActiveIdx(idx)}
-                        className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] flex-col justify-between rounded-2xl p-7 lg:p-8 ${
+                        onClick={() => setEnablementActiveIdx(idx)}
+                        className={`nc-neu-card nc-neu-card-hover flex min-h-[240px] cursor-pointer flex-col justify-between rounded-2xl p-6 sm:p-7 lg:p-8 ${
                           active ? "nc-neu-card-featured" : ""
                         }`}
                       >
@@ -1728,18 +1731,24 @@ export function PublicLanding({
                       <div
                         key={m.title}
                         className="relative"
-                        onMouseEnter={() => setHoveredModuleTitle(m.title)}
-                        onMouseLeave={() => setHoveredModuleTitle(null)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === "mouse") setHoveredModuleTitle(m.title);
+                        }}
+                        onPointerLeave={(e) => {
+                          if (e.pointerType === "mouse") setHoveredModuleTitle(null);
+                        }}
                       >
-                        <div
-                          tabIndex={0}
-                          onFocus={() => setHoveredModuleTitle(m.title)}
-                          onBlur={() => setHoveredModuleTitle(null)}
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
                           onClick={() =>
                             setHoveredModuleTitle((prev) => (prev === m.title ? null : m.title))
                           }
-                          className={`nc-neu-card nc-neu-card-hover flex h-full cursor-pointer items-start gap-3.5 rounded-xl p-5 outline-none ${
-                            isOpen ? "nc-neu-card-featured" : ""
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") setHoveredModuleTitle(null);
+                          }}
+                          className={`nc-neu-card nc-neu-card-hover flex h-full w-full cursor-pointer items-start gap-3.5 rounded-xl p-5 text-left outline-none transition-all duration-200 active:scale-[0.99] ${
+                            isOpen ? "nc-neu-card-featured ring-1 ring-[#f59e0b]/40" : ""
                           }`}
                         >
                           <span
@@ -1754,19 +1763,23 @@ export function PublicLanding({
                               <b className="block truncate text-sm font-semibold text-[#141213]">
                                 {m.title}
                               </b>
-                              <span className="font-mono-num text-[10px] font-medium text-[#9A5200]">
+                              <span className="font-mono-num shrink-0 text-[10px] font-medium text-[#9A5200]">
                                 {m.category}
                               </span>
                             </div>
                             <p className="nc-text-xs mt-1 text-[#504C4A]">{m.desc}</p>
+                            <span className="mt-2 inline-block text-[10.5px] font-semibold text-[#9A5200] sm:hidden">
+                              {isOpen ? "Tap to hide details ▲" : "Tap for details ▼"}
+                            </span>
                           </div>
-                        </div>
+                        </button>
 
-                        {/* Hover / Focus At-a-Glance Module Popup */}
+                        {/* Hover (desktop) / One-Tap Inline Expand (mobile) Module Detail */}
                         {isOpen && (
                           <div
-                            role="tooltip"
-                            className={`nc-fade-swap absolute top-[calc(100%+8px)] z-30 w-full min-w-[260px] rounded-xl border border-[#3B3934] bg-[#242520] p-4 text-white shadow-[0_18px_40px_rgba(20,17,18,0.28)] sm:w-[310px] ${alignRight}`}
+                            role="region"
+                            aria-label={`${m.title} details`}
+                            className={`nc-fade-swap relative mt-2 z-30 w-full rounded-xl border border-[#3B3934] bg-[#242520] p-4 text-white shadow-[0_18px_40px_rgba(20,17,18,0.28)] sm:absolute sm:top-[calc(100%+8px)] sm:mt-0 sm:w-[310px] sm:min-w-[260px] ${alignRight}`}
                           >
                             <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                               <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">

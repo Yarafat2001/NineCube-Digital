@@ -1,6 +1,31 @@
 export type Role = "Guest" | "Customer" | "Staff" | "Inventory" | "Owner";
 export type CurrencyCode = "BDT" | "USD";
 
+export interface MerchantEntitlements {
+  businessType: string;
+  profileLabel: string;
+  defaultRoute: string;
+  externalUrl: string | null;
+  storeStatus: string;
+  accessState: "active" | "past_due" | "suspended";
+  departmentScope?: string | null;
+  allowedRoutes?: string[] | null;
+  canManageRenewals?: boolean;
+  activeSolutionIds: string[];
+  pastDueSolutionIds: string[];
+  pillars: {
+    seo: boolean;
+    social: boolean;
+    inventory: boolean;
+    billing: boolean;
+    connectors: boolean;
+  };
+  moduleLabels: Record<string, string>;
+  groupLabels?: Record<string, string>;
+  hiddenModules: string[];
+  recommendedModules: string[];
+}
+
 export interface AuthUser {
   userId: string;
   email: string;
@@ -15,6 +40,7 @@ export interface AuthUser {
   defaultCurrency?: CurrencyCode;
   storeStatus?: string;
   isSandbox?: boolean;
+  isPlatformAdmin?: boolean;
 }
 
 export const ACTIVE_CURRENCIES: CurrencyCode[] = ["BDT", "USD"];
@@ -126,8 +152,8 @@ function invalidateForMutation(path: string): void {
     invalidateApiPrefix(["/api/store/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
     return;
   }
-  if (path.startsWith("/api/invoices") || path.startsWith("/api/subscriptions")) {
-    invalidateApiPrefix(["/api/invoices", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
+  if (path.startsWith("/api/invoices") || path.startsWith("/api/subscriptions") || path.startsWith("/api/admin/")) {
+    invalidateApiPrefix(["/api/invoices", "/api/subscriptions", "/api/admin/", "/api/finance/", "/api/cmp/overview", "/api/events/", "/api/audit-logs"]);
     return;
   }
   if (path.startsWith("/api/billing/settings")) {

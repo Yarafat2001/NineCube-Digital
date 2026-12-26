@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, AuthUser, BillingSettings, CurrencyCode, invalidateForEventType } from "./lib/api";
+import { api, AuthUser, BillingSettings, CurrencyCode, invalidateForEventType, MerchantEntitlements } from "./lib/api";
 import { AppBootSkeleton, KpiCardsSkeleton } from "./components/Skeletons";
 import { canAccessWorkspaceRoute, hasWorkspaceNavAccess } from "./lib/guide";
 import { warmPrimaryWorkspaceData } from "./lib/routePreload";
@@ -19,6 +19,8 @@ import {
   StoreAdminPage,
   BillingInvoicesPage
 } from "./pages/StoreAndBillingPages";
+import { MerchantsAdminPage } from "./pages/MerchantsAdminPage";
+import { HqExecutiveDashboard } from "./pages/HqExecutiveDashboard";
 import {
   TeamsBudgetsPage,
   MoneyProfitPage,
@@ -32,8 +34,9 @@ import {
 
 export function App() {
   const [view, setView] = useState<"loading" | "public" | "auth" | "app">("loading");
-  const [authMode, setAuthMode] = useState<"roles" | "login" | "register">("roles");
+  const [authMode, setAuthMode] = useState<"roles" | "login" | "register">("login");
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [entitlements, setEntitlements] = useState<MerchantEntitlements | null>(null);
   const [page, setPage] = useState<string>("home");
   const [currency, setCurrency] = useState<CurrencyCode>("BDT");
   const [activation, setActivation] = useState<Record<string, boolean>>({});
@@ -53,14 +56,19 @@ export function App() {
 
   const syncSession = async () => {
     try {
-      const res = await api<{ user: AuthUser; tenantState: any }>("/api/auth/me");
+      const res = await api<{ user: AuthUser; entitlements?: MerchantEntitlements; tenantState: any }>("/api/auth/me");
       setUser(res.user);
+      setEntitlements(res.entitlements || null);
       setCurrency((res.user.defaultCurrency as CurrencyCode) || "BDT");
       setActivation(res.tenantState?.activation || {});
       setDismissed(res.tenantState?.dismissed || {});
       setBillingSettings(res.tenantState?.billingSettings || null);
       setView("app");
-      setPage("home");
+      setPage(
+        res.user.isPlatformAdmin
+          ? "hq-dashboard"
+          : res.entitlements?.defaultRoute || "home"
+      );
       warmPrimaryWorkspaceData(res.user.role);
     } catch {
       const hash = window.location.hash;
@@ -110,7 +118,13 @@ export function App() {
       const res = await api<{ user: AuthUser }>("/api/auth/sandbox", { method: "POST" });
       setUser(res.user);
       setView("app");
-      setPage("home");
+      setPage(
+        res.user.isPlatformAdmin
+          ? "hq-merchants"
+          : res.user.slug === "rexyl-textile"
+            ? "merchants"
+            : "home"
+      );
       warmPrimaryWorkspaceData(res.user.role);
       toast("Isolated 24-hour Sandbox started.");
     } catch (e: any) {
@@ -159,7 +173,7 @@ export function App() {
 
       {view === "public" && (
         <PublicLanding
-          onGoLogin={() => { setAuthMode("roles"); window.location.hash = "#/login"; setView("auth"); }}
+          onGoLogin={() => { setAuthMode("login"); window.location.hash = "#/login"; setView("auth"); }}
           onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
           onTrySandbox={requirePublicSignUp}
           onToast={toast}
@@ -178,6 +192,7 @@ export function App() {
       {view === "app" && user && (
         <WorkspaceShell
           user={user}
+          entitlements={entitlements}
           page={page}
           currency={currency}
           onCurrencyChange={setCurrency}
@@ -206,6 +221,49 @@ export function App() {
               billingSettings={billingSettings}
               onBillingSettingsChange={setBillingSettings}
               onDismiss={dismissHelp}
+              onToast={toast}
+            />
+          )}
+          {page === "merchants" && (
+            <MerchantsAdminPage
+              user={user}
+              currency={currency}
+              forcedTab={user.isPlatformAdmin ? "admin" : "mine"}
+              onNavigate={navigate}
+              onToast={toast}
+            />
+          )}
+          {page === "hq-dashboard" && user.isPlatformAdmin && (
+            <HqExecutiveDashboard
+              currency={currency}
+              onNavigate={navigate}
+              onToast={toast}
+            />
+          )}
+          {page === "hq-merchants" && user.isPlatformAdmin && (
+            <MerchantsAdminPage
+              user={user}
+              currency={currency}
+              forcedTab="admin"
+              onNavigate={navigate}
+              onToast={toast}
+            />
+          )}
+          {page === "hq-catalog" && user.isPlatformAdmin && (
+            <MerchantsAdminPage
+              user={user}
+              currency={currency}
+              forcedTab="catalog"
+              onNavigate={navigate}
+              onToast={toast}
+            />
+          )}
+          {page === "hq-inbox" && user.isPlatformAdmin && (
+            <MerchantsAdminPage
+              user={user}
+              currency={currency}
+              forcedTab="inbox"
+              onNavigate={navigate}
               onToast={toast}
             />
           )}

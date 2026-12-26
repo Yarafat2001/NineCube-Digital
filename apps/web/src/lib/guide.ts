@@ -24,9 +24,10 @@ export const GUIDE_MAX_LENGTH = 1000;
 const ROUTE_ROLES: Record<string, Role[]> = {
   home: ["Owner", "Staff", "Inventory", "Customer"],
   solutions: ["Owner", "Staff"],
-  assistant: ["Owner", "Staff", "Inventory"],
+  assistant: ["Owner", "Staff", "Inventory", "Customer"],
   store: ["Owner", "Staff", "Inventory", "Customer"],
   billing: ["Owner", "Staff", "Customer"],
+  merchants: ["Owner"],
   departments: ["Owner", "Staff"],
   tickets: ["Owner", "Staff", "Customer"],
   cmp: ["Owner"],
@@ -34,6 +35,10 @@ const ROUTE_ROLES: Record<string, Role[]> = {
   connectors: ["Owner"],
   club: ["Owner", "Staff"],
   audit: ["Owner"],
+  "hq-dashboard": ["Owner"],
+  "hq-merchants": ["Owner"],
+  "hq-catalog": ["Owner"],
+  "hq-inbox": ["Owner"],
   activation: ["Owner", "Staff", "Inventory"],
   account: ["Owner", "Staff", "Inventory", "Customer"]
 };

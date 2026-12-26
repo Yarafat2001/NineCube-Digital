@@ -1,6 +1,6 @@
 # NineCube Digital — Full-Stack Testing Platform (`NineCube.Hub`)
 
-Complete implementation of the 14-day roadmap from [CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md](docs/prototype-audit/CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md):
+Complete implementation of the 14-day roadmap from [CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md](docs/prototype-audit/CLIENT_FINAL_ROADMAP_AND_SYSTEM_BLUEPRINT.md). For a plain-language guide to NineCube Admin Control, merchant renewals, roles, and Rexyl alignment, see [ADMIN_MERCHANT_AND_REXYL_GUIDE.md](docs/ADMIN_MERCHANT_AND_REXYL_GUIDE.md).
 
 - **Backend (`apps/api`)**: Node 22 LTS + Fastify 5 + Zod + SQLite for local development/tests and PostgreSQL for production.
 - **Frontend (`apps/web`)**: React 19 + TypeScript + Tailwind CSS v4 + Radix UI (`Dialog`, `Popover`) + Lucide icons (Inter with tabular numerals).
