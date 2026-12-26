@@ -7,6 +7,7 @@ import { ServiceConfigurationProvider } from "./lib/ServiceConfigurationProvider
 
 import { PublicLanding } from "./components/PublicLanding";
 import { AuthGate } from "./components/AuthGate";
+import type { AuthPortal } from "./components/AuthSystemVisual";
 import { WorkspaceShell } from "./components/WorkspaceShell";
 import { FloatingGuideWidget } from "./components/FloatingGuideWidget";
 
@@ -32,9 +33,28 @@ import {
   ActivationAccountPage
 } from "./pages/TeamsFinanceAndCatalogPages";
 
+function resolveAuthLocation(): { view: "public" | "auth"; portal: AuthPortal; mode: "login" | "register" } {
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (path === "/admin" || path.startsWith("/admin/") || hash.includes("/admin") || hash === "#admin") {
+    return { view: "auth", portal: "admin", mode: "login" };
+  }
+  if (path === "/sandbox" || path.startsWith("/sandbox/") || hash.includes("/sandbox") || hash === "#sandbox") {
+    return { view: "auth", portal: "sandbox", mode: "login" };
+  }
+  if (path === "/signup" || path === "/register" || hash.includes("/signup") || hash.includes("/register")) {
+    return { view: "auth", portal: "merchant", mode: "register" };
+  }
+  if (path === "/login" || hash.includes("login") || hash.includes("merchant")) {
+    return { view: "auth", portal: "merchant", mode: "login" };
+  }
+  return { view: "public", portal: "merchant", mode: "login" };
+}
+
 export function App() {
   const [view, setView] = useState<"loading" | "public" | "auth" | "app">("loading");
-  const [authMode, setAuthMode] = useState<"roles" | "login" | "register">("login");
+  const [authPortal, setAuthPortal] = useState<AuthPortal>("merchant");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [entitlements, setEntitlements] = useState<MerchantEntitlements | null>(null);
   const [page, setPage] = useState<string>("home");
@@ -71,25 +91,55 @@ export function App() {
       );
       warmPrimaryWorkspaceData(res.user.role);
     } catch {
-      const hash = window.location.hash;
-      if (hash.includes("login") || hash.includes("merchant")) {
-        setView("auth");
-      } else {
-        setView("public");
-      }
+      const loc = resolveAuthLocation();
+      setAuthPortal(loc.portal);
+      setAuthMode(loc.mode);
+      setView(loc.view);
     }
   };
 
+  function openAuth(nextPortal: AuthPortal, nextMode: "login" | "register" = "login") {
+    setAuthPortal(nextPortal);
+    setAuthMode(nextMode);
+    setView("auth");
+    if (nextPortal === "admin") {
+      window.history.replaceState(null, "", "/admin");
+    } else if (nextPortal === "sandbox") {
+      window.history.replaceState(null, "", "/sandbox");
+    } else if (nextMode === "register") {
+      if (window.location.pathname !== "/") window.history.replaceState(null, "", "/#/signup");
+      else window.location.hash = "#/signup";
+    } else {
+      if (window.location.pathname !== "/") window.history.replaceState(null, "", "/#/login");
+      else window.location.hash = "#/login";
+    }
+  }
+
+  function returnToPublic() {
+    if (window.location.pathname !== "/") {
+      window.history.replaceState(null, "", "/#/");
+    } else {
+      window.location.hash = "#/";
+    }
+    setView("public");
+  }
+
   useEffect(() => {
     syncSession();
-    const onHash = () => {
+    const onRouteChange = () => {
       if (!user) {
-        const h = window.location.hash;
-        setView(h.includes("login") || h.includes("merchant") ? "auth" : "public");
+        const loc = resolveAuthLocation();
+        setAuthPortal(loc.portal);
+        setAuthMode(loc.mode);
+        setView(loc.view);
       }
     };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    window.addEventListener("hashchange", onRouteChange);
+    window.addEventListener("popstate", onRouteChange);
+    return () => {
+      window.removeEventListener("hashchange", onRouteChange);
+      window.removeEventListener("popstate", onRouteChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -133,10 +183,11 @@ export function App() {
   }
 
   async function handleLogout() {
+    const wasAdmin = Boolean(user?.isPlatformAdmin);
     await api("/api/auth/logout", { method: "POST" });
     setUser(null);
     setPage("home");
-    setView("auth");
+    openAuth(wasAdmin ? "admin" : "merchant", "login");
     toast("Signed out cleanly.");
   }
 
@@ -160,30 +211,25 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function requirePublicSignUp() {
-    setAuthMode("register");
-    window.location.hash = "#/login";
-    setView("auth");
-    toast("Please sign up or sign in to access the workspace.");
-  }
-
   return (
     <ServiceConfigurationProvider>
       {view === "loading" && <AppBootSkeleton />}
 
       {view === "public" && (
         <PublicLanding
-          onGoLogin={() => { setAuthMode("login"); window.location.hash = "#/login"; setView("auth"); }}
-          onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={requirePublicSignUp}
+          onGoLogin={() => openAuth("merchant", "login")}
+          onGoSignUp={() => openAuth("merchant", "register")}
+          onTrySandbox={() => openAuth("sandbox")}
           onToast={toast}
         />
       )}
 
       {view === "auth" && (
         <AuthGate
+          portal={authPortal}
           initialMode={authMode}
-          onBackPublic={() => { window.location.hash = "#/"; setView("public"); }}
+          onChangePortal={(nextPortal, nextMode) => openAuth(nextPortal, nextMode || "login")}
+          onBackPublic={returnToPublic}
           onAuthenticated={async () => { await syncSession(); }}
           onToast={toast}
         />
@@ -286,9 +332,9 @@ export function App() {
         <FloatingGuideWidget
           user={view === "app" ? user : null}
           onNavigateWorkspace={navigate}
-          onGoAuth={() => { setAuthMode("login"); window.location.hash = "#/login"; setView("auth"); }}
-          onGoSignUp={() => { setAuthMode("register"); window.location.hash = "#/login"; setView("auth"); }}
-          onTrySandbox={view === "app" ? trySandbox : requirePublicSignUp}
+          onGoAuth={() => openAuth("merchant", "login")}
+          onGoSignUp={() => openAuth("merchant", "register")}
+          onTrySandbox={view === "app" ? trySandbox : async () => { openAuth("sandbox"); }}
           onOpenFullPage={view === "app" ? () => navigate("assistant") : undefined}
           onToast={toast}
         />

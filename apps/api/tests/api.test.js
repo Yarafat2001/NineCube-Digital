@@ -152,6 +152,29 @@ test("NineCube.Hub full-stack API, 5-role RBAC, atomic checkout & audit verifica
   assert.equal(emptyBusinessType.statusCode, 400);
   assert.ok(emptyBusinessType.json().issues.fieldErrors.businessType);
 
+  // 2c. Dedicated /admin portal scope enforcement
+  const merchantOnAdminPortal = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "nadia@loomledger.test", password: "NineCube2026!", portal: "admin" }
+  });
+  assert.equal(merchantOnAdminPortal.statusCode, 403);
+
+  const demoOnAdminPortal = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { demoRole: "Owner", portal: "admin" }
+  });
+  assert.equal(demoOnAdminPortal.statusCode, 403);
+
+  const hqAdminOnAdminPortal = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { email: "admin@ninecubedigital.online", password: "NineCube2026!", portal: "admin" }
+  });
+  assert.equal(hqAdminOnAdminPortal.statusCode, 200);
+  assert.equal(hqAdminOnAdminPortal.json().user.isPlatformAdmin, true);
+
   const badRegister = await app.inject({
     method: "POST",
     url: "/api/auth/register",

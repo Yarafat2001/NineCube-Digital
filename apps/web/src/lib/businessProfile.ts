@@ -183,6 +183,25 @@ export function validateRegistration(values: RegistrationValues, step: "all" | 1
   return errors;
 }
 
+export interface LoginValues {
+  email: string;
+  password: string;
+}
+
+/** Client-side validation for email/password sign-in on Merchant and Admin portals. */
+export function validateLogin(values: LoginValues): FieldErrors {
+  const errors: FieldErrors = {};
+
+  if (!EMAIL_RE.test(clean(values.email))) {
+    errors.email = "Enter a valid workspace email address.";
+  }
+  if (!values.password || values.password.length < 6) {
+    errors.password = "Enter your password (at least 6 characters).";
+  }
+
+  return errors;
+}
+
 /** Convert a Fastify/Zod validation payload into per-field messages. */
 export function fieldErrorsFromApi(payload: unknown): FieldErrors {
   const issues = (payload as { issues?: { fieldErrors?: Record<string, string[]> } } | undefined)?.issues;

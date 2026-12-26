@@ -33,9 +33,10 @@ function isUniqueEmailViolation(error) {
 }
 
 const loginSchema = z.object({
-  email: z.string().trim().email().optional(),
-  password: z.string().min(1).optional(),
-  demoRole: z.enum(["Owner", "Staff", "Inventory", "Customer"]).optional()
+  email: z.string().trim().email("Enter a valid email address.").optional(),
+  password: z.string().min(1, "Enter your password.").optional(),
+  demoRole: z.enum(["Owner", "Staff", "Inventory", "Customer"]).optional(),
+  portal: z.enum(["merchant", "admin"]).optional()
 });
 
 function setSessionCookie(reply, token) {
@@ -131,7 +132,11 @@ export function registerAuthRoutes(app, db) {
     if (!parsed.success) {
       return reply.code(400).send({ error: "Invalid login payload" });
     }
-    const { email, password, demoRole } = parsed.data;
+    const { email, password, demoRole, portal } = parsed.data;
+
+    if (portal === "admin" && demoRole) {
+      return reply.code(403).send({ error: "Demo role login is not permitted on the NineCube HQ Admin portal." });
+    }
 
     let row;
     if (demoRole) {
@@ -170,14 +175,21 @@ export function registerAuthRoutes(app, db) {
       return reply.code(404).send({ error: "Account not found." });
     }
 
+    const platformAdmin = isPlatformAdmin({ role: row.role, tenantId: row.tenant_id });
+    if (portal === "admin" && !platformAdmin) {
+      return reply.code(403).send({
+        error: "This portal is restricted to NineCube HQ platform administrators. Please sign in through the Merchant Portal."
+      });
+    }
+
     await writeAuditLog(db, {
       tenantId: row.tenant_id,
       actorUserId: row.id,
       actorRole: row.role,
-      action: demoRole ? "auth.demo_role_login" : "auth.login",
+      action: demoRole ? "auth.demo_role_login" : portal === "admin" ? "auth.admin_login" : "auth.login",
       entityType: "session",
       entityId: row.id,
-      after: { role: row.role }
+      after: { role: row.role, portal: portal || "merchant" }
     });
 
     const token = signToken({ userId: row.id, tenantId: row.tenant_id, role: row.role, exp: Date.now() + 7 * 86400 * 1000 });
@@ -195,7 +207,7 @@ export function registerAuthRoutes(app, db) {
         businessName: row.business_name,
         businessType: row.business_type,
         stage: row.stage,
-        isPlatformAdmin: isPlatformAdmin({ role: row.role, tenantId: row.tenant_id })
+        isPlatformAdmin: platformAdmin
       }
     });
   });
